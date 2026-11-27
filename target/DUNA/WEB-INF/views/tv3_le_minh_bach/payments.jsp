@@ -10,12 +10,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M07 • Phương thức thanh toán (COD, VNPay, MoMo), hoàn tiền &amp; đối soát COD (TV3 • UC152–UC170)</p>
+            <p class="page-subtitle">M07 • Phương thức thanh toán (COD, VNPay, MoMo), hoàn tiền &amp; đối soát COD (TV3 • UC126–UC141)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/payments?uc=UC159" class="btn btn-outline btn-sm">UC159 Phương thức TT</a>
-            <a href="${pageContext.request.contextPath}/payments?uc=UC167" class="btn btn-outline btn-sm">UC167 Giao dịch</a>
-            <a href="${pageContext.request.contextPath}/payments?uc=UC157" class="btn btn-secondary btn-sm">UC157 Thống kê đơn</a>
+            <a href="${pageContext.request.contextPath}/payments?uc=UC132" class="btn btn-outline btn-sm">UC132 Phương thức TT</a>
+            <a href="${pageContext.request.contextPath}/payments?uc=UC138" class="btn btn-outline btn-sm">UC138 Giao dịch</a>
+            <a href="${pageContext.request.contextPath}/payments?uc=UC130" class="btn btn-secondary btn-sm">UC130 Thống kê đơn</a>
         </div>
     </div>
 
@@ -25,7 +25,7 @@
             <input type="text" name="methodCode" class="form-control" style="max-width:140px;" placeholder="Mã PT (ZALOPAY)" required>
             <input type="text" name="methodName" class="form-control" style="max-width:220px;" placeholder="Tên phương thức" required>
             <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="isOnline" value="1"> Online</label>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm phương thức (UC160)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm phương thức (UC133)</button>
         </form>
     </div>
 

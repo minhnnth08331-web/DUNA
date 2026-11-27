@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Controller ho tro quet ma vach Barcode USB/WebRTC tai quay POS (UC092, UC261).
+ * Controller ho tro quet ma vach Barcode USB/WebRTC tai quay POS (UC077, UC216).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 @WebServlet(name = "BarcodeScanServlet", urlPatterns = {"/ThanhVien2Servlet", "/thanhvien2"})

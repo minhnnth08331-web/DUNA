@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Tien ich xuat file Excel (.xlsx) bang Apache POI 4.1.2 (UC158, Bao cao tai chinh).
+ * Tien ich xuat file Excel (.xlsx) bang Apache POI 4.1.2 (UC131, Bao cao tai chinh).
  */
 public final class ExcelExportUtil {
 

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M06 - Yeu cau doi tra hang (UC147 - UC151).
+ * Controller M06 - Yeu cau doi tra hang (UC122 - UC125).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 @WebServlet(name = "ReturnServlet", urlPatterns = {"/returns"})
@@ -22,7 +22,7 @@ public class ReturnServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC148");
+        String uc = RequestUtil.getString(req, "uc", "UC123");
         List<Map<String, Object>> rows = service.listReturns(RequestUtil.getString(req, "status", ""),
                 RequestUtil.getString(req, "keyword", ""));
         if (wantsJson(req)) {

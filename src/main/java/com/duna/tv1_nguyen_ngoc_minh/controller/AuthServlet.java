@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.util.Map;
 
 /**
- * Controller M01 - Dang nhap, Dang ky, Quen/Doi mat khau & Dang xuat (UC014 - UC020).
+ * Controller M01 - Dang nhap, Dang ky, Quen/Doi mat khau & Dang xuat (UC013 - UC019).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "AuthServlet", urlPatterns = {"/auth", "/LoginServlet", "/LogoutServlet", "/ChangeCredentialsServlet"})
@@ -126,7 +126,7 @@ public class AuthServlet extends BaseServlet {
         resp.addCookie(userCookie);
 
         if (wantsJson(req)) {
-            writeOkJson(resp, "UC015", "Dang nhap thanh cong", user);
+            writeOkJson(resp, "UC014", "Dang nhap thanh cong", user);
             return;
         }
         if ("STAFF".equals(role) || "EMPLOYEE".equals(role)) {
@@ -144,7 +144,7 @@ public class AuthServlet extends BaseServlet {
         long id = authService.registerCustomer(email, phone, password, fullName);
         if (wantsJson(req)) {
             if (id > 0) {
-                writeOkJson(resp, "UC014", "Dang ky thanh cong", id);
+                writeOkJson(resp, "UC013", "Dang ky thanh cong", id);
             } else {
                 String msg = id == -2L ? "Mat khau yeu (>= 6 ky tu, co chu & so)"
                         : (id == -3L ? "So dien thoai khong hop le (phai bat dau bang 0, gom 10 chu so)" : "Email hoac SDT da ton tai");
@@ -169,7 +169,7 @@ public class AuthServlet extends BaseServlet {
         String newPw = RequestUtil.getString(req, "newPassword", "");
         int res = authService.changePassword(userId, oldPw, newPw);
         if (wantsJson(req)) {
-            if (res > 0) writeOkJson(resp, "UC018", "Doi mat khau thanh cong", res);
+            if (res > 0) writeOkJson(resp, "UC017", "Doi mat khau thanh cong", res);
             else writeErrJson(resp, 400, "Mat khau cu khong dung hoac mat khau moi chua du manh");
         } else {
             resp.sendRedirect(req.getContextPath() + "/users?msg=" + (res > 0 ? "pw_changed" : "pw_error"));

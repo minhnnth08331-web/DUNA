@@ -10,11 +10,11 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M10 • Tài khoản tích điểm thưởng, lịch sử điểm &amp; đổi quà (TV3 &amp; TV4 • UC211–UC220)</p>
+            <p class="page-subtitle">M10 • Tài khoản tích điểm thưởng, lịch sử điểm &amp; đổi quà (TV3 &amp; TV4 • UC175–UC183)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/loyalty?uc=UC216" class="btn btn-outline btn-sm">UC216 Lịch sử điểm</a>
-            <a href="${pageContext.request.contextPath}/loyalty?uc=UC218" class="btn btn-secondary btn-sm">UC218 Quà đổi điểm</a>
+            <a href="${pageContext.request.contextPath}/loyalty?uc=UC180" class="btn btn-outline btn-sm">UC180 Lịch sử điểm</a>
+            <a href="${pageContext.request.contextPath}/loyalty?uc=UC181" class="btn btn-secondary btn-sm">UC181 Quà đổi điểm</a>
         </div>
     </div>
 
@@ -24,7 +24,7 @@
             <input type="text" name="rewardName" class="form-control" style="max-width:240px;" placeholder="Tên quà tặng / Voucher" required>
             <input type="number" name="pointsRequired" class="form-control" style="max-width:140px;" value="200" placeholder="Điểm cần">
             <input type="number" name="stockQuantity" class="form-control" style="max-width:120px;" value="100" placeholder="Số lượng">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm quà đổi điểm (UC219)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm quà đổi điểm (UC182)</button>
         </form>
     </div>
 

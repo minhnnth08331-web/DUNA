@@ -13,40 +13,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý sản phẩm thời trang — DUNA Men's Wear</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v4">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
 
-<div class="navbar">
-    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-        <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-        <div class="navbar-brand-text">
-            <span class="brand-monogram">DU<span>NA</span></span>
-            <span class="brand-subtext">Men's Wear</span>
-        </div>
-    </a>
-    <div class="nav-menu">
-        <a href="${pageContext.request.contextPath}/ProductServlet" class="active">Quản lý sản phẩm</a>
-        <a href="${pageContext.request.contextPath}/EmployeeManagementServlet">Quản lý nhân sự</a>
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=report">Báo cáo thống kê</a>
-        <a href="${pageContext.request.contextPath}/CustomerServlet">Quản lý khách hàng</a>
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-        <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-        <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý voucher</a>
-        <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
-    </div>
-    <div class="nav-right-cluster">
-        <div class="nav-user">
-            <span>Xin chào</span>
-            <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-            </a>
-            <span class="nav-divider">|</span>
-            <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-        </div>
-    </div>
-</div>
+<c:set var="activeNav" value="products" scope="request"/>
+<%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
 <div class="page-container">
     <c:if test="${not empty param.error}">
@@ -67,8 +40,8 @@
             <p class="page-subtitle">Danh mục áo sơ mi, polo, quần âu, blazer, biến thể màu sắc & size, in tem mác barcode chuẩn xuất xưởng</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/products" class="btn btn-outline">
-                Nghiệp vụ M03 (UC064–086)
+            <a href="${pageContext.request.contextPath}/categories" class="btn btn-outline">
+                Danh mục &amp; Thuộc tính
             </a>
             <button type="button" class="btn btn-secondary" onclick="openProductMatrixModal('${not empty listSP[0] ? listSP[0].id : 1}', '${not empty listSP[0] ? fn:escapeXml(listSP[0].tenSP) : 'Sản phẩm DUNA'}', '${not empty listSP[0] ? listSP[0].maSP : 'SP001'}')" style="display: inline-flex; align-items: center; gap: 8px;">
                 🔲 Ma Trận Size & Màu (Smart Inventory)

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M03 - Danh muc, Bo suu tap, Thuong hieu, Mau sac, Size & Tu van size (UC044 - UC063).
+ * Controller M03 - Danh muc, Bo suu tap, Thuong hieu, Mau sac, Size & Tu van size (UC039 - UC052).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "CategoryCatalogServlet", urlPatterns = {"/categories"})
@@ -22,11 +22,11 @@ public class CategoryCatalogServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC044");
+        String uc = RequestUtil.getString(req, "uc", "UC039");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int catId = RequestUtil.getInt(req, "categoryId", 1);
 
-        if ("UC062".equalsIgnoreCase(uc)) {
+        if ("UC051".equalsIgnoreCase(uc)) {
             Map<String, Object> rec = catalogService.recommendSize(catId,
                     RequestUtil.getString(req, "formFit", "SLIM_FIT"),
                     RequestUtil.getDouble(req, "heightCm", 172),
@@ -39,15 +39,15 @@ public class CategoryCatalogServlet extends BaseServlet {
         }
 
         List<Map<String, Object>> rows;
-        if ("UC048".equalsIgnoreCase(uc)) {
+        if ("UC042".equalsIgnoreCase(uc)) {
             rows = catalogService.listCollections(keyword);
-        } else if ("UC052".equalsIgnoreCase(uc)) {
+        } else if ("UC044".equalsIgnoreCase(uc)) {
             rows = catalogService.listBrands(keyword);
-        } else if ("UC054".equalsIgnoreCase(uc)) {
+        } else if ("UC046".equalsIgnoreCase(uc)) {
             rows = catalogService.listColors();
-        } else if ("UC057".equalsIgnoreCase(uc)) {
+        } else if ("UC048".equalsIgnoreCase(uc)) {
             rows = catalogService.listSizes(keyword);
-        } else if ("UC060".equalsIgnoreCase(uc)) {
+        } else if ("UC050".equalsIgnoreCase(uc)) {
             rows = catalogService.getSizeChart(catId);
         } else {
             rows = catalogService.listCategoryTree();

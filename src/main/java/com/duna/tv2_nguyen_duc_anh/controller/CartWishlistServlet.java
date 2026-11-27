@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M05 - Gio hang & San pham yeu thich (UC114 - UC125).
+ * Controller M05 - Gio hang & San pham yeu thich (UC094 - UC103).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 @WebServlet(name = "CartWishlistServlet", urlPatterns = {"/cart"})
@@ -22,13 +22,13 @@ public class CartWishlistServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC114");
+        String uc = RequestUtil.getString(req, "uc", "UC094");
         int userId = RequestUtil.getInt(req, "userId", getSessionUserId(req, 1));
         String keyword = RequestUtil.getString(req, "keyword", "");
         List<Map<String, Object>> rows;
-        if ("UC123".equalsIgnoreCase(uc)) {
+        if ("UC101".equalsIgnoreCase(uc)) {
             rows = service.listWishlist(userId, keyword);
-        } else if ("UC122".equalsIgnoreCase(uc)) {
+        } else if ("UC100".equalsIgnoreCase(uc)) {
             rows = service.listAbandonedCarts(RequestUtil.getDouble(req, "minValue", 300000));
         } else {
             rows = service.getCartItems(userId);

@@ -10,13 +10,13 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M16 • Doanh thu, giá vốn, chi phí vận hành &amp; tổng quan điều hành (TV4 • UC279–UC296)</p>
+            <p class="page-subtitle">M16 • Doanh thu, giá vốn, chi phí vận hành &amp; tổng quan điều hành (TV4 • UC231–UC246)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/finance?uc=UC296" class="btn btn-outline btn-sm">UC296 Top VIP</a>
-            <a href="${pageContext.request.contextPath}/finance?uc=UC279" class="btn btn-outline btn-sm">UC279 Chi phí</a>
-            <a href="${pageContext.request.contextPath}/finance?uc=UC286" class="btn btn-outline btn-sm">UC286 Theo tháng</a>
-            <a href="${pageContext.request.contextPath}/finance?uc=UC291" class="btn btn-outline btn-sm">UC291 Giá trị kho</a>
+            <a href="${pageContext.request.contextPath}/finance?uc=UC246" class="btn btn-outline btn-sm">UC246 Top VIP</a>
+            <a href="${pageContext.request.contextPath}/finance?uc=UC231" class="btn btn-outline btn-sm">UC231 Chi phí</a>
+            <a href="${pageContext.request.contextPath}/finance?uc=UC236" class="btn btn-outline btn-sm">UC236 Theo tháng</a>
+            <a href="${pageContext.request.contextPath}/finance?uc=UC241" class="btn btn-outline btn-sm">UC241 Giá trị kho</a>
             <a href="${pageContext.request.contextPath}/finance?action=export" class="btn btn-primary btn-sm">Xuất Excel</a>
         </div>
     </div>

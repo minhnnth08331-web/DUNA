@@ -10,13 +10,13 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M15 • Hồ sơ nhân viên, phòng ban, chức vụ, phân ca &amp; chấm công (TV4 • UC267–UC278)</p>
+            <p class="page-subtitle">M15 • Hồ sơ nhân viên, phòng ban, chức vụ, phân ca &amp; chấm công (TV4 • UC221–UC230)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/hr?uc=UC267" class="btn btn-outline btn-sm">UC267 Nhân viên</a>
-            <a href="${pageContext.request.contextPath}/hr?uc=UC271" class="btn btn-outline btn-sm">UC271 Phòng ban &amp; Chức vụ</a>
-            <a href="${pageContext.request.contextPath}/hr?uc=UC275" class="btn btn-outline btn-sm">UC275 Lịch phân ca</a>
-            <a href="${pageContext.request.contextPath}/hr?uc=UC278" class="btn btn-secondary btn-sm">UC278 Chấm công</a>
+            <a href="${pageContext.request.contextPath}/hr?uc=UC221" class="btn btn-outline btn-sm">UC221 Nhân viên</a>
+            <a href="${pageContext.request.contextPath}/hr?uc=UC224" class="btn btn-outline btn-sm">UC224 Phòng ban &amp; Chức vụ</a>
+            <a href="${pageContext.request.contextPath}/hr?uc=UC227" class="btn btn-outline btn-sm">UC227 Lịch phân ca</a>
+            <a href="${pageContext.request.contextPath}/hr?uc=UC230" class="btn btn-secondary btn-sm">UC230 Chấm công</a>
         </div>
     </div>
 
@@ -27,7 +27,7 @@
             <input type="text" name="fullName" class="form-control" style="max-width:200px;" placeholder="Họ tên nhân viên" required>
             <input type="text" name="phone" class="form-control" style="max-width:140px;" placeholder="SĐT" required>
             <input type="email" name="email" class="form-control" style="max-width:200px;" placeholder="Email">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhân viên (UC268)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhân viên (UC222)</button>
         </form>
     </div>
 

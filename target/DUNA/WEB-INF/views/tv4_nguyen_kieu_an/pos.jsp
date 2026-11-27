@@ -10,24 +10,24 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M14 • Quầy thu ngân POS, quét mã vạch, mở/đóng ca &amp; cửa hàng bán lẻ (TV4 • UC257–UC266)</p>
+            <p class="page-subtitle">M14 • Quầy thu ngân POS, quét mã vạch, mở/đóng ca &amp; cửa hàng bán lẻ (TV4 • UC213–UC220)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="btn btn-primary btn-sm">Mở Quầy POS 1 Chạm</a>
-            <a href="${pageContext.request.contextPath}/pos?uc=UC261" class="btn btn-outline btn-sm">UC261 Quét Barcode</a>
-            <a href="${pageContext.request.contextPath}/pos?uc=UC257" class="btn btn-outline btn-sm">UC257 Cửa hàng</a>
-            <a href="${pageContext.request.contextPath}/pos?uc=UC265" class="btn btn-outline btn-sm">UC265 Doanh thu ca</a>
-            <a href="${pageContext.request.contextPath}/pos?uc=UC266" class="btn btn-secondary btn-sm">UC266 Lịch sử ca</a>
+            <a href="${pageContext.request.contextPath}/pos?uc=UC216" class="btn btn-outline btn-sm">UC216 Quét Barcode</a>
+            <a href="${pageContext.request.contextPath}/pos?uc=UC213" class="btn btn-outline btn-sm">UC213 Cửa hàng</a>
+            <a href="${pageContext.request.contextPath}/pos?uc=UC219" class="btn btn-outline btn-sm">UC219 Doanh thu ca</a>
+            <a href="${pageContext.request.contextPath}/pos?uc=UC220" class="btn btn-secondary btn-sm">UC220 Lịch sử ca</a>
         </div>
     </div>
 
     <div class="toolbar-section">
         <form method="get" action="${pageContext.request.contextPath}/pos" class="filter-form" style="width:100%;">
-            <input type="hidden" name="uc" value="UC261">
+            <input type="hidden" name="uc" value="UC216">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Quét barcode (8936...), SKU (SP001...) hoặc gõ tên sản phẩm..." value="${param.keyword}" autofocus>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">Tìm / Quét (UC261)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Tìm / Quét (UC216)</button>
         </form>
     </div>
 
@@ -42,7 +42,7 @@
             </select>
             <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Tiền đầu ca (đ):</label>
             <input type="number" name="openingCash" class="form-control" style="max-width:170px;" value="2000000" placeholder="Tiền đầu ca">
-            <button type="submit" class="btn btn-secondary btn-sm">Mở ca POS (UC260)</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Mở ca POS (UC215)</button>
         </form>
     </div>
 

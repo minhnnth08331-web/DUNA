@@ -638,7 +638,7 @@
                     <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
                     <a href="${pageContext.request.contextPath}/OrderServlet" class="active">Quản lý hóa đơn</a>
                     <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-                    <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
+                    <a href="${pageContext.request.contextPath}/uc-hub">250 UC</a>
                 </c:otherwise>
             </c:choose>
         </div>
@@ -1073,6 +1073,12 @@ function printInvoice(id) {
                 giamGiaVal = vipOnly > 0 ? ('- ' + vipOnly.toLocaleString('vi-VN') + ' VNĐ') : '0 VNĐ';
             }
             if (!voucherVal) voucherVal = '0 VNĐ';
+            if (!khachDuaVal && data.khachDua !== undefined && data.khachDua !== null) {
+                khachDuaVal = Number(data.khachDua).toLocaleString('vi-VN') + ' VNĐ';
+            }
+            if (!tienThuaVal && data.tienThua !== undefined && data.tienThua !== null) {
+                tienThuaVal = Number(data.tienThua).toLocaleString('vi-VN') + ' VNĐ';
+            }
             if (!khachDuaVal) khachDuaVal = Number(data.tongTien || 0).toLocaleString('vi-VN') + ' VNĐ';
             if (!tienThuaVal) tienThuaVal = '0 VNĐ';
             var finalGhiChu = cleanNotes.join(' - ');

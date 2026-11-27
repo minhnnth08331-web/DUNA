@@ -7,21 +7,255 @@
    - Tabular numerals for monetary values, barcodes, and dates
    ========================================================================== */
 
-/* ---------- 1. Top Navigation Bar (App Shell) ---------- */
+/* ---------- 1. Left Vertical Sidebar & Slim Top Bar (App Shell) ---------- */
+body.has-sidebar {
+  padding-left: 256px;
+}
+
+.duna-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 256px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 1100;
+  overflow-y: auto;
+  box-shadow: var(--shadow-subtle);
+}
+
+.duna-sb-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.duna-sb-logo {
+  width: 38px !important;
+  height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.duna-sb-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.duna-sb-nav {
+  padding: 12px 10px 24px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.duna-sb-link,
+.duna-sb-group-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.duna-sb-link {
+  justify-content: flex-start;
+}
+
+.duna-sb-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.duna-sb-ico {
+  width: 20px;
+  text-align: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.duna-sb-link:hover,
+.duna-sb-group-btn:hover {
+  background: var(--raised);
+}
+
+.duna-sb-link.active {
+  background: rgba(197, 160, 89, 0.14);
+  color: var(--brand-accent-ink, #926d22);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--brand-accent);
+}
+
+.duna-sb-group.open > .duna-sb-group-btn {
+  background: var(--raised);
+}
+
+.duna-sb-arrow {
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.duna-sb-group.open > .duna-sb-group-btn .duna-sb-arrow {
+  transform: rotate(180deg);
+}
+
+.duna-sb-sub {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 4px 20px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.duna-sb-group.open > .duna-sb-sub {
+  display: flex;
+}
+
+.duna-sb-sub a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: all var(--t-fast) var(--ease);
+}
+
+.duna-sb-sub a:hover {
+  color: var(--text-primary);
+  background: var(--raised);
+}
+
+.duna-sb-sub a.active {
+  color: var(--brand-accent-ink, #926d22);
+  background: rgba(197, 160, 89, 0.14);
+  font-weight: 700;
+}
+
+.navbar-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.duna-sb-mobile-btn {
+  display: none;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.duna-topbar-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.duna-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1050;
+}
+
+.duna-sidebar-backdrop.open {
+  display: block;
+}
+
+@media (max-width: 992px) {
+  body.has-sidebar {
+    padding-left: 0;
+  }
+  .duna-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+  }
+  .duna-sidebar.open {
+    transform: translateX(0);
+  }
+  .duna-sb-mobile-btn {
+    display: inline-flex;
+  }
+}
+
+@media print {
+  body.has-sidebar {
+    padding-left: 0 !important;
+  }
+  .duna-sidebar,
+  .duna-sidebar-backdrop {
+    display: none !important;
+  }
+}
+
 .navbar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  height: 64px;
+  height: 58px;
   padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: nowrap;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 1000;
   box-shadow: var(--shadow-subtle);
   transition: background var(--t-hover) var(--ease), border-color var(--t-hover) var(--ease);
+}
+
+body.has-sidebar .page-container,
+body.has-sidebar .container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body.has-sidebar .table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 .navbar-brand {
@@ -77,21 +311,35 @@
 .nav-menu {
   display: flex;
   align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  white-space: nowrap;
-  padding: 4px 0;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  padding: 2px 0;
+  min-width: 0;
 }
 
 .nav-menu a, .nav-item {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 8px 12px;
+  padding: 6px 9px;
   border-radius: var(--radius-control);
   text-decoration: none;
+  white-space: nowrap;
   transition: all var(--t-fast) var(--ease);
   position: relative;
+}
+
+@media (max-width: 1380px) {
+  .navbar {
+    padding: 6px 14px;
+  }
+  .nav-menu {
+    order: 3;
+    flex-basis: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 2px;
+  }
 }
 
 .nav-menu a:hover, .nav-item:hover {

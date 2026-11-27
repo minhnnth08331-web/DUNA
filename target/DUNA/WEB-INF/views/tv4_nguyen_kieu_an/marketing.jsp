@@ -10,11 +10,11 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M12 • Quản lý Banner quảng cáo, Blog phối đồ nam &amp; Bản tin (TV4 • UC237–UC246)</p>
+            <p class="page-subtitle">M12 • Quản lý Banner quảng cáo, Blog phối đồ nam &amp; Bản tin (TV4 • UC197–UC204)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/marketing?uc=UC237" class="btn btn-outline btn-sm">UC237 Banner</a>
-            <a href="${pageContext.request.contextPath}/marketing?uc=UC241" class="btn btn-secondary btn-sm">UC241 Bài viết</a>
+            <a href="${pageContext.request.contextPath}/marketing?uc=UC197" class="btn btn-outline btn-sm">UC197 Banner</a>
+            <a href="${pageContext.request.contextPath}/marketing?uc=UC199" class="btn btn-secondary btn-sm">UC199 Bài viết</a>
         </div>
     </div>
 
@@ -27,7 +27,7 @@
                 <option value="HOME_SUB">HOME_SUB</option>
                 <option value="CATEGORY_TOP">CATEGORY_TOP</option>
             </select>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm Banner (UC238)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm Banner (UC198)</button>
         </form>
     </div>
 

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller dieu phoi ban do 300 Use Case & thuc thi truc tiep qua /uc-run.
+ * Controller dieu phoi ban do 250 Use Case & thuc thi truc tiep qua /uc-run.
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "UcWorkbenchServlet", urlPatterns = {"/uc-hub", "/uc-run"})
@@ -78,11 +78,11 @@ public class UcWorkbenchServlet extends BaseServlet {
         List<Map<String, Object>> rows;
         try {
             int num = Integer.parseInt(meta.getCode().substring(2));
-            if (num <= 86) {
+            if (num <= 71) {
                 rows = Tv1UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 151) {
+            } else if (num <= 125) {
                 rows = Tv2UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 218) {
+            } else if (num <= 181) {
                 rows = Tv3UcDispatcher.execute(meta.getCode(), req);
             } else {
                 rows = Tv4UcDispatcher.execute(meta.getCode(), req);

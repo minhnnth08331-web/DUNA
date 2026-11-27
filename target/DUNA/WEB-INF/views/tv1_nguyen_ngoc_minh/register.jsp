@@ -16,7 +16,7 @@
         <div class="login-card">
             <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA Logo" class="login-brand-logo" width="64" height="64" style="width: 64px !important; height: 64px !important; border-radius: 8px; object-fit: contain; margin: 0 auto 16px auto;">
             <div class="login-brand-title">DU<span>NA</span></div>
-            <div class="login-brand-subtitle">Đăng Ký Tài Khoản Khách Hàng (UC014)</div>
+            <div class="login-brand-subtitle">Đăng Ký Tài Khoản Khách Hàng (UC013)</div>
 
             <form action="${pageContext.request.contextPath}/auth" method="POST" class="login-form">
                 <input type="hidden" name="action" value="register">

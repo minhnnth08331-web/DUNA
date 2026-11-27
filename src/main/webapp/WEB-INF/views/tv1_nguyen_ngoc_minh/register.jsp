@@ -8,7 +8,7 @@
     <title>Đăng Ký Tài Khoản — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v4">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -16,7 +16,7 @@
         <div class="login-card">
             <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA Logo" class="login-brand-logo" width="64" height="64" style="width: 64px !important; height: 64px !important; border-radius: 8px; object-fit: contain; margin: 0 auto 16px auto;">
             <div class="login-brand-title">DU<span>NA</span></div>
-            <div class="login-brand-subtitle">Đăng Ký Tài Khoản Khách Hàng (UC014)</div>
+            <div class="login-brand-subtitle">Đăng Ký Tài Khoản Khách Hàng</div>
 
             <form action="${pageContext.request.contextPath}/auth" method="POST" class="login-form">
                 <input type="hidden" name="action" value="register">

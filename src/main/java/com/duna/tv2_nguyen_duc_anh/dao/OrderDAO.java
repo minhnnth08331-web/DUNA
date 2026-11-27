@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * DAO phan he M06 - Quan ly Don hang & Hoa don ban hang (UC126 - UC146).
+ * DAO phan he M06 - Quan ly Don hang & Hoa don ban hang (UC104 - UC121).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 public class OrderDAO extends BaseDAO {
 
-    // UC126: Xem danh sach don hang phan trang danh cho quan tri
-    public List<Map<String, Object>> uc126_listOrdersPaged(String keyword, int offset, int limit) {
+    // UC104: Xem danh sach don hang phan trang danh cho quan tri
+    public List<Map<String, Object>> uc104_listOrdersPaged(String keyword, int offset, int limit) {
         String sql = "SELECT o.order_id, o.order_code, o.receiver_name, o.receiver_phone, o.channel, "
                 + "o.status, o.payment_status, o.total_amount, o.ordered_at "
                 + "FROM orders o WHERE o.order_code LIKE ? OR o.receiver_name LIKE ? "
@@ -28,16 +28,16 @@ public class OrderDAO extends BaseDAO {
         return queryRows(sql, pat, pat, Math.max(0, offset), Math.max(1, limit));
     }
 
-    // UC127: Tim kiem don hang theo ma don, so dien thoai hoac ten nguoi nhan
-    public List<Map<String, Object>> uc127_searchOrders(String keyword) {
+    // UC105: Tim kiem don hang theo ma don, so dien thoai hoac ten nguoi nhan
+    public List<Map<String, Object>> uc105_searchOrders(String keyword) {
         String sql = "SELECT order_id, order_code, receiver_name, receiver_phone, channel, status, payment_status, total_amount, ordered_at "
                 + "FROM orders WHERE order_code LIKE ? OR receiver_phone LIKE ? OR receiver_name LIKE ? ORDER BY order_id DESC";
         String pat = likePattern(keyword);
         return queryRows(sql, pat, pat, pat);
     }
 
-    // UC128: Loc don hang theo trang thai, kenh ban va khoang ngay dat
-    public List<Map<String, Object>> uc128_filterOrders(String status, String channel, String fromDate, String toDate, String codeKeyword) {
+    // UC106: Loc don hang theo trang thai, kenh ban va khoang ngay dat
+    public List<Map<String, Object>> uc106_filterOrders(String status, String channel, String fromDate, String toDate, String codeKeyword) {
         String sql = "SELECT order_id, order_code, channel, status, payment_status, total_amount, ordered_at "
                 + "FROM orders WHERE (? = '' OR status = ?) AND (? = '' OR channel = ?) "
                 + "AND ordered_at BETWEEN ? AND ? AND order_code LIKE ? ORDER BY order_id DESC";
@@ -48,30 +48,30 @@ public class OrderDAO extends BaseDAO {
         return queryRows(sql, st, st, ch, ch, fd, td, likePattern(codeKeyword));
     }
 
-    // UC129: Xem chi tiet don hang kem danh sach san pham da mua
-    public Map<String, Object> uc129_getOrderHeader(long orderId) {
+    // UC107: Xem chi tiet don hang kem danh sach san pham da mua
+    public Map<String, Object> uc107_getOrderHeader(long orderId) {
         String sql = "SELECT order_id, order_code, receiver_name, receiver_phone, shipping_address, channel, "
                 + "status, payment_status, subtotal, discount_amount, shipping_fee, total_amount, ordered_at "
                 + "FROM orders WHERE order_id = ?";
         return queryFirstRow(sql, orderId);
     }
 
-    // UC129 (chi tiet san pham)
-    public List<Map<String, Object>> uc129_getOrderItems(long orderId) {
+    // UC107 (chi tiet san pham)
+    public List<Map<String, Object>> uc107_getOrderItems(long orderId) {
         String sql = "SELECT order_item_id, variant_id, product_name, sku, quantity, unit_price, line_total "
                 + "FROM order_items WHERE order_id = ?";
         return queryRows(sql, orderId);
     }
 
-    // UC130: Xem lich su mua hang cua mot khach hang
-    public List<Map<String, Object>> uc130_listCustomerOrders(int customerId, String keyword) {
+    // UC108: Xem lich su mua hang cua mot khach hang
+    public List<Map<String, Object>> uc108_listCustomerOrders(int customerId, String keyword) {
         String sql = "SELECT order_id, order_code, status, payment_status, total_amount, ordered_at "
                 + "FROM orders WHERE customer_id = ? AND order_code LIKE ? ORDER BY ordered_at DESC";
         return queryRows(sql, customerId, likePattern(keyword));
     }
 
-    // UC131: Tao ma don hang tu dong theo ngay (DNyyMMdd-xxxx)
-    public String uc131_generateNextOrderCode() {
+    // UC109: Tao ma don hang tu dong theo ngay (DNyyMMdd-xxxx)
+    public String uc109_generateNextOrderCode() {
         String sql = "SELECT 'DN' + CONVERT(VARCHAR(6), GETDATE(), 12) + '-' "
                 + "+ RIGHT('0000' + CAST(COUNT(*) + 1 AS VARCHAR(4)), 4) AS next_order_code "
                 + "FROM orders WHERE CAST(ordered_at AS DATE) = CAST(GETDATE() AS DATE)";
@@ -79,8 +79,8 @@ public class OrderDAO extends BaseDAO {
         return row == null ? "DN000000-0001" : String.valueOf(row.get("next_order_code"));
     }
 
-    // UC132: Dat hang online tu gio hang: tao don, chi tiet don va giu cho ton kho
-    public long uc132_placeOrderFromCart(String orderCode, int customerId, int userId, String receiverName,
+    // UC110: Dat hang online tu gio hang: tao don, chi tiet don va giu cho ton kho
+    public long uc110_placeOrderFromCart(String orderCode, int customerId, int userId, String receiverName,
                                          String receiverPhone, String address, double subtotal, double shipFee, int cartId) {
         long orderId = executeInsertGetId(
                 "INSERT INTO orders (order_code, customer_id, user_id, channel, receiver_name, receiver_phone, "
@@ -105,8 +105,8 @@ public class OrderDAO extends BaseDAO {
         return orderId;
     }
 
-    // UC133: Nhan vien tao don hang ho khach qua dien thoai
-    public long uc133_createPhoneOrder(String orderCode, int customerId, int staffUserId, String receiverName,
+    // UC111: Nhan vien tao don hang ho khach qua dien thoai
+    public long uc111_createPhoneOrder(String orderCode, int customerId, int staffUserId, String receiverName,
                                        String receiverPhone, String address, double subtotal, double shipFee, String note) {
         return executeInsertGetId(
                 "INSERT INTO orders (order_code, customer_id, handled_by, channel, receiver_name, receiver_phone, "
@@ -115,8 +115,8 @@ public class OrderDAO extends BaseDAO {
                 orderCode, customerId, staffUserId, receiverName, receiverPhone, address, subtotal, shipFee, subtotal + shipFee, note);
     }
 
-    // UC134-UC136: Cap nhat trang thai don hang va ghi nhan lich su
-    public int uc134_136_transitionOrderStatus(long orderId, String expectedOld, String newStatus, int staffUserId, String note) {
+    // UC112-UC113: Cap nhat trang thai don hang va ghi nhan lich su
+    public int uc112_113_transitionOrderStatus(long orderId, String expectedOld, String newStatus, int staffUserId, String note) {
         int updated = executeUpdate("UPDATE orders SET status = ?, handled_by = ?, updated_at = GETDATE() WHERE order_id = ? AND status = ?",
                 newStatus, staffUserId, orderId, expectedOld);
         if (updated > 0) {
@@ -126,18 +126,18 @@ public class OrderDAO extends BaseDAO {
         return updated;
     }
 
-    // UC135: Chuyen don hang sang trang thai dong goi
-    public int uc135_packOrder(long orderId, int staffUserId) {
-        return uc134_136_transitionOrderStatus(orderId, "CONFIRMED", "PACKING", staffUserId, "Đóng gói đơn hàng");
+    // Helper: Chuyen don hang sang trang thai dong goi
+    public int helper_packOrder(long orderId, int staffUserId) {
+        return uc112_113_transitionOrderStatus(orderId, "CONFIRMED", "PACKING", staffUserId, "Đóng gói đơn hàng");
     }
 
-    // UC136: Chuyen don hang sang trang thai dang giao
-    public int uc136_shipOrder(long orderId, int staffUserId) {
-        return uc134_136_transitionOrderStatus(orderId, "PACKING", "SHIPPING", staffUserId, "Bàn giao đơn vị vận chuyển");
+    // UC113: Chuyen don hang sang trang thai dang giao
+    public int uc113_shipOrder(long orderId, int staffUserId) {
+        return uc112_113_transitionOrderStatus(orderId, "PACKING", "SHIPPING", staffUserId, "Bàn giao đơn vị vận chuyển");
     }
 
-    // UC137: Xac nhan giao hang thanh cong va cap nhat thanh toan COD
-    public int uc137_markDelivered(long orderId, int staffUserId) {
+    // UC114: Xac nhan giao hang thanh cong va cap nhat thanh toan COD
+    public int uc114_markDelivered(long orderId, int staffUserId) {
         int updated = executeUpdate("UPDATE orders SET status = 'DELIVERED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ? AND status = 'SHIPPING'",
                 orderId);
         if (updated > 0) {
@@ -148,8 +148,8 @@ public class OrderDAO extends BaseDAO {
         return updated;
     }
 
-    // UC138: Hoan tat don hang, tru ton thuc te va cong chi tieu + nang hang + tich diem cho khach
-    public int uc138_completeOrder(long orderId) {
+    // UC115: Hoan tat don hang, tru ton thuc te va cong chi tieu + nang hang + tich diem cho khach
+    public int uc115_completeOrder(long orderId) {
         int updated = executeUpdate("UPDATE orders SET status = 'COMPLETED', updated_at = GETDATE() WHERE order_id = ? AND status = 'DELIVERED'", orderId);
         if (updated > 0) {
             Map<String, Object> ord = queryFirstRow("SELECT customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
@@ -200,8 +200,8 @@ public class OrderDAO extends BaseDAO {
         }
     }
 
-    // UC139: Huy don hang, ghi ly do va hoan tra ton kho giu cho
-    public int uc139_cancelOrder(long orderId, String reasonCode, String reasonDetail, int userId) {
+    // UC116: Huy don hang, ghi ly do va hoan tra ton kho giu cho
+    public int uc116_cancelOrder(long orderId, String reasonCode, String reasonDetail, int userId) {
         String safeDetail = (reasonDetail == null || reasonDetail.trim().isEmpty()) ? "Hủy đơn hàng" : reasonDetail.trim();
         int updated = executeUpdate(
                 "UPDATE orders SET status = 'CANCELLED', payment_status = 'UNPAID', "
@@ -220,36 +220,36 @@ public class OrderDAO extends BaseDAO {
         return updated;
     }
 
-    // UC140: Them ghi chu noi bo cho don hang
-    public int uc140_addOrderNote(long orderId, int userId, String content, boolean internal) {
+    // UC117: Them ghi chu noi bo cho don hang
+    public int uc117_addOrderNote(long orderId, int userId, String content, boolean internal) {
         return executeUpdate("INSERT INTO order_notes (order_id, user_id, note_content, is_internal) VALUES (?, ?, ?, ?)",
                 orderId, userId, content, internal ? 1 : 0);
     }
 
-    // UC141: Xem danh sach ghi chu cua don hang kem nguoi ghi
-    public List<Map<String, Object>> uc141_listOrderNotes(long orderId, String keyword) {
+    // Helper: Xem danh sach ghi chu cua don hang kem nguoi ghi
+    public List<Map<String, Object>> helper_listOrderNotes(long orderId, String keyword) {
         String sql = "SELECT n.order_note_id, u.full_name, n.note_content, n.is_internal, n.created_at "
                 + "FROM order_notes n LEFT JOIN users u ON n.user_id = u.user_id "
                 + "WHERE n.order_id = ? AND n.note_content LIKE ? ORDER BY n.created_at DESC";
         return queryRows(sql, orderId, likePattern(keyword));
     }
 
-    // UC142: Cap nhat dia chi giao hang cua don chua dong goi
-    public int uc142_updateShippingAddress(long orderId, String receiverName, String phone, String address) {
+    // Helper: Cap nhat dia chi giao hang cua don chua dong goi
+    public int helper_updateShippingAddress(long orderId, String receiverName, String phone, String address) {
         return executeUpdate("UPDATE orders SET receiver_name = ?, receiver_phone = ?, shipping_address = ?, updated_at = GETDATE() "
                 + "WHERE order_id = ? AND status IN ('PENDING', 'CONFIRMED')", receiverName, phone, address, orderId);
     }
 
-    // UC143: Xem lich su thay doi trang thai cua don hang
-    public List<Map<String, Object>> uc143_listStatusHistory(long orderId, String statusFilter) {
+    // UC118: Xem lich su thay doi trang thai cua don hang
+    public List<Map<String, Object>> uc118_listStatusHistory(long orderId, String statusFilter) {
         String sql = "SELECT h.history_id, h.old_status, h.new_status, u.full_name AS changed_by_name, h.note, h.changed_at "
                 + "FROM order_status_histories h LEFT JOIN users u ON h.changed_by = u.user_id "
                 + "WHERE h.order_id = ? AND h.new_status LIKE ? ORDER BY h.changed_at ASC";
         return queryRows(sql, orderId, likePattern(statusFilter));
     }
 
-    // UC144: Xuat hoa don ban hang cho don da hoan tat
-    public int uc144_issueInvoice(String invoiceNumber, long orderId, String buyerName, String companyName,
+    // UC119: Xuat hoa don ban hang cho don da hoan tat
+    public int uc119_issueInvoice(String invoiceNumber, long orderId, String buyerName, String companyName,
                                   String taxCode, String billingAddress) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM invoices WHERE order_id = ? AND status = 'ISSUED') "
                 + "INSERT INTO invoices (invoice_number, order_id, buyer_name, company_name, tax_code, billing_address, total_amount, tax_amount) "
@@ -257,8 +257,8 @@ public class OrderDAO extends BaseDAO {
         return executeUpdate(sql, orderId, invoiceNumber, buyerName, companyName, taxCode, billingAddress, orderId);
     }
 
-    // UC145: Tra cuu hoa don theo ma don hang hoac ma so thue
-    public List<Map<String, Object>> uc145_findInvoices(String query) {
+    // UC120: Tra cuu hoa don theo ma don hang hoac ma so thue
+    public List<Map<String, Object>> uc120_findInvoices(String query) {
         String sql = "SELECT i.invoice_id, i.invoice_number, o.order_code, i.buyer_name, i.company_name, "
                 + "i.tax_code, i.total_amount, i.status, i.issued_at "
                 + "FROM invoices i JOIN orders o ON i.order_id = o.order_id "
@@ -267,8 +267,8 @@ public class OrderDAO extends BaseDAO {
         return queryRows(sql, pat, pat, pat);
     }
 
-    // UC146: Huy hoa don da xuat do sai thong tin
-    public int uc146_cancelInvoice(int invoiceId) {
+    // UC121: Huy hoa don da xuat do sai thong tin
+    public int uc121_cancelInvoice(int invoiceId) {
         return executeUpdate("UPDATE invoices SET status = 'CANCELLED' WHERE invoice_id = ? AND status = 'ISSUED'", invoiceId);
     }
 
@@ -394,12 +394,20 @@ public class OrderDAO extends BaseDAO {
                                     double taxAmount, String note, String[] spIds, String[] qtys,
                                     String[] prices, String[] colors, String[] sizes) {
         return saveClassicPosOrder(holdId, customerId, staffUserId, isPaid, payMethod,
-                voucherCode, discountAmount, 0, taxAmount, note, spIds, qtys, prices, colors, sizes);
+                voucherCode, discountAmount, 0, taxAmount, 0, note, spIds, qtys, prices, colors, sizes);
     }
 
     public long saveClassicPosOrder(long holdId, Integer customerId, int staffUserId, boolean isPaid,
                                     String payMethod, String voucherCode, double vipDiscountAmount,
                                     double voucherDiscountInput, double taxAmount, String note,
+                                    String[] spIds, String[] qtys, String[] prices, String[] colors, String[] sizes) {
+        return saveClassicPosOrder(holdId, customerId, staffUserId, isPaid, payMethod,
+                voucherCode, vipDiscountAmount, voucherDiscountInput, taxAmount, 0, note, spIds, qtys, prices, colors, sizes);
+    }
+
+    public long saveClassicPosOrder(long holdId, Integer customerId, int staffUserId, boolean isPaid,
+                                    String payMethod, String voucherCode, double vipDiscountAmount,
+                                    double voucherDiscountInput, double taxAmount, double customerPaid, String note,
                                     String[] spIds, String[] qtys, String[] prices, String[] colors, String[] sizes) {
         if (spIds == null || spIds.length == 0 || qtys == null || prices == null) {
             return -1L;
@@ -510,7 +518,22 @@ public class OrderDAO extends BaseDAO {
             fullNote.append(" | VAT (").append((int) Math.round(vatPct)).append("%): +")
                     .append(String.format(java.util.Locale.GERMAN, "%,d", Math.round(finalTax))).append(" VNĐ");
         }
+        if (isPaid) {
+            long grandLong = Math.round(totalAmount);
+            boolean isTransfer = payMethod != null && payMethod.toLowerCase().contains("chuyển");
+            long paidAmount = isTransfer ? grandLong : Math.max(grandLong, Math.round(customerPaid));
+            long changeAmount = Math.max(0L, paidAmount - grandLong);
+            if (!fullNote.toString().toLowerCase().contains("khách đưa:")) {
+                fullNote.append(" | Khách đưa: ").append(String.format(java.util.Locale.GERMAN, "%,d", paidAmount)).append(" VNĐ");
+            }
+            if (!fullNote.toString().toLowerCase().contains("tiền thừa:")) {
+                fullNote.append(" | Tiền thừa: ").append(String.format(java.util.Locale.GERMAN, "%,d", changeAmount)).append(" VNĐ");
+            }
+        }
         String finalNote = fullNote.toString();
+        if (finalNote.length() > 500) {
+            finalNote = finalNote.substring(0, 500);
+        }
 
         if (holdId > 0) {
             executeUpdate("DELETE FROM order_items WHERE order_id = ?", holdId);
@@ -520,7 +543,7 @@ public class OrderDAO extends BaseDAO {
                     customerId, isPaid ? "COMPLETED" : "PENDING", isPaid ? "PAID" : "UNPAID",
                     subtotal, totalDiscount, finalTax, totalAmount, validVoucherId, finalNote, holdId);
         } else {
-            String orderCode = "POS" + uc131_generateNextOrderCode().substring(2);
+            String orderCode = "POS" + uc109_generateNextOrderCode().substring(2);
             holdId = executeInsertGetId(
                     "INSERT INTO orders (order_code, customer_id, store_id, channel, status, payment_status, handled_by, "
                             + "receiver_name, receiver_phone, shipping_address, subtotal, discount_amount, tax_amount, total_amount, voucher_id, note) "
@@ -635,6 +658,28 @@ public class OrderDAO extends BaseDAO {
                         + "FROM orders o LEFT JOIN users u ON o.handled_by = u.user_id "
                         + "LEFT JOIN vouchers v ON o.voucher_id = v.voucher_id WHERE o.order_id = ?", orderId);
         if (row != null) {
+            long tongTien = row.get("tongTien") instanceof Number ? ((Number) row.get("tongTien")).longValue() : 0L;
+            String ghiChuStr = row.get("ghiChu") == null ? "" : String.valueOf(row.get("ghiChu"));
+            long khachDua = tongTien;
+            long tienThua = 0L;
+            for (String part : ghiChuStr.split("\\|")) {
+                String pTrim = part.trim();
+                int colon = pTrim.indexOf(':');
+                if (colon < 0) continue;
+                String lower = pTrim.toLowerCase();
+                String digits = pTrim.substring(colon + 1).replaceAll("[^0-9]", "");
+                if (digits.isEmpty()) continue;
+                try {
+                    if (lower.contains("khách đưa")) {
+                        khachDua = Long.parseLong(digits);
+                    } else if (lower.contains("tiền thừa")) {
+                        tienThua = Long.parseLong(digits);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            row.put("khachDua", khachDua);
+            row.put("tienThua", tienThua);
             List<Map<String, Object>> itemRows = queryRows(
                     "SELECT CASE WHEN oi.product_name LIKE '%(%' THEN oi.product_name "
                             + "ELSE oi.product_name + N' (' + ISNULL(c.color_name, N'Tiêu chuẩn') + N' / ' + ISNULL(s.size_code, 'L') + N')' END AS tenSP, "

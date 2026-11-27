@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Quản lý Tài khoản &amp; Bảo mật — DUNA Men's Wear" scope="request"/>
-<c:set var="activeNav" value="uchub" scope="request"/>
+<c:set var="activeNav" value="users" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>
 <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
@@ -11,17 +11,17 @@
     <c:if test="${param.msg == 'weak_password'}"><div class="alert alert-danger">Mật khẩu phải tối thiểu 6 ký tự và chứa cả chữ cái lẫn chữ số!</div></c:if>
     <c:if test="${param.msg == 'duplicate_user'}"><div class="alert alert-danger">Email hoặc số điện thoại đã tồn tại trên hệ thống.</div></c:if>
     <c:if test="${param.msg == 'has_orders'}"><div class="alert alert-warning">Không thể xóa tài khoản đã phát sinh đơn hàng hoặc hồ sơ nhân sự. Hãy dùng nút Khóa TK để giữ toàn vẹn dữ liệu!</div></c:if>
-    <c:if test="${param.msg == 'token'}"><div class="alert alert-success">Đã tạo Token đặt lại mật khẩu (UC019): <code>${param.token}</code> (hiệu lực 30 phút).</div></c:if>
+    <c:if test="${param.msg == 'token'}"><div class="alert alert-success">Đã tạo Token đặt lại mật khẩu: <code>${param.token}</code> (hiệu lực 30 phút).</div></c:if>
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M01 • Trung tâm định danh đăng nhập hợp nhất (<code>UC011–UC027</code>), bảo mật tài khoản, sổ địa chỉ &amp; nhật ký kiểm toán</p>
+            <h1 class="page-title">Quản lý Tài khoản &amp; Bảo mật</h1>
+            <p class="page-subtitle">Trung tâm quản lý tài khoản đăng nhập, bảo mật mật khẩu, sổ địa chỉ giao hàng &amp; nhật ký kiểm toán hệ thống</p>
         </div>
         <div class="action-buttons">
-            <button type="button" class="btn btn-primary btn-sm" onclick="openModal('modalCreateUser')">+ Tạo Tài khoản (UC014)</button>
-            <a href="${pageContext.request.contextPath}/CustomerServlet" class="btn btn-outline btn-sm">Hồ sơ Khách hàng (M02)</a>
-            <a href="${pageContext.request.contextPath}/EmployeeManagementServlet" class="btn btn-outline btn-sm">Hồ sơ Nhân sự (M15)</a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openModal('modalCreateUser')">+ Tạo Tài khoản</button>
+            <a href="${pageContext.request.contextPath}/CustomerServlet" class="btn btn-outline btn-sm">Hồ sơ Khách hàng</a>
+            <a href="${pageContext.request.contextPath}/EmployeeManagementServlet" class="btn btn-outline btn-sm">Hồ sơ Nhân sự</a>
         </div>
     </div>
 
@@ -45,48 +45,48 @@
         <div class="stat-card">
             <div class="stat-label">Tài khoản đang khóa</div>
             <div class="stat-value" style="color:var(--negative);">${not empty userStats.lockedCount ? userStats.lockedCount : 0}</div>
-            <div class="stat-sub">Tự khóa khi sai MK 5 lần (UC016) hoặc khóa tay</div>
+            <div class="stat-sub">Tự khóa khi sai mật khẩu 5 lần hoặc khóa thủ công</div>
         </div>
     </div>
 
-    <!-- Thanh chuyển Tab UC011 - UC027 -->
+    <!-- Thanh chuyển Tab -->
     <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/users?uc=UC011"
-           class="btn ${activeUc == 'UC011' || activeUc == 'UC012' || activeUc == 'UC013' ? 'btn-primary' : 'btn-outline'} btn-sm">
-            1. Danh sách Tài khoản (UC011–022)
+        <a href="${pageContext.request.contextPath}/users?uc=UC010"
+           class="btn ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' ? 'btn-primary' : 'btn-outline'} btn-sm">
+            Danh sách Tài khoản
         </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC023"
-           class="btn ${activeUc == 'UC023' ? 'btn-primary' : 'btn-outline'} btn-sm">
-            2. Sổ địa chỉ nhận hàng (UC023–026)
+        <a href="${pageContext.request.contextPath}/users?uc=UC021"
+           class="btn ${activeUc == 'UC021' ? 'btn-primary' : 'btn-outline'} btn-sm">
+            Sổ địa chỉ nhận hàng
         </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC015"
+        <a href="${pageContext.request.contextPath}/users?uc=UC014"
+           class="btn ${activeUc == 'UC014' ? 'btn-primary' : 'btn-outline'} btn-sm">
+            Lịch sử Đăng nhập
+        </a>
+        <a href="${pageContext.request.contextPath}/users?uc=UC015&onlyFailed=1"
            class="btn ${activeUc == 'UC015' ? 'btn-primary' : 'btn-outline'} btn-sm">
-            3. Lịch sử Đăng nhập (UC015)
+            Cảnh báo Đăng nhập sai
         </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC016&onlyFailed=1"
-           class="btn ${activeUc == 'UC016' ? 'btn-primary' : 'btn-outline'} btn-sm">
-            4. Cảnh báo Đăng nhập sai (UC016)
-        </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC027"
-           class="btn ${activeUc == 'UC027' ? 'btn-primary' : 'btn-outline'} btn-sm">
-            5. Nhật ký Kiểm toán Audit Logs (UC027)
+        <a href="${pageContext.request.contextPath}/users?uc=UC025"
+           class="btn ${activeUc == 'UC025' ? 'btn-primary' : 'btn-outline'} btn-sm">
+            Nhật ký Kiểm toán (Audit Logs)
         </a>
     </div>
 
     <!-- Thanh lọc riêng theo từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC023'}">
+        <c:when test="${activeUc == 'UC021'}">
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
-                    <input type="hidden" name="uc" value="UC023">
+                    <input type="hidden" name="uc" value="UC021">
                     <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Lọc theo Mã TK:</label>
                     <input type="number" name="userId" class="form-control" style="max-width:140px;" value="${selectedUserId > 0 ? selectedUserId : ''}" placeholder="Tất cả TK">
-                    <button type="submit" class="btn btn-primary btn-sm">Xem Sổ địa chỉ (UC023)</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="openAddAddress(${selectedUserId > 0 ? selectedUserId : 4})">+ Thêm địa chỉ mới (UC024)</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Xem Sổ địa chỉ</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openAddAddress(${selectedUserId > 0 ? selectedUserId : 4})">+ Thêm địa chỉ mới</button>
                 </form>
             </div>
         </c:when>
-        <c:when test="${activeUc == 'UC015' || activeUc == 'UC016'}">
+        <c:when test="${activeUc == 'UC014' || activeUc == 'UC015'}">
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
                     <input type="hidden" name="uc" value="${activeUc}">
@@ -97,23 +97,23 @@
                 </form>
             </div>
         </c:when>
-        <c:when test="${activeUc == 'UC027'}">
+        <c:when test="${activeUc == 'UC025'}">
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
-                    <input type="hidden" name="uc" value="UC027">
+                    <input type="hidden" name="uc" value="UC025">
                     <div class="search-box-wrap">
                         <input type="text" name="keyword" class="search-box" placeholder="Lọc hành động (HR_LOCK, RESET_PASSWORD...) hoặc tên người thao tác..." value="${keyword}">
                     </div>
                     <input type="date" name="fromDate" class="form-control" style="max-width:155px;" value="${fromDate}">
                     <input type="date" name="toDate" class="form-control" style="max-width:155px;" value="${toDate}">
-                    <button type="submit" class="btn btn-primary btn-sm">Lọc Audit Logs (UC027)</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Lọc Audit Logs</button>
                 </form>
             </div>
         </c:when>
         <c:otherwise>
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
-                    <input type="hidden" name="uc" value="UC013">
+                    <input type="hidden" name="uc" value="UC012">
                     <div class="search-box-wrap">
                         <input type="text" name="keyword" class="search-box" placeholder="Tìm Email, SĐT, Họ tên hoặc Mã KH/NV (VD: admin, QL001, KH000600)..." value="${keyword}">
                     </div>
@@ -129,8 +129,8 @@
                         <option value="ACTIVE" ${statusFilter == 'ACTIVE' ? 'selected' : ''}>Đang hoạt động (ACTIVE)</option>
                         <option value="LOCKED" ${statusFilter == 'LOCKED' ? 'selected' : ''}>Đã khóa (LOCKED)</option>
                     </select>
-                    <button type="submit" class="btn btn-primary btn-sm">Lọc (UC012–013)</button>
-                    <a href="${pageContext.request.contextPath}/users?uc=UC011" class="btn btn-outline btn-sm">Làm mới</a>
+                    <button type="submit" class="btn btn-primary btn-sm">Tìm &amp; Lọc</button>
+                    <a href="${pageContext.request.contextPath}/users?uc=UC010" class="btn btn-outline btn-sm">Làm mới</a>
                 </form>
             </div>
         </c:otherwise>
@@ -138,7 +138,7 @@
 
     <!-- Nội dung chính từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC023'}">
+        <c:when test="${activeUc == 'UC021'}">
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -150,7 +150,7 @@
                         <th>Địa chỉ chi tiết</th>
                         <th>Phường/Xã — Tỉnh/TP</th>
                         <th>Loại</th>
-                        <th style="text-align:center;">Thao tác (UC025–026)</th>
+                        <th style="text-align:center;">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -189,7 +189,7 @@
             </div>
         </c:when>
 
-        <c:when test="${activeUc == 'UC015' || activeUc == 'UC016' || activeUc == 'UC027'}">
+        <c:when test="${activeUc == 'UC014' || activeUc == 'UC015' || activeUc == 'UC025'}">
             <%@ include file="/WEB-INF/views/common/result-table.jspf" %>
         </c:when>
 
@@ -207,7 +207,7 @@
                         <th>Hạng / Chức danh</th>
                         <th>Đăng nhập cuối</th>
                         <th>Trạng thái</th>
-                        <th style="text-align:center;">Thao tác (UC017–026)</th>
+                        <th style="text-align:center;">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -241,8 +241,8 @@
                                 <div style="display:inline-flex; gap:4px; flex-wrap:nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;"
                                             onclick="openEditUser('${u.user_id}','${u.full_name}','${u.phone}','${u.email}')">Sửa / MK</button>
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC023&userId=${u.user_id}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Địa chỉ</a>
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC015&keyword=${u.email}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Log ĐN</a>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC021&userId=${u.user_id}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Địa chỉ</a>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC014&keyword=${u.email}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Log ĐN</a>
                                     <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;margin:0;">
                                         <input type="hidden" name="action" value="toggleStatus">
                                         <input type="hidden" name="userId" value="${u.user_id}">
@@ -267,7 +267,7 @@
             </div>
 
             <c:if test="${totalPages > 1}">
-                <c:set var="uParams" value="&uc=UC013${not empty roleCode ? '&roleCode='.concat(roleCode) : ''}${not empty statusFilter ? '&status='.concat(statusFilter) : ''}${not empty keyword ? '&keyword='.concat(keyword) : ''}" />
+                <c:set var="uParams" value="&uc=UC012${not empty roleCode ? '&roleCode='.concat(roleCode) : ''}${not empty statusFilter ? '&status='.concat(statusFilter) : ''}${not empty keyword ? '&keyword='.concat(keyword) : ''}" />
                 <div class="pagination-bar" style="margin-top:16px;">
                     <c:if test="${currentPage > 1}">
                         <a href="?page=${currentPage - 1}${uParams}">&#10094;</a>
@@ -285,11 +285,11 @@
     </c:choose>
 </div>
 
-<!-- MODAL TẠO TÀI KHOẢN MỚI (UC014) -->
+<!-- MODAL TẠO TÀI KHOẢN MỚI -->
 <div class="modal-bg" id="modalCreateUser">
     <div class="modal-box" style="max-width:520px;">
         <button type="button" class="close-btn" onclick="closeModal('modalCreateUser')">&times;</button>
-        <div class="modal-header"><h3 class="modal-title">Tạo Tài Khoản Khách Hàng Mới (UC014)</h3></div>
+        <div class="modal-header"><h3 class="modal-title">Tạo Tài Khoản Khách Hàng Mới</h3></div>
         <form method="post" action="${pageContext.request.contextPath}/users">
             <input type="hidden" name="action" value="register">
             <div class="modal-body">
@@ -306,11 +306,11 @@
     </div>
 </div>
 
-<!-- MODAL SỬA HỒ SƠ & ĐẶT LẠI MẬT KHẨU (UC017, UC018, UC019, UC020) -->
+<!-- MODAL SỬA HỒ SƠ & ĐẶT LẠI MẬT KHẨU -->
 <div class="modal-bg" id="modalEditUser">
     <div class="modal-box" style="max-width:540px;">
         <button type="button" class="close-btn" onclick="closeModal('modalEditUser')">&times;</button>
-        <div class="modal-header"><h3 class="modal-title">Cập nhật Tài khoản &amp; Mật khẩu (UC017–UC020)</h3></div>
+        <div class="modal-header"><h3 class="modal-title">Cập nhật Tài khoản &amp; Mật khẩu</h3></div>
         <form method="post" action="${pageContext.request.contextPath}/users">
             <input type="hidden" name="action" value="updateProfile">
             <input type="hidden" name="userId" id="euId">
@@ -328,16 +328,16 @@
         <form method="post" action="${pageContext.request.contextPath}/users" style="padding:0 20px 16px;">
             <input type="hidden" name="action" value="createResetToken">
             <input type="hidden" name="email" id="euTokenEmail">
-            <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Sinh Token Quên mật khẩu (UC019)</button>
+            <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Sinh Token Quên mật khẩu</button>
         </form>
     </div>
 </div>
 
-<!-- MODAL THÊM ĐỊA CHỈ (UC024) -->
+<!-- MODAL THÊM ĐỊA CHỈ -->
 <div class="modal-bg" id="modalAddAddress">
     <div class="modal-box" style="max-width:540px;">
         <button type="button" class="close-btn" onclick="closeModal('modalAddAddress')">&times;</button>
-        <div class="modal-header"><h3 class="modal-title">Thêm Địa Chỉ Nhận Hàng Mới (UC024)</h3></div>
+        <div class="modal-header"><h3 class="modal-title">Thêm Địa Chỉ Nhận Hàng Mới</h3></div>
         <form method="post" action="${pageContext.request.contextPath}/users">
             <input type="hidden" name="action" value="addAddress">
             <div class="modal-body">

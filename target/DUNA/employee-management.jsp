@@ -34,7 +34,7 @@
             <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
             <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
             <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-            <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
+            <a href="${pageContext.request.contextPath}/uc-hub">250 UC</a>
         </div>
         <div class="nav-right-cluster">
             <div class="nav-user">

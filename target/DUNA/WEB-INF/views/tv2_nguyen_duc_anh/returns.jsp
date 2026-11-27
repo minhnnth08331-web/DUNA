@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M06 • Tiếp nhận đổi size/màu, duyệt yêu cầu và nhập lại kho (TV2 • UC147–UC151)</p>
+            <p class="page-subtitle">M06 • Tiếp nhận đổi size/màu, duyệt yêu cầu và nhập lại kho (TV2 • UC122–UC125)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/orders" class="btn btn-outline btn-sm">Quay lại Đơn hàng</a>

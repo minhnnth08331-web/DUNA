@@ -10,12 +10,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M01 • Quản lý vai trò, quyền hạn và ma trận phân quyền RBAC (TV1 • UC001–UC010)</p>
+            <p class="page-subtitle">M01 • Quản lý vai trò, quyền hạn và ma trận phân quyền RBAC (TV1 • UC001–UC009)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/roles?uc=UC001" class="btn btn-outline btn-sm">UC001 Vai trò</a>
-            <a href="${pageContext.request.contextPath}/roles?uc=UC005" class="btn btn-outline btn-sm">UC005 Quyền hạn</a>
-            <a href="${pageContext.request.contextPath}/roles?uc=UC009&roleId=1" class="btn btn-secondary btn-sm">UC009 Ma trận quyền</a>
+            <a href="${pageContext.request.contextPath}/roles?uc=UC004" class="btn btn-outline btn-sm">UC004 Quyền hạn</a>
+            <a href="${pageContext.request.contextPath}/roles?uc=UC008&roleId=1" class="btn btn-secondary btn-sm">UC008 Ma trận quyền</a>
         </div>
     </div>
 

@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M01 - Quan ly Tai khoan nguoi dung, Bao mat, Dia chi & Audit Log (UC011 - UC027).
+ * Controller M01 - Quan ly Tai khoan nguoi dung, Bao mat, Dia chi & Audit Log (UC010 - UC025).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "UserServlet", urlPatterns = {"/users"})
@@ -29,7 +29,7 @@ public class UserServlet extends BaseServlet {
             return;
         }
 
-        String uc = RequestUtil.getString(req, "uc", "UC011").toUpperCase();
+        String uc = RequestUtil.getString(req, "uc", "UC010").toUpperCase();
         String keyword = RequestUtil.getString(req, "keyword", "");
         String roleCode = RequestUtil.getString(req, "roleCode", "");
         String status = RequestUtil.getString(req, "status", "");
@@ -41,12 +41,12 @@ public class UserServlet extends BaseServlet {
 
         List<Map<String, Object>> rows;
         int totalPages = 1;
-        if ("UC015".equals(uc) || "UC016".equals(uc)) {
-            boolean onlyFailed = "UC016".equals(uc) || "1".equals(req.getParameter("onlyFailed"));
+        if ("UC014".equals(uc) || "UC015".equals(uc)) {
+            boolean onlyFailed = "UC015".equals(uc) || "1".equals(req.getParameter("onlyFailed"));
             rows = authService.listLoginHistories(keyword, onlyFailed);
-        } else if ("UC023".equals(uc)) {
+        } else if ("UC021".equals(uc)) {
             rows = authService.listAddresses(userId);
-        } else if ("UC027".equals(uc)) {
+        } else if ("UC025".equals(uc)) {
             rows = authService.listAuditLogs(fromDate, toDate, keyword);
         } else {
             int total = authService.countUsersFiltered(roleCode, status, keyword);
@@ -79,7 +79,7 @@ public class UserServlet extends BaseServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
         String action = RequestUtil.getString(req, "action", "");
-        String returnUc = RequestUtil.getString(req, "returnUc", "UC011");
+        String returnUc = RequestUtil.getString(req, "returnUc", "UC010");
         int actorId = getSessionUserId(req, 1);
         int affected = 0;
         String extra = "";
@@ -131,17 +131,17 @@ public class UserServlet extends BaseServlet {
                     wardId > 0 ? wardId : null,
                     RequestUtil.getString(req, "addressLine", ""),
                     "1".equals(req.getParameter("isDefault")) || "on".equals(req.getParameter("isDefault")));
-            returnUc = "UC023&userId=" + uid;
+            returnUc = "UC021&userId=" + uid;
         } else if ("setDefaultAddress".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", actorId);
             affected = authService.setDefaultAddress(uid,
                     RequestUtil.getInt(req, "addressId", 0),
                     RequestUtil.getString(req, "addressLine", ""));
-            returnUc = "UC023&userId=" + uid;
+            returnUc = "UC021&userId=" + uid;
         } else if ("deleteAddress".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
             affected = authService.deleteAddress(RequestUtil.getInt(req, "addressId", 0));
-            returnUc = uid > 0 ? ("UC023&userId=" + uid) : "UC023";
+            returnUc = uid > 0 ? ("UC021&userId=" + uid) : "UC021";
         }
 
         if (wantsJson(req)) {

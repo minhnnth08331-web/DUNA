@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M03 • Chi tiết biến thể màu/size, SKU, Barcode &amp; Giá bán riêng (TV1 • UC076–UC080)</p>
+            <p class="page-subtitle">M03 • Chi tiết biến thể màu/size, SKU, Barcode &amp; Giá bán riêng (TV1 • UC062–UC066)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/products" class="btn btn-outline btn-sm">Nghiệp vụ M03</a>
@@ -45,7 +45,7 @@
             </select>
             <input type="text" name="sku" class="form-control" style="max-width:150px;" placeholder="SKU (tự sinh nếu trống)">
             <input type="number" name="price" class="form-control" style="max-width:130px;" value="390000">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm biến thể (UC077)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm biến thể (UC063)</button>
         </form>
     </div>
 

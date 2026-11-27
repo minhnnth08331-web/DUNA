@@ -10,12 +10,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M11 • Kiểm duyệt đánh giá sản phẩm &amp; thống kê phản hồi size (TV4 • UC221–UC228)</p>
+            <p class="page-subtitle">M11 • Kiểm duyệt đánh giá sản phẩm &amp; thống kê phản hồi size (TV4 • UC184–UC189)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/reviews?uc=UC224" class="btn btn-outline btn-sm">UC224 Chờ duyệt</a>
-            <a href="${pageContext.request.contextPath}/reviews?uc=UC221" class="btn btn-outline btn-sm">UC221 Đã duyệt</a>
-            <a href="${pageContext.request.contextPath}/reviews?uc=UC228" class="btn btn-secondary btn-sm">UC228 Thống kê Fit</a>
+            <a href="${pageContext.request.contextPath}/reviews?uc=UC186" class="btn btn-outline btn-sm">UC186 Chờ duyệt</a>
+            <a href="${pageContext.request.contextPath}/reviews?uc=UC184" class="btn btn-outline btn-sm">UC184 Đã duyệt</a>
+            <a href="${pageContext.request.contextPath}/reviews?uc=UC189" class="btn btn-secondary btn-sm">UC189 Thống kê Fit</a>
         </div>
     </div>
 

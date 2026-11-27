@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Bo kiem thu tich hop kien truc 4 thanh vien, 100 bang & 300 UC (JUnit 3.8.1).
+ * Bo kiem thu tich hop kien truc 4 thanh vien, 100 bang & 250 UC (JUnit 3.8.1).
  */
 public class DunaArchitectureAndUcTest extends TestCase {
 
@@ -49,34 +49,34 @@ public class DunaArchitectureAndUcTest extends TestCase {
         assertEquals("ADMIN", String.valueOf(admin.get("role_code")));
     }
 
-    public void testMember1DaosUc001ToUc086() {
+    public void testMember1DaosUc001ToUc071() {
         RolePermissionDAO rp = new RolePermissionDAO();
         assertTrue(rp.uc001_listRoles("").size() >= 4);
 
         CustomerDAO cdao = new CustomerDAO();
-        assertFalse(cdao.uc028_listCustomersPaged("", 0, 10).isEmpty());
+        assertFalse(cdao.uc026_listCustomersPaged("", 0, 10).isEmpty());
 
         ProductDAO pdao = new ProductDAO();
-        List<Map<String, Object>> prods = pdao.uc065_searchProducts("SP001");
+        List<Map<String, Object>> prods = pdao.uc054_searchProducts("SP001");
         assertFalse(prods.isEmpty());
     }
 
-    public void testMember2To4DaosUc087ToUc300() {
+    public void testMember2To4DaosUc072ToUc250() {
         InventoryDAO idao = new InventoryDAO();
-        assertFalse(idao.uc091_listVariantInventories(0).isEmpty());
+        assertFalse(idao.uc076_listVariantInventories(0).isEmpty());
 
         OrderDAO odao = new OrderDAO();
-        String nextCode = odao.uc131_generateNextOrderCode();
+        String nextCode = odao.uc109_generateNextOrderCode();
         assertTrue(nextCode.startsWith("DN"));
 
         PromotionVoucherDAO vdao = new PromotionVoucherDAO();
-        assertNotNull(vdao.uc191_listVouchers(""));
+        assertNotNull(vdao.uc158_listVouchers(""));
 
         FinanceReportDAO fdao = new FinanceReportDAO();
-        assertNotNull(fdao.uc296_getExecutiveDashboard());
+        assertNotNull(fdao.uc246_getExecutiveDashboard());
 
         SystemSettingDAO sdao = new SystemSettingDAO();
-        assertFalse(sdao.uc297_listSettings("").isEmpty());
+        assertFalse(sdao.uc247_listSettings("").isEmpty());
     }
 
     public void testClassicUiAdaptersAgainstDunaMensWear() {
@@ -140,9 +140,9 @@ public class DunaArchitectureAndUcTest extends TestCase {
         assertTrue(((Number) kh600.get(0).get("discountPct")).intValue() > 0);
     }
 
-    public void testUcRegistry300CoverageAndUserM01Dao() {
-        assertEquals("UcRegistry must cover all 300 Use Cases", 300, UcRegistry.findAll().size());
-        for (int i = 1; i <= 300; i++) {
+    public void testUcRegistry250CoverageAndUserM01Dao() {
+        assertEquals("UcRegistry must cover all 250 Use Cases", 250, UcRegistry.findAll().size());
+        for (int i = 1; i <= 250; i++) {
             String code = String.format("UC%03d", i);
             UcRegistry.UcMeta meta = UcRegistry.findByCode(code);
             assertNotNull("Missing UC metadata: " + code, meta);
@@ -150,6 +150,8 @@ public class DunaArchitectureAndUcTest extends TestCase {
             assertFalse("Empty route for " + code, meta.getRoute().isEmpty());
             assertFalse("Empty jspView for " + code, meta.getJspView().isEmpty());
         }
+        assertNull("UC251 must not exist after 250-UC consolidation", UcRegistry.findByCode("UC251"));
+        assertNull("UC300 must not exist after 250-UC consolidation", UcRegistry.findByCode("UC300"));
         UserDAO udao = new UserDAO();
         Map<String, Object> stats = udao.getUserStats();
         assertTrue(((Number) stats.get("totalUsers")).intValue() >= 603);

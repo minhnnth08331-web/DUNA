@@ -7,7 +7,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Quan ly ket noi JDBC SQL Server cho CSDL DUNA_MensWear (100 bang / 300 UC).
+ * Quan ly ket noi JDBC SQL Server cho CSDL DUNA_MensWear (100 bang / 250 UC).
  */
 public final class DBConnection {
     private static final String DEFAULT_DRIVER = "com.microsoft.sqlserver.jdbc.SQLServerDriver";

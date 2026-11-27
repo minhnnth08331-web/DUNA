@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M01 - Quan ly Vai tro & Ma tran Phan quyen (UC001 - UC010).
+ * Controller M01 - Quan ly Vai tro & Ma tran Phan quyen (UC001 - UC009).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "RolePermissionServlet", urlPatterns = {"/roles"})
@@ -26,9 +26,9 @@ public class RolePermissionServlet extends BaseServlet {
         String keyword = RequestUtil.getString(req, "keyword", "");
         int roleId = RequestUtil.getInt(req, "roleId", 1);
         List<Map<String, Object>> rows;
-        if ("UC005".equalsIgnoreCase(uc)) {
+        if ("UC004".equalsIgnoreCase(uc)) {
             rows = authService.listPermissions(keyword);
-        } else if ("UC009".equalsIgnoreCase(uc)) {
+        } else if ("UC008".equalsIgnoreCase(uc)) {
             rows = authService.getRoleMatrix(roleId);
         } else {
             rows = authService.listRoles(keyword);

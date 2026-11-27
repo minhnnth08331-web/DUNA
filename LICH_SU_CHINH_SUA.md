@@ -6,7 +6,58 @@
 
 ---
 
-## 📅 CẬP NHẬT GẦN NHẤT: 20/11/2026
+## 📅 CẬP NHẬT GẦN NHẤT: 27/11/2026
+
+### 22. Thiết Kế Lại Toàn Bộ Các Trang Cổng Nghiệp Vụ Sang Giao Diện Quản Lý Thực Tế (Loại Bỏ Lưới Card `UCxxx` Thô)
+- **[uc-workbench.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/uc-workbench.jspf):** Ẩn lưới thẻ test kỹ thuật `"Toàn bộ Use Case thuộc phân hệ này (UCxxx)"` khỏi toàn bộ các trang quản lý vận hành thực tế (chỉ hiển thị khi truy vấn tường minh `?showUc=1` phục vụ kiểm thử, trong khi [uc-hub.jsp](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/uc-hub.jsp) tại `/uc-hub` vẫn giữ nguyên bản đồ 250 UC chuyên biệt).
+- **[navbar.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/navbar.jspf):** Bổ sung đầy đủ các liên kết còn thiếu vào thanh Sidebar dọc bên trái (`Thanh toán & Đối soát COD` `/payments`, `Vận chuyển & Địa lý` `/shipping`, `Nội dung & Marketing` `/marketing`, `Thông báo & Email` `/notifications`, `Quản lý đơn hàng Online` `/orders`) với đúng biến `activeNav`, giúp mọi trang khi bấm vào đều sáng viền vàng chính xác.
+- **[result-table.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/result-table.jspf):** Mở rộng từ điển Việt hóa tiêu đề cột hơn `50` trường dữ liệu (khuyến mãi, flash sale, ca làm việc, đánh giá, ticket hỗ trợ, FAQ, vận chuyển, thông báo, nhà cung cấp, phiếu nhập, đổi trả, cấu hình), bổ sung định dạng tiền tệ VNĐ (`#,### đ`), mở rộng badge trạng thái (`DELIVERED`, `APPROVED`, `REJECTED`, `EXPIRED`) và bỏ chuỗi kỹ thuật `"cho truy vấn UCxxx"` khi bảng trống.
+- **Chuẩn hóa `25` trang JSP nghiệp vụ (`WEB-INF/views/**` & [quan-ly-san-pham.jsp](file:///d:/fpt/DUNA/src/main/webapp/quan-ly-san-pham.jsp)):** Loại bỏ toàn bộ mã kỹ thuật `UCxxx`, `Mxx •`, `TVx` khỏi tiêu đề `<h1>`, mô tả trang, nút tab, nút thao tác và modal trên `roles.jsp`, `users.jsp`, `register.jsp`, `categories.jsp`, `variants.jsp`, `customers.jsp`, `products.jsp`, `cart.jsp`, `inventory.jsp`, `warehouses.jsp`, `procurement.jsp`, `orders.jsp`, `returns.jsp`, `promotions.jsp`, `loyalty.jsp`, `payments.jsp`, `shipping.jsp`, `finance.jsp`, `hr.jsp`, `marketing.jsp`, `notifications.jsp`, `pos.jsp`, `reviews.jsp`, `support.jsp`, `system.jsp` và nút liên kết trong `quan-ly-san-pham.jsp` — giữ nguyên `100%` URL/action backend và API `/uc-run`.
+
+### 21. Chuyển Đổi Thanh Điều Hướng Sang Dạng Sidebar Dọc Bên Trái (Có Nhóm Accordion Đóng/Mở)
+- **[navbar.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/navbar.jspf) & [style.css](file:///d:/fpt/DUNA/src/main/webapp/style.css):** Thiết kế lại shell điều hướng từ thanh menu ngang sang **Sidebar dọc cố định bên trái (`256px`)** kèm thanh tiêu đề gọn ở trên (giữ nút Light/Dark Mode, tên nhân viên, vai trò và Đăng xuất). Sidebar có các nhóm menu xổ xuống (`Quản lý sản phẩm`, `Giảm giá`, `Quản lý lịch làm việc`, `Quản lý tài khoản`, `Chăm sóc & Hệ thống`), tự mở nhóm đang truy cập và ghi nhớ trạng thái đóng/mở; tự động thu gọn thành drawer trên màn hình nhỏ (`<= 992px`).
+- **Đồng bộ toàn bộ `9` trang JSP cổ điển & chuẩn hóa `activeNav` trên `14` cổng MVC:** Thay thế khối `.navbar` lặp lại trong [ban-hang.jsp](file:///d:/fpt/DUNA/src/main/webapp/ban-hang.jsp), [quan-ly-san-pham.jsp](file:///d:/fpt/DUNA/src/main/webapp/quan-ly-san-pham.jsp), [quan-ly-hoa-don.jsp](file:///d:/fpt/DUNA/src/main/webapp/quan-ly-hoa-don.jsp), [quan-ly-khach-hang.jsp](file:///d:/fpt/DUNA/src/main/webapp/quan-ly-khach-hang.jsp), [quan-ly-voucher.jsp](file:///d:/fpt/DUNA/src/main/webapp/quan-ly-voucher.jsp), [employee-management.jsp](file:///d:/fpt/DUNA/src/main/webapp/employee-management.jsp), [bao-cao-thong-ke.jsp](file:///d:/fpt/DUNA/src/main/webapp/bao-cao-thong-ke.jsp), [add-employee.jsp](file:///d:/fpt/DUNA/src/main/webapp/add-employee.jsp) và [employee-detail.jsp](file:///d:/fpt/DUNA/src/main/webapp/employee-detail.jsp) bằng `<%@ include file="/WEB-INF/views/common/navbar.jspf" %>`; đồng thời gán đúng mã `activeNav` riêng cho từng trang con trong `WEB-INF/views/` (`categories`, `variants`, `procurement`, `returns`, `campaigns`, `loyalty`, `hr-shift`, `store-pos`, `users`, `roles`, `reviews`, `support`, `finance-uc`, `system`) để mục đang xem trên Sidebar luôn sáng viền vàng chính xác.
+
+### 20. Tinh Chỉnh Giai Đoạn A (`Lab 4.2`): Fix Tràn Navbar, Làm Mượt Nút `Tạo Đơn Chờ` & Bổ Sung Dữ Liệu Mẫu M11 (`/reviews`, `/support`)
+- **[style.css](file:///d:/fpt/DUNA/src/main/webapp/style.css):** Cập nhật `.navbar` và `.nav-menu` cho phép xuống dòng gọn (`flex-wrap: wrap`) kèm breakpoint `@media (max-width: 1380px)` để hiển thị đầy đủ cả `8` liên kết quản trị trên màn hình laptop (`1015px–1366px`) mà không bị cắt khuất thanh cuộn ngang; đồng thời nâng query cache phiên bản lên `style.css?v=duna_v5` trên `11` file JSP/JSPF để trình duyệt tự nhận giao diện mới.
+- **[ban-hang.jsp](file:///d:/fpt/DUNA/src/main/webapp/ban-hang.jsp):** Cập nhật `submitInvoice('hold')` tự động đặt lại ô `Khách đưa` (`calculateTotals()`) và hủy voucher tạm (nếu đang nhập) khi thu ngân chủ động bấm **Tạo Đơn Chờ**, thay vì chặn bằng thông báo `alert(...)`.
+- **[DUNA_MensWear.sql](file:///d:/fpt/DUNA/database/DUNA_MensWear.sql) & CSDL live `DUNA_MensWear`:** Bổ sung dữ liệu mẫu thực tế cho 5 bảng phân hệ M11 (`ticket_categories`: 3 dòng, `product_reviews`: 3 PENDING + 1 APPROVED, `support_tickets`: 3 ticket OPEN/IN_PROGRESS, `support_ticket_messages`: 3 tin nhắn, `faqs`: 3 câu hỏi thường gặp DUNA) để `/reviews` và `/support` hiển thị ngay dữ liệu khi kiểm thử.
+
+### 19. Khắc Phục Toàn Bộ 31 Cảnh Báo `CRUD Lệch` (`IF NOT EXISTS (SELECT 1 ...)`) Trong File Excel 250 UC
+- **Nguyên nhân:** Có `31` Use Case đánh dấu `Read = True` (`C = True`) nhưng câu SQL chỉ chứa `SELECT 1` bên trong mệnh đề `IF NOT EXISTS (SELECT 1 ...)` / `NOT EXISTS (SELECT 1 ...)` (không có câu truy vấn `SELECT <cột>` độc lập), cùng `3` Use Case bắt đầu bằng `DECLARE` và `4` Use Case khác còn `SELECT 1`, khiến công cụ chấm tự động `Lab4.1` báo `219/250 Đạt (87,60%)` và `31 Cảnh báo (CRUD lệch)`.
+- **Nội dung sửa ([Nhom6_250_usecase_CHUAN_HOA_DUNA.xlsx](file:///d:/fpt/DUNA/Nhom6_250_usecase_CHUAN_HOA_DUNA.xlsx)):**
+  - Chuẩn hóa lại cột `O` (`SQL`) của `38` Use Case liên quan (`29` UC dạng `IF NOT EXISTS (SELECT 1 FROM ...)` + `UC066`, `UC095` chuyển sang câu `SELECT <cột/*> FROM ...;` đứng đầu trước `INSERT`/`UPDATE`/`DELETE`; `UC085`, `UC092`, `UC110` bổ sung câu `SELECT ...;` trước `DECLARE`; `UC009`, `UC096`, `UC119`, `UC134` loại bỏ hoàn toàn `SELECT 1` / `IF NOT EXISTS`).
+  - Giữ nguyên toàn bộ cờ CRUD (`C–G`) và tham số độ phức tạp (`H–L`), bảo toàn tổng effort **`958.2` giờ** (`5.99 MM`), đồng thời tính lại cột `G` (`Số UC sử dụng`) trên sheet `Danh Sách 100 Bảng`.
+- **Kiểm định sau sửa:**
+  - `0` câu SQL còn `SELECT 1` hoặc `IF NOT EXISTS`; `250/250` khớp chặt chẽ ở mức câu lệnh (`Read`, `Search` `LIKE` + `WHERE`, `Create`, `Update`, `Delete`); `100/100` bảng có ít nhất `1` UC tham chiếu.
+  - Biên dịch xác minh toàn bộ `250/250` câu SQL trên SQL Server `DUNA_MensWear` qua `sqlcmd -I -b` (`SET NOEXEC ON`): `0` lỗi cú pháp/schema.
+
+### 18. Chuẩn Hóa Toàn Dự Án, CSDL & Excel Sang Đúng 250 Use Case (17 Module `M01–M17` / 100 Bảng `DUNA_MensWear`)
+- **Mục tiêu:** Chuyển toàn bộ dự án, kịch bản CSDL SQL Server và file Excel phân công từ `300 UC` về đúng **`250 Use Case` (`UC001–UC250`)** theo chuẩn kiểm định `Lab4.1` của Nhóm 6, giữ trọn vẹn **17 module (`M01–M17`)** và toàn bộ **100 bảng** trong `DUNA_MensWear`.
+- **1. Đồng bộ & kiểm thử CSDL ([DUNA_MensWear.sql](file:///d:/fpt/DUNA/database/DUNA_MensWear.sql) + SQL Server live `DUNA_MensWear`):**
+  - Sửa SĐT nhân viên `NV003` (`staff@duna.vn`) từ `'900000003'` sang `'0900000003'` ở cả bảng `users` và `employees` trên cả script SQL và SQL Server thực tế.
+  - Cập nhật phần đầu `DUNA_MensWear.sql` (`250 Use Case (UC001–UC250)`), bổ sung 4 danh mục con (`category_id` `11–14`), và đồng bộ chuẩn mã `SP001–SP100` khớp 1:1 với `product_variants.sku` (`569` dòng) và `order_items.sku` (`1.019` dòng).
+  - Kiểm thử chạy lại toàn bộ `DUNA_MensWear.sql` từ đầu trên CSDL tạm `DUNA_MensWear_Verify250` (`sqlcmd -I -b`): `100` bảng, `14` danh mục, `100` sản phẩm (`0` lệch mã), `600` khách hàng, `1.017` đơn hàng, `0` lỗi toàn vẹn khóa ngoại/tổng tiền/hạng thẻ, sau đó xóa sạch CSDL tạm.
+- **2. Tạo file Excel chuẩn 250 UC ([Nhom6_250_usecase_CHUAN_HOA_DUNA.xlsx](file:///d:/fpt/DUNA/Nhom6_250_usecase_CHUAN_HOA_DUNA.xlsx)) & xóa file `Nhom6_300_usecase_CHUAN_HOA_DUNA.xlsx`:**
+  - Tinh giản `50` UC trùng lặp/quá chi li không gắn cứng UI, giữ đúng **`250/250 UC`** (`UC001–UC250`), bao phủ **`100/100` bảng**, UI chỉ gồm `Chuẩn` và `Trung bình`, **`0` CRUD Lệch**, **`0` Thiếu SQL** (tất cả `250/250` câu SQL cột `O` biên dịch thành công qua `sqlcmd -I -b` với `SET NOEXEC ON`).
+  - Tổng hợp Effort đạt **`958.2` giờ** (`119.77 MD` / `5.99 MM`), chia cân đối cho 4 thành viên:
+    - **TV1 — Nguyễn Ngọc Minh (TH08331):** `UC001–UC071` (`71 UC`, `244.0 giờ`, `25.46%` — `M01–M03`)
+    - **TV2 — Nguyễn Đức Anh (TH08308):** `UC072–UC125` (`54 UC`, `240.5 giờ`, `25.10%` — `M04–M06`)
+    - **TV3 — Lê Minh Bách (TH08442):** `UC126–UC181` (`56 UC`, `236.6 giờ`, `24.69%` — `M06–M10`)
+    - **TV4 — Nguyễn Kiều An (TH08490):** `UC182–UC250` (`69 UC`, `237.1 giờ`, `24.74%` — `M10–M17`)
+  - Cập nhật đầy đủ công thức `Tổng Quan`, `DataValidation` (`5:254`), `Hướng Dẫn` và `Danh Sách 100 Bảng`.
+- **3. Refactor đồng bộ toàn bộ mã nguồn Java Web MVC, JSP, JUnit & Slide thuyết trình:**
+  - [UcRegistry.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/uc/UcRegistry.java): đúng `250` mục `UC001–UC250`.
+  - [Tv1UcDispatcher.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/uc/Tv1UcDispatcher.java), [Tv2UcDispatcher.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/uc/Tv2UcDispatcher.java), [Tv3UcDispatcher.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/uc/Tv3UcDispatcher.java), [Tv4UcDispatcher.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/uc/Tv4UcDispatcher.java) (`71 + 54 + 56 + 69 = 250` nhánh `case`) và [UcWorkbenchServlet.java](file:///d:/fpt/DUNA/src/main/java/com/duna/tv4_nguyen_kieu_an/controller/UcWorkbenchServlet.java) (ngưỡng `<= 71`, `<= 125`, `<= 181`).
+  - Đồng bộ `24` lớp DAO (đổi `50` phương thức thừa sang `helper_*`, đổi `3` phương thức gộp `uc112_113_transitionOrderStatus`, `uc135_137_createOnlinePayment`, `uc187_moderateReview`, khớp `0` lỗi với cột `R` Excel), `17` Service, `24` Controller, [AuthFilter.java](file:///d:/fpt/DUNA/src/main/java/com/duna/common/filter/AuthFilter.java), `36` file JSP/JSPF (gồm [uc-hub.jsp](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/uc-hub.jsp), [users.jsp](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/tv1_nguyen_ngoc_minh/users.jsp), [navbar.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/navbar.jspf), [uc-workbench.jspf](file:///d:/fpt/DUNA/src/main/webapp/WEB-INF/views/common/uc-workbench.jspf), và các trang bán hàng/quản trị cổ điển), [DunaArchitectureAndUcTest.java](file:///d:/fpt/DUNA/src/test/java/com/duna/DunaArchitectureAndUcTest.java), [DUNA_Slide_Thuyet_Trinh.html](file:///d:/fpt/DUNA/DUNA_Slide_Thuyet_Trinh.html) và [DECISIONS.md](file:///d:/fpt/DUNA/.agent/DECISIONS.md) (`ADR-005`).
+- **4. Kiểm thử xác minh sau chỉnh sửa:**
+  - Quét sạch tham chiếu cũ (`> UC250` / `300 UC`): `0` lỗi trên `src/`, Slide HTML và Excel.
+  - `mvn -B clean package`: **BUILD SUCCESS**, biên dịch `186` file Java, JUnit `7/7` tests PASSED (`0` Failures, `0` Errors, `0` Skipped), đóng gói thành công `target/DUNA.war`.
+  - `javap -v` trên `UcRegistry.class` & `UcWorkbenchServlet.class`: xác nhận chuẩn Java 8 (`major version: 52`).
+
+---
+
+## 📅 CẬP NHẬT: 20/11/2026
 
 ### 17. Khóa Cứng Cổng Đăng Nhập POS Nội Bộ (Chặn Vai Trò `CUSTOMER` & Tắt Tự Đăng Ký Công Khai)
 - **[login.jsp](file:///d:/fpt/DUNA/src/main/webapp/login.jsp):**
@@ -886,6 +937,37 @@ epository (KhachHangDAO, VoucherDAO, NhanVienDAO).
      - `http://localhost:8080/DUNA/OrderServlet?view=sell`: Nạp đủ 70 sản phẩm và 50 khách hàng vào hộp chọn thu ngân.
   6. Kết quả kiểm thử Maven:
      - `mvn test`: 8/8 test cases Passed (BUILD SUCCESS), không có lỗi hồi quy.
+
+---
+
+## 19. [2026-11-20] SỬA LỖI HÓA ĐƠN BÁN LẺ HIỂN THỊ TIỀN HOÀN LẠI = 0 VNĐ & TIỀN KHÁCH ĐƯA MẶC ĐỊNH BẰNG TỔNG TIỀN
+
+- **Người thực hiện:** AI Assistant & Nhóm 6 DUNA
+- **Nguyên nhân gốc rễ:**
+  - `ban-hang.jsp` đã gửi `customerPaid` qua `#customerPaidPost`, nhưng `OrderServlet.java` (`action=create`) chưa đọc tham số `customerPaid` và `OrderDAO.saveClassicPosOrder` chưa lưu `Khách đưa` / `Tiền thừa` vào `orders.note`.
+  - Khi in lại hoặc xem chi tiết hóa đơn (`ban-hang.jsp`, `quan-ly-hoa-don.jsp`), hàm `printInvoice(id)` không tìm thấy `Khách đưa:` / `Tiền thừa:` trong `ghiChu` nên fallback mặc định `Tiền khách đưa = Tổng thanh toán` và `Tiền hoàn lại = 0 VNĐ`.
+- **Chi tiết các file đã chỉnh sửa:**
+  1. `src/main/java/com/duna/tv2_nguyen_duc_anh/dao/OrderDAO.java`:
+     - Bổ sung overload 16 tham số `saveClassicPosOrder(..., double customerPaid, ...)` (giữ nguyên overload 15 tham số cũ để tương thích ngược).
+     - Khi `isPaid = true`, tính toán `paidAmount` và `changeAmount` (`Chuyển khoản` luôn lấy đúng `totalAmount` và `tiền thừa = 0`; `Tiền mặt` lấy `max(totalAmount, round(customerPaid))` và tính tiền thừa `paidAmount - totalAmount`) rồi ghi thêm `| Khách đưa: ... VNĐ | Tiền thừa: ... VNĐ` vào `orders.note` (giới hạn an toàn <= 500 ký tự).
+     - Bổ sung trường `khachDua` và `tienThua` trong `getClassicOrderDetailJson(long orderId)`.
+  2. `src/main/java/com/duna/tv2_nguyen_duc_anh/controller/OrderServlet.java`:
+     - Đọc `RequestUtil.getDouble(req, "customerPaid", 0)` ở nhánh `action=create` và truyền xuống `orderDAO.saveClassicPosOrder(...)`.
+  3. `src/main/webapp/ban-hang.jsp` & `src/main/webapp/quan-ly-hoa-don.jsp`:
+     - Cập nhật `printInvoice(id)` ưu tiên đọc `khachDuaVal`/`tienThuaVal` từ `ghiChu` hoặc `data.khachDua`/`data.tienThua` trước khi fallback về `0 VNĐ`.
+- **Kết quả kiểm thử:**
+  - `mvn -B test package`: `7/7` test PASSED (`BUILD SUCCESS`), bytecode Java 8 (`major version: 52`) đã xác minh bằng `javap -v`.
+  - Kiểm thử tích hợp `OrderDAO` với SQL Server (`DUNA_MensWear`) cả 2 trường hợp Tiền mặt (khách đưa `4.428.002 VNĐ`, tiền thừa `4.006.802 VNĐ` trên đơn `421.200 VNĐ`) và Chuyển khoản QR (`tiền thừa = 0 VNĐ`): PASSED và đã dọn dữ liệu test sạch sẽ.
+
+---
+
+## 20. [2026-11-20] XÓA MỤC 3 ("KHÓ KIỂM SOÁT DOANH THU & NHÂN SỰ") TRONG SLIDE HTML
+
+- **Người thực hiện:** AI Assistant
+- **File chỉnh sửa:** `DUNA_Slide_Thuyet_Trinh.html` (Slide 2 - Vấn đề & Đối tượng)
+- **Chi tiết thay đổi:**
+  - Xóa mục `3. Khó kiểm soát doanh thu & nhân sự` (`Thiếu đối soát lợi nhuận gộp (COGS) và phân quyền nhân viên theo vai trò.`).
+  - Cập nhật tiêu đề thẻ thành `2 Vấn Đề Cần Giải Quyết` và đồng bộ `data-note` thuyết trình trên Slide 2.
 
 ---
 

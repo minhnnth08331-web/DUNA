@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Controller xac nhan thanh toan VietQR tren thiet bi di dong (UC152 / POS QR Polling).
+ * Controller xac nhan thanh toan VietQR tren thiet bi di dong (UC126 / POS QR Polling).
  */
 @WebServlet(name = "QRConfirmServlet", urlPatterns = {"/QRConfirmServlet"})
 public class QRConfirmServlet extends BaseServlet {

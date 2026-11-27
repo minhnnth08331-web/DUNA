@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v5">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v5">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
     <style>
     /* ==========================================================================
@@ -615,44 +615,8 @@
     </style>
 </head>
 <body>
-    <div class="navbar">
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-            <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-            <div class="navbar-brand-text">
-                <span class="brand-monogram">DU<span>NA</span></span>
-                <span class="brand-subtext">Men's Wear</span>
-            </div>
-        </a>
-        <div class="nav-menu">
-            <c:choose>
-                <c:when test="${sessionScope.role != 'MANAGER' and sessionScope.role != 'ADMIN'}">
-                    <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view">Thông tin cá nhân</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet" class="active">Quản lý hóa đơn</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="${pageContext.request.contextPath}/ProductServlet">Quản lý sản phẩm</a>
-                    <a href="${pageContext.request.contextPath}/EmployeeManagementServlet">Quản lý nhân sự</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=report">Báo cáo thống kê</a>
-                    <a href="${pageContext.request.contextPath}/CustomerServlet">Quản lý khách hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet" class="active">Quản lý hóa đơn</a>
-                    <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-                    <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
-                </c:otherwise>
-            </c:choose>
-        </div>
-        <div class="nav-right-cluster">
-            <div class="nav-user">
-                <span>Xin chào</span>
-                <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                    ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-                </a>
-                <span class="nav-divider">|</span>
-                <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-            </div>
-        </div>
-    </div>
+    <c:set var="activeNav" value="orders" scope="request"/>
+    <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
 <div class="container">
     <c:if test="${param.created == '1'}">
@@ -1073,6 +1037,12 @@ function printInvoice(id) {
                 giamGiaVal = vipOnly > 0 ? ('- ' + vipOnly.toLocaleString('vi-VN') + ' VNĐ') : '0 VNĐ';
             }
             if (!voucherVal) voucherVal = '0 VNĐ';
+            if (!khachDuaVal && data.khachDua !== undefined && data.khachDua !== null) {
+                khachDuaVal = Number(data.khachDua).toLocaleString('vi-VN') + ' VNĐ';
+            }
+            if (!tienThuaVal && data.tienThua !== undefined && data.tienThua !== null) {
+                tienThuaVal = Number(data.tienThua).toLocaleString('vi-VN') + ' VNĐ';
+            }
             if (!khachDuaVal) khachDuaVal = Number(data.tongTien || 0).toLocaleString('vi-VN') + ' VNĐ';
             if (!tienThuaVal) tienThuaVal = '0 VNĐ';
             var finalGhiChu = cleanNotes.join(' - ');

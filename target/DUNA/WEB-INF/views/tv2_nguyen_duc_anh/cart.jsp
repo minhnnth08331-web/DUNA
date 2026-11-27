@@ -10,12 +10,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M05 • Giỏ hàng trực tuyến, giỏ hàng bỏ quên &amp; sản phẩm yêu thích (TV2 • UC114–UC125)</p>
+            <p class="page-subtitle">M05 • Giỏ hàng trực tuyến, giỏ hàng bỏ quên &amp; sản phẩm yêu thích (TV2 • UC094–UC103)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/cart?uc=UC114" class="btn btn-outline btn-sm">UC114 Giỏ hàng</a>
-            <a href="${pageContext.request.contextPath}/cart?uc=UC122" class="btn btn-outline btn-sm">UC122 Giỏ bỏ quên</a>
-            <a href="${pageContext.request.contextPath}/cart?uc=UC123" class="btn btn-secondary btn-sm">UC123 Yêu thích</a>
+            <a href="${pageContext.request.contextPath}/cart?uc=UC094" class="btn btn-outline btn-sm">UC094 Giỏ hàng</a>
+            <a href="${pageContext.request.contextPath}/cart?uc=UC100" class="btn btn-outline btn-sm">UC100 Giỏ bỏ quên</a>
+            <a href="${pageContext.request.contextPath}/cart?uc=UC101" class="btn btn-secondary btn-sm">UC101 Yêu thích</a>
         </div>
     </div>
 

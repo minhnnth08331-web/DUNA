@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DAO phan he M06 - Yeu cau doi tra hang & nhap lai kho (UC147 - UC151).
+ * DAO phan he M06 - Yeu cau doi tra hang & nhap lai kho (UC122 - UC125).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 public class ReturnRequestDAO extends BaseDAO {
 
-    // UC147: Khach tao yeu cau doi tra hang kem san pham can doi tra
-    public long uc147_createReturnRequest(String returnCode, long orderId, int customerId, String type,
+    // UC122: Khach tao yeu cau doi tra hang kem san pham can doi tra
+    public long uc122_createReturnRequest(String returnCode, long orderId, int customerId, String type,
                                           String reason, long orderItemId, int qty, Integer exchangeVariantId, String note) {
         long returnId = executeInsertGetId(
                 "INSERT INTO return_requests (return_code, order_id, customer_id, request_type, reason) VALUES (?, ?, ?, ?, ?)",
@@ -26,8 +26,8 @@ public class ReturnRequestDAO extends BaseDAO {
         return returnId;
     }
 
-    // UC148: Xem danh sach yeu cau doi tra dang cho xu ly
-    public List<Map<String, Object>> uc148_listReturnRequests(String status, String codeKeyword) {
+    // UC123: Xem danh sach yeu cau doi tra dang cho xu ly
+    public List<Map<String, Object>> uc123_listReturnRequests(String status, String codeKeyword) {
         String sql = "SELECT r.return_id, r.return_code, o.order_code, c.full_name, r.request_type, r.reason, r.status, r.created_at "
                 + "FROM return_requests r JOIN orders o ON r.order_id = o.order_id "
                 + "LEFT JOIN customers c ON r.customer_id = c.customer_id "
@@ -36,14 +36,14 @@ public class ReturnRequestDAO extends BaseDAO {
         return queryRows(sql, st, st, likePattern(codeKeyword));
     }
 
-    // UC149: Duyet yeu cau doi tra hang cua khach
-    public int uc149_approveReturn(int returnId, int staffUserId) {
+    // UC124: Duyet yeu cau doi tra hang cua khach
+    public int uc124_approveReturn(int returnId, int staffUserId) {
         return executeUpdate("UPDATE return_requests SET status = 'APPROVED', handled_by = ?, updated_at = GETDATE() WHERE return_id = ? AND status = 'PENDING'",
                 staffUserId, returnId);
     }
 
-    // UC150: Tu choi yeu cau doi tra va ghi chu ly do
-    public int uc150_rejectReturn(int returnId, int staffUserId, String reasonNote) {
+    // Helper: Tu choi yeu cau doi tra va ghi chu ly do
+    public int helper_rejectReturn(int returnId, int staffUserId, String reasonNote) {
         int updated = executeUpdate("UPDATE return_requests SET status = 'REJECTED', handled_by = ?, updated_at = GETDATE() WHERE return_id = ? AND status = 'PENDING'",
                 staffUserId, returnId);
         if (updated > 0) {
@@ -53,8 +53,8 @@ public class ReturnRequestDAO extends BaseDAO {
         return updated;
     }
 
-    // UC151: Nhan hang tra ve va nhap lai kho
-    public int uc151_receiveReturnToStock(int returnId, int warehouseId, int variantId, int qty) {
+    // UC125: Nhan hang tra ve va nhap lai kho
+    public int uc125_receiveReturnToStock(int returnId, int warehouseId, int variantId, int qty) {
         int updated = executeUpdate("UPDATE return_requests SET status = 'RECEIVED', updated_at = GETDATE() WHERE return_id = ? AND status = 'APPROVED'",
                 returnId);
         if (updated > 0) {

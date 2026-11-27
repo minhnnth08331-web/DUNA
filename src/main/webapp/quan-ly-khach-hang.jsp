@@ -12,48 +12,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý khách hàng — DUNA Men's Wear</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v4">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
-<div class="navbar">
-    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-        <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-        <div class="navbar-brand-text">
-            <span class="brand-monogram">DU<span>NA</span></span>
-            <span class="brand-subtext">Men's Wear</span>
-        </div>
-    </a>
-    <div class="nav-menu">
-        <c:choose>
-            <c:when test="${sessionScope.role != 'MANAGER' and sessionScope.role != 'ADMIN'}">
-                <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view">Thông tin cá nhân</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-            </c:when>
-            <c:otherwise>
-                <a href="${pageContext.request.contextPath}/ProductServlet">Quản lý sản phẩm</a>
-                <a href="${pageContext.request.contextPath}/EmployeeManagementServlet">Quản lý nhân sự</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=report">Báo cáo thống kê</a>
-                <a href="${pageContext.request.contextPath}/CustomerServlet" class="active">Quản lý khách hàng</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-                <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-                <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
-            </c:otherwise>
-        </c:choose>
-    </div>
-    <div class="nav-right-cluster">
-        <div class="nav-user">
-            <span>Xin chào</span>
-            <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-            </a>
-            <span class="nav-divider">|</span>
-            <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-        </div>
-    </div>
-</div>
+<c:set var="activeNav" value="customers" scope="request"/>
+<%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
 <div class="page-container">
     <c:if test="${not empty param.error}">
@@ -150,7 +114,7 @@
                             <td style="font-family: var(--font-mono); font-weight: 700; color: var(--text-primary);">
                                 <div>${kh.maKH}</div>
                                 <c:if test="${not empty kh.userId and kh.userId > 0}">
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC013&keyword=${kh.maKH}" style="font-size:11px;font-weight:500;color:var(--muted);text-decoration:underline;" title="Mở tài khoản đăng nhập liên kết">TK #${kh.userId}</a>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC012&keyword=${kh.maKH}" style="font-size:11px;font-weight:500;color:var(--muted);text-decoration:underline;" title="Mở tài khoản đăng nhập liên kết">TK #${kh.userId}</a>
                                 </c:if>
                             </td>
                             <td style="font-weight: 600;">${kh.hoTen}</td>

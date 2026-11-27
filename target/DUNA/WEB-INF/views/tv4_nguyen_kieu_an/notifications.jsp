@@ -10,12 +10,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M13 • Mẫu thông báo Email/SMS, Thông báo in-app &amp; Nhật ký gửi (TV4 • UC247–UC256)</p>
+            <p class="page-subtitle">M13 • Mẫu thông báo Email/SMS, Thông báo in-app &amp; Nhật ký gửi (TV4 • UC205–UC212)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/notifications?uc=UC247" class="btn btn-outline btn-sm">UC247 Mẫu thông báo</a>
-            <a href="${pageContext.request.contextPath}/notifications?uc=UC251" class="btn btn-outline btn-sm">UC251 Chưa đọc</a>
-            <a href="${pageContext.request.contextPath}/notifications?uc=UC256" class="btn btn-secondary btn-sm">UC256 Log lỗi</a>
+            <a href="${pageContext.request.contextPath}/notifications?uc=UC205" class="btn btn-outline btn-sm">UC205 Mẫu thông báo</a>
+            <a href="${pageContext.request.contextPath}/notifications?uc=UC208" class="btn btn-outline btn-sm">UC208 Chưa đọc</a>
+            <a href="${pageContext.request.contextPath}/notifications?uc=UC212" class="btn btn-secondary btn-sm">UC212 Log lỗi</a>
         </div>
     </div>
 

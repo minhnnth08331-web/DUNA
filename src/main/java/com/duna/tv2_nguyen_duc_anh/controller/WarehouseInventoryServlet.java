@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M03 (Gia) & M04 (Kho hang, Ton kho & Nhat ky) (UC087 - UC099).
+ * Controller M03 (Gia) & M04 (Kho hang, Ton kho & Nhat ky) (UC072 - UC081).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 @WebServlet(name = "WarehouseInventoryServlet", urlPatterns = {"/inventory", "/warehouses"})
@@ -23,21 +23,21 @@ public class WarehouseInventoryServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        String uc = RequestUtil.getString(req, "uc", "/warehouses".equals(servletPath) ? "UC088" : "UC091");
+        String uc = RequestUtil.getString(req, "uc", "/warehouses".equals(servletPath) ? "UC073" : "UC076");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int warehouseId = RequestUtil.getInt(req, "warehouseId", 0);
         int productId = RequestUtil.getInt(req, "productId", 0);
 
         List<Map<String, Object>> rows;
-        if ("UC087".equalsIgnoreCase(uc)) {
+        if ("UC072".equalsIgnoreCase(uc)) {
             rows = service.listPriceHistories(productId, keyword);
-        } else if ("UC088".equalsIgnoreCase(uc) || "/warehouses".equals(servletPath)) {
+        } else if ("UC073".equalsIgnoreCase(uc) || "/warehouses".equals(servletPath)) {
             rows = service.listWarehouses(keyword);
-        } else if ("UC092".equalsIgnoreCase(uc) || !keyword.isEmpty()) {
+        } else if ("UC077".equalsIgnoreCase(uc) || !keyword.isEmpty()) {
             rows = service.searchInventoryBySku(keyword);
-        } else if ("UC093".equalsIgnoreCase(uc)) {
+        } else if ("UC078".equalsIgnoreCase(uc)) {
             rows = service.listLowStock();
-        } else if ("UC097".equalsIgnoreCase(uc)) {
+        } else if ("UC080".equalsIgnoreCase(uc)) {
             rows = service.listInventoryLogs(keyword);
         } else {
             rows = service.listInventories(warehouseId);

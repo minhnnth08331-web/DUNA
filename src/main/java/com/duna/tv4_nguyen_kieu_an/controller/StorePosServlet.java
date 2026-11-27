@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M14 - Cua hang, Ca POS & Ban hang tai quay (UC257 - UC266).
+ * Controller M14 - Cua hang, Ca POS & Ban hang tai quay (UC213 - UC220).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "StorePosServlet", urlPatterns = {"/pos", "/stores"})
@@ -25,17 +25,17 @@ public class StorePosServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        String uc = RequestUtil.getString(req, "uc", "/stores".equals(servletPath) ? "UC257" : "UC261");
+        String uc = RequestUtil.getString(req, "uc", "/stores".equals(servletPath) ? "UC213" : "UC216");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int storeId = RequestUtil.getInt(req, "storeId", 0);
         int warehouseId = RequestUtil.getInt(req, "warehouseId", 1);
 
         List<Map<String, Object>> rows;
-        if ("UC257".equalsIgnoreCase(uc) || "/stores".equals(servletPath)) {
+        if ("UC213".equalsIgnoreCase(uc) || "/stores".equals(servletPath)) {
             rows = posService.listStores(keyword);
-        } else if ("UC265".equalsIgnoreCase(uc)) {
+        } else if ("UC219".equalsIgnoreCase(uc)) {
             rows = posService.reportBySession(storeId);
-        } else if ("UC266".equalsIgnoreCase(uc)) {
+        } else if ("UC220".equalsIgnoreCase(uc)) {
             rows = posService.listCashierSessions(RequestUtil.getInt(req, "cashierId", 0), keyword);
         } else {
             rows = posService.scanBarcode(keyword, warehouseId);

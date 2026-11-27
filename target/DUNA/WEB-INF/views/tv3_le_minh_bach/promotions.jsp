@@ -10,13 +10,13 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M09 • Quản lý Voucher giảm giá, Chương trình khuyến mãi &amp; Flash Sale (TV3 • UC191–UC210)</p>
+            <p class="page-subtitle">M09 • Quản lý Voucher giảm giá, Chương trình khuyến mãi &amp; Flash Sale (TV3 • UC158–UC174)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/promotions?uc=UC191" class="btn btn-outline btn-sm">UC191 Voucher</a>
-            <a href="${pageContext.request.contextPath}/promotions?uc=UC198" class="btn btn-outline btn-sm">UC198 Thống kê Voucher</a>
-            <a href="${pageContext.request.contextPath}/promotions?uc=UC199" class="btn btn-outline btn-sm">UC199 Khuyến mãi</a>
-            <a href="${pageContext.request.contextPath}/promotions?uc=UC205" class="btn btn-secondary btn-sm">UC205 Flash Sale</a>
+            <a href="${pageContext.request.contextPath}/promotions?uc=UC158" class="btn btn-outline btn-sm">UC158 Voucher</a>
+            <a href="${pageContext.request.contextPath}/promotions?uc=UC164" class="btn btn-outline btn-sm">UC164 Thống kê Voucher</a>
+            <a href="${pageContext.request.contextPath}/promotions?uc=UC165" class="btn btn-outline btn-sm">UC165 Khuyến mãi</a>
+            <a href="${pageContext.request.contextPath}/promotions?uc=UC169" class="btn btn-secondary btn-sm">UC169 Flash Sale</a>
         </div>
     </div>
 
@@ -31,7 +31,7 @@
             </select>
             <input type="number" name="discountValue" class="form-control" style="max-width:110px;" value="10">
             <input type="number" name="minOrderValue" class="form-control" style="max-width:130px;" value="400000">
-            <button type="submit" class="btn btn-primary btn-sm">+ Tạo Voucher (UC192)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Tạo Voucher (UC159)</button>
         </form>
     </div>
 

@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Service phan he M01 - Xac thuc, Tai khoan & Phan quyen (UC001 - UC027).
+ * Service phan he M01 - Xac thuc, Tai khoan & Phan quyen (UC001 - UC025).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 public class AuthAccountService {
@@ -30,47 +30,47 @@ public class AuthAccountService {
     }
 
     public int deleteRole(int roleId) {
-        return rolePermissionDAO.uc004_deleteRoleIfUnused(roleId);
+        return rolePermissionDAO.helper_deleteRoleIfUnused(roleId);
     }
 
     public List<Map<String, Object>> listPermissions(String keyword) {
-        return rolePermissionDAO.uc005_listPermissions(keyword);
+        return rolePermissionDAO.uc004_listPermissions(keyword);
     }
 
     public int createPermission(String code, String name, String moduleName) {
-        return rolePermissionDAO.uc006_createPermission(code.toUpperCase(), name, moduleName);
+        return rolePermissionDAO.uc005_createPermission(code.toUpperCase(), name, moduleName);
     }
 
     public int grantPermission(int roleId, int permissionId) {
-        return rolePermissionDAO.uc007_grantPermissionToRole(roleId, permissionId);
+        return rolePermissionDAO.uc006_grantPermissionToRole(roleId, permissionId);
     }
 
     public int revokePermission(int roleId, int permissionId) {
-        return rolePermissionDAO.uc008_revokePermissionFromRole(roleId, permissionId);
+        return rolePermissionDAO.uc007_revokePermissionFromRole(roleId, permissionId);
     }
 
     public List<Map<String, Object>> getRoleMatrix(int roleId) {
-        return rolePermissionDAO.uc009_getRolePermissionMatrix(roleId);
+        return rolePermissionDAO.uc008_getRolePermissionMatrix(roleId);
     }
 
     public boolean hasPermission(int userId, String permissionCode) {
-        return rolePermissionDAO.uc010_hasPermission(userId, permissionCode);
+        return rolePermissionDAO.uc009_hasPermission(userId, permissionCode);
     }
 
     public List<Map<String, Object>> listUsers(String keyword, int offset, int limit) {
-        return userDAO.uc011_listUsersPaged(keyword, offset, limit);
+        return userDAO.uc010_listUsersPaged(keyword, offset, limit);
     }
 
     public List<Map<String, Object>> searchUsers(String keyword) {
-        return userDAO.uc012_searchUsers(keyword);
+        return userDAO.uc011_searchUsers(keyword);
     }
 
     public List<Map<String, Object>> filterUsers(String roleCode, String status, String keyword) {
-        return userDAO.uc013_filterUsersByRoleAndStatus(roleCode, status, keyword);
+        return userDAO.uc012_filterUsersByRoleAndStatus(roleCode, status, keyword);
     }
 
     public List<Map<String, Object>> filterUsersPaged(String roleCode, String status, String keyword, int offset, int limit) {
-        return userDAO.uc013_filterUsersByRoleAndStatusPaged(roleCode, status, keyword, offset, limit);
+        return userDAO.uc012_filterUsersByRoleAndStatusPaged(roleCode, status, keyword, offset, limit);
     }
 
     public int countUsersFiltered(String roleCode, String status, String keyword) {
@@ -82,11 +82,11 @@ public class AuthAccountService {
     }
 
     public List<Map<String, Object>> listLoginHistories(String keyword, boolean onlyFailed) {
-        return userDAO.uc015_listLoginHistories(keyword, onlyFailed);
+        return userDAO.uc014_listLoginHistories(keyword, onlyFailed);
     }
 
     public int updateProfileAndSync(int userId, String fullName, String phone, String email) {
-        return userDAO.uc017_updateProfileAndSync(userId, fullName, RequestUtil.normalizePhone(phone), email);
+        return userDAO.uc016_updateProfileAndSync(userId, fullName, RequestUtil.normalizePhone(phone), email);
     }
 
     public int adminResetPassword(int userId, String newPassword, int actorUserId) {
@@ -113,37 +113,37 @@ public class AuthAccountService {
             return -3L;
         }
         String hash = PasswordUtil.hashPassword(rawPassword);
-        return userDAO.uc014_registerCustomerUser(email.trim(), normPhone, hash, fullName.trim());
+        return userDAO.uc013_registerCustomerUser(email.trim(), normPhone, hash, fullName.trim());
     }
 
     public Map<String, Object> login(String loginId, String rawPassword, String ip, String userAgent) {
         String id = loginId == null ? "" : loginId.trim();
         String hash = PasswordUtil.hashPassword(rawPassword);
-        Map<String, Object> user = userDAO.uc015_findActiveUserForLogin(id, hash);
+        Map<String, Object> user = userDAO.uc014_findActiveUserForLogin(id, hash);
         if (user != null) {
             int userId = ((Number) user.get("user_id")).intValue();
-            userDAO.uc015_recordLoginAttempt(userId, id, ip, userAgent, true, null);
+            userDAO.uc014_recordLoginAttempt(userId, id, ip, userAgent, true, null);
             return user;
         }
-        userDAO.uc015_recordLoginAttempt(null, id, ip, userAgent, false, "Sai thong tin dang nhap hoac tai khoan bi khoa");
-        userDAO.uc016_lockIfTooManyFails(id);
+        userDAO.uc014_recordLoginAttempt(null, id, ip, userAgent, false, "Sai thong tin dang nhap hoac tai khoan bi khoa");
+        userDAO.uc015_lockIfTooManyFails(id);
         return null;
     }
 
     public int updateProfile(int userId, String fullName, String phone, String avatarUrl) {
-        return userDAO.uc017_updateProfile(userId, fullName, RequestUtil.normalizePhone(phone), avatarUrl);
+        return userDAO.uc016_updateProfile(userId, fullName, RequestUtil.normalizePhone(phone), avatarUrl);
     }
 
     public int changePassword(int userId, String oldPassword, String newPassword) {
         if (!PasswordUtil.isStrongPassword(newPassword)) {
             return -1;
         }
-        return userDAO.uc018_changePassword(userId, PasswordUtil.hashPassword(oldPassword), PasswordUtil.hashPassword(newPassword));
+        return userDAO.uc017_changePassword(userId, PasswordUtil.hashPassword(oldPassword), PasswordUtil.hashPassword(newPassword));
     }
 
     public String createResetToken(String email) {
         String rawToken = UUID.randomUUID().toString().replace("-", "");
-        int rows = userDAO.uc019_createPasswordResetToken(email, PasswordUtil.hashPassword(rawToken));
+        int rows = userDAO.uc018_createPasswordResetToken(email, PasswordUtil.hashPassword(rawToken));
         return rows > 0 ? rawToken : null;
     }
 
@@ -151,34 +151,34 @@ public class AuthAccountService {
         if (!PasswordUtil.isStrongPassword(newPassword)) {
             return false;
         }
-        return userDAO.uc020_resetPasswordByToken(PasswordUtil.hashPassword(rawToken), PasswordUtil.hashPassword(newPassword));
+        return userDAO.uc019_resetPasswordByToken(PasswordUtil.hashPassword(rawToken), PasswordUtil.hashPassword(newPassword));
     }
 
     public int toggleUserStatus(int userId) {
-        return userDAO.uc021_toggleUserStatus(userId);
+        return userDAO.uc020_toggleUserStatus(userId);
     }
 
     public int deleteUser(int userId) {
-        return userDAO.uc022_deleteUserIfUnused(userId);
+        return userDAO.helper_deleteUserIfUnused(userId);
     }
 
     public List<Map<String, Object>> listAddresses(int userId) {
-        return userDAO.uc023_listAddresses(userId);
+        return userDAO.uc021_listAddresses(userId);
     }
 
     public int addAddress(int userId, String name, String phone, Integer provId, Integer wardId, String line, boolean def) {
-        return userDAO.uc024_addAddress(userId, name, RequestUtil.normalizePhone(phone), provId, wardId, line, def);
+        return userDAO.uc022_addAddress(userId, name, RequestUtil.normalizePhone(phone), provId, wardId, line, def);
     }
 
     public int setDefaultAddress(int userId, int addressId, String addressLine) {
-        return userDAO.uc025_updateAndSetDefaultAddress(userId, addressId, addressLine);
+        return userDAO.uc023_updateAndSetDefaultAddress(userId, addressId, addressLine);
     }
 
     public int deleteAddress(int addressId) {
-        return userDAO.uc026_deleteAddress(addressId);
+        return userDAO.uc024_deleteAddress(addressId);
     }
 
     public List<Map<String, Object>> listAuditLogs(String fromDate, String toDate, String actionKeyword) {
-        return userDAO.uc027_listAuditLogs(fromDate, toDate, actionKeyword);
+        return userDAO.uc025_listAuditLogs(fromDate, toDate, actionKeyword);
     }
 }

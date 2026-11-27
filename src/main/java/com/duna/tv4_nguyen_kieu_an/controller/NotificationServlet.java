@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M13 - Mau thong bao, Thong bao in-app & Email Campaign (UC247 - UC256).
+ * Controller M13 - Mau thong bao, Thong bao in-app & Email Campaign (UC205 - UC212).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "NotificationServlet", urlPatterns = {"/notifications"})
@@ -22,14 +22,14 @@ public class NotificationServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC247");
+        String uc = RequestUtil.getString(req, "uc", "UC205");
         String keyword = RequestUtil.getString(req, "keyword", "");
         String channel = RequestUtil.getString(req, "channel", "");
 
         List<Map<String, Object>> rows;
-        if ("UC251".equalsIgnoreCase(uc)) {
+        if ("UC208".equalsIgnoreCase(uc)) {
             rows = service.listUnread(RequestUtil.getInt(req, "userId", 0), keyword);
-        } else if ("UC256".equalsIgnoreCase(uc)) {
+        } else if ("UC212".equalsIgnoreCase(uc)) {
             rows = service.listFailedMessages(keyword);
         } else {
             rows = service.listTemplates(channel, keyword);

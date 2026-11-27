@@ -18,7 +18,7 @@
                 <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="${activeNav == 'pos' ? 'active' : ''}">Bán hàng</a>
                 <a href="${pageContext.request.contextPath}/OrderServlet" class="${activeNav == 'orders' ? 'active' : ''}">Quản lý hóa đơn</a>
                 <a href="${pageContext.request.contextPath}/VoucherServlet" class="${activeNav == 'promotions' ? 'active' : ''}">Quản lý Voucher</a>
-                <a href="${pageContext.request.contextPath}/uc-hub" class="${activeNav == 'uchub' ? 'active' : ''}">300 UC</a>
+                <a href="${pageContext.request.contextPath}/uc-hub" class="${activeNav == 'uchub' ? 'active' : ''}">250 UC</a>
             </c:when>
             <c:when test="${sessionScope.role == 'STAFF' || sessionScope.role == 'EMPLOYEE'}">
                 <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="${activeNav == 'pos' ? 'active' : ''}">Bán hàng POS</a>

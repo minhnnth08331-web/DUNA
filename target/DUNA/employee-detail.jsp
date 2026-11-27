@@ -39,7 +39,7 @@
             <a href="OrderServlet?view=sell">Bán hàng</a>
             <a href="OrderServlet">Quản lý hóa đơn</a>
             <a href="VoucherServlet">Quản lý Voucher</a>
-            <a href="uc-hub">300 UC</a>
+            <a href="uc-hub">250 UC</a>
         <% } else { %>
             <a href="#" class="active">Thông tin cá nhân</a>
             <a href="OrderServlet?view=sell">Bán hàng</a>

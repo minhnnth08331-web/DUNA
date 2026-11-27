@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M02 - Khach hang, Hang thanh vien & Ho so CRM (UC028 - UC043).
- * Tuong thich 100% giao dien quan-ly-khach-hang.jsp va API JSON 300 UC.
+ * Controller M02 - Khach hang, Hang thanh vien & Ho so CRM (UC026 - UC038).
+ * Tuong thich 100% giao dien quan-ly-khach-hang.jsp va API JSON 250 UC.
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "CustomerServlet", urlPatterns = {"/customers", "/CustomerServlet"})
@@ -36,7 +36,7 @@ public class CustomerServlet extends BaseServlet {
         int pageSize = 20;
 
         if ("/customers".equals(req.getServletPath())) {
-            String activeUc = uc.isEmpty() ? "UC028" : uc.toUpperCase();
+            String activeUc = uc.isEmpty() ? "UC026" : uc.toUpperCase();
             UcRegistry.UcMeta meta = UcRegistry.findByCode(activeUc);
             List<Map<String, Object>> rows = Tv1UcDispatcher.execute(activeUc, req);
             if (wantsJson(req)) {
@@ -48,8 +48,8 @@ public class CustomerServlet extends BaseServlet {
             return;
         }
 
-        if ("UC035".equalsIgnoreCase(uc) || "UC039".equalsIgnoreCase(uc)) {
-            List<Map<String, Object>> rows = "UC035".equalsIgnoreCase(uc)
+        if ("UC031".equalsIgnoreCase(uc) || "UC035".equalsIgnoreCase(uc)) {
+            List<Map<String, Object>> rows = "UC031".equalsIgnoreCase(uc)
                     ? customerService.listTiers(search)
                     : customerService.listGroups(search);
             writeOkJson(resp, uc, "Thanh cong", rows);
@@ -64,7 +64,7 @@ public class CustomerServlet extends BaseServlet {
         int totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
 
         if (wantsJson(req)) {
-            writeOkJson(resp, "UC028", "Thanh cong", listKH);
+            writeOkJson(resp, "UC026", "Thanh cong", listKH);
             return;
         }
         req.setAttribute("listKH", listKH);

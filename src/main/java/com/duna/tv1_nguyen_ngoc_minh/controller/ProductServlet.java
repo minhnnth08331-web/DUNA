@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M03 - Quan ly San pham, Bien the SKU/Barcode & Ma tran Size/Mau (UC064 - UC086).
- * Tuong thich 100% giao dien quan-ly-san-pham.jsp va API JSON 300 UC.
+ * Controller M03 - Quan ly San pham, Bien the SKU/Barcode & Ma tran Size/Mau (UC053 - UC071).
+ * Tuong thich 100% giao dien quan-ly-san-pham.jsp va API JSON 250 UC.
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 @WebServlet(name = "ProductServlet", urlPatterns = {"/products", "/ProductServlet", "/variants"})
@@ -69,32 +69,32 @@ public class ProductServlet extends BaseServlet {
             return;
         }
 
-        if ("/variants".equals(servletPath) || "UC076".equalsIgnoreCase(uc)) {
+        if ("/variants".equals(servletPath) || "UC062".equalsIgnoreCase(uc)) {
             int productId = RequestUtil.getInt(req, "productId", RequestUtil.getInt(req, "id", 1));
             String kw = RequestUtil.getString(req, "keyword", "");
             List<Map<String, Object>> rows = productService.listVariants(productId, kw);
             if (wantsJson(req)) {
-                writeOkJson(resp, "UC076", "Thanh cong", rows);
+                writeOkJson(resp, "UC062", "Thanh cong", rows);
                 return;
             }
             req.setAttribute("colors", productService.listColors());
             req.setAttribute("sizes", productService.listSizes(""));
             req.setAttribute("selectedProductId", productId);
-            setResultRows(req, "UC076", "Biến thể SKU & Barcode (UC076)", rows);
+            setResultRows(req, "UC062", "Biến thể SKU & Barcode (UC062)", rows);
             forwardView(req, resp, "/WEB-INF/views/tv1_nguyen_ngoc_minh/variants.jsp");
             return;
         }
 
         String search = RequestUtil.getString(req, "search", RequestUtil.getString(req, "keyword", ""));
         if ("/products".equals(servletPath)) {
-            String activeUc = uc.isEmpty() ? "UC064" : uc.toUpperCase();
+            String activeUc = uc.isEmpty() ? "UC053" : uc.toUpperCase();
             UcRegistry.UcMeta meta = UcRegistry.findByCode(activeUc);
             List<Map<String, Object>> rows = Tv1UcDispatcher.execute(activeUc, req);
             if (wantsJson(req)) {
                 writeOkJson(resp, activeUc, "Thanh cong", rows);
                 return;
             }
-            if ("UC064".equals(activeUc)) {
+            if ("UC053".equals(activeUc)) {
                 int ucPage = Math.max(1, RequestUtil.getInt(req, "page", 1));
                 int ucPageSize = Math.max(1, RequestUtil.getInt(req, "limit", 20));
                 int ucTotal = productService.countProducts(search);
@@ -121,7 +121,7 @@ public class ProductServlet extends BaseServlet {
         int totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
 
         if (wantsJson(req)) {
-            writeOkJson(resp, "UC064", "Thanh cong", listSP);
+            writeOkJson(resp, "UC053", "Thanh cong", listSP);
             return;
         }
         req.setAttribute("listSP", listSP);

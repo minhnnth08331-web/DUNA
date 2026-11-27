@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v5">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v5">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -482,35 +482,8 @@
     </style>
 </head>
 <body>
-    <div class="navbar">
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-            <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-            <div class="navbar-brand-text">
-                <span class="brand-monogram">DU<span>NA</span></span>
-                <span class="brand-subtext">Men's Wear</span>
-            </div>
-        </a>
-        <div class="nav-menu">
-            <a href="${pageContext.request.contextPath}/ProductServlet">Quản lý sản phẩm</a>
-            <a href="${pageContext.request.contextPath}/EmployeeManagementServlet">Quản lý nhân sự</a>
-            <a href="${pageContext.request.contextPath}/OrderServlet?view=report" class="active">Báo cáo thống kê</a>
-            <a href="${pageContext.request.contextPath}/CustomerServlet">Quản lý khách hàng</a>
-            <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
-            <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-            <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-            <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
-        </div>
-        <div class="nav-right-cluster">
-            <div class="nav-user">
-                <span>Xin chào</span>
-                <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                    ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-                </a>
-                <span class="nav-divider">|</span>
-                <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-            </div>
-        </div>
-    </div>
+    <c:set var="activeNav" value="finance" scope="request"/>
+    <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
 <main class="container">
     <!-- PAGE HEADER: Flex layout, generous spatial rhythm, no banned kickers -->

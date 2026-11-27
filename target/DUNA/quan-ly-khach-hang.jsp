@@ -39,7 +39,7 @@
                 <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
                 <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
                 <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-                <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
+                <a href="${pageContext.request.contextPath}/uc-hub">250 UC</a>
             </c:otherwise>
         </c:choose>
     </div>
@@ -150,7 +150,7 @@
                             <td style="font-family: var(--font-mono); font-weight: 700; color: var(--text-primary);">
                                 <div>${kh.maKH}</div>
                                 <c:if test="${not empty kh.userId and kh.userId > 0}">
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC013&keyword=${kh.maKH}" style="font-size:11px;font-weight:500;color:var(--muted);text-decoration:underline;" title="Mở tài khoản đăng nhập liên kết">TK #${kh.userId}</a>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC012&keyword=${kh.maKH}" style="font-size:11px;font-weight:500;color:var(--muted);text-decoration:underline;" title="Mở tài khoản đăng nhập liên kết">TK #${kh.userId}</a>
                                 </c:if>
                             </td>
                             <td style="font-weight: 600;">${kh.hoTen}</td>

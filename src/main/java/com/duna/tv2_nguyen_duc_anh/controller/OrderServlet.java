@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M06 - Ban hang POS, So Hoa don & Bao cao thong ke DUNA (UC126 - UC146).
+ * Controller M06 - Ban hang POS, So Hoa don & Bao cao thong ke DUNA (UC104 - UC121).
  * Tuong thich 100% giao dien ban-hang.jsp, quan-ly-hoa-don.jsp, bao-cao-thong-ke.jsp.
  * Tac gia: Nguyen Duc Anh - TH08308
  */
@@ -201,7 +201,7 @@ public class OrderServlet extends BaseServlet {
 
         String search = RequestUtil.getString(req, "search", RequestUtil.getString(req, "keyword", ""));
         if ("/orders".equals(req.getServletPath()) && view.isEmpty()) {
-            String uc = RequestUtil.getString(req, "uc", "UC126").toUpperCase();
+            String uc = RequestUtil.getString(req, "uc", "UC104").toUpperCase();
             UcRegistry.UcMeta meta = UcRegistry.findByCode(uc);
             List<Map<String, Object>> rows = Tv2UcDispatcher.execute(uc, req);
             if (wantsJson(req)) {
@@ -224,7 +224,7 @@ public class OrderServlet extends BaseServlet {
         int totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
 
         if (wantsJson(req)) {
-            writeOkJson(resp, "UC126", "Thanh cong", listDH);
+            writeOkJson(resp, "UC104", "Thanh cong", listDH);
             return;
         }
         Map<String, Object> kpi = orderDAO.getClassicOrderKpiCounts();
@@ -269,7 +269,7 @@ public class OrderServlet extends BaseServlet {
                     RequestUtil.getString(req, "shippingAddress", "Hà Nội"),
                     RequestUtil.getDouble(req, "subtotal", 390000),
                     RequestUtil.getDouble(req, "shipFee", 30000),
-                    "Đơn đặt qua điện thoại (UC133)");
+                    "Đơn đặt qua điện thoại (UC111)");
             resp.sendRedirect(req.getContextPath() + "/orders?success=" + (oid > 0 ? "1" : "0"));
             return;
         }
@@ -296,14 +296,15 @@ public class OrderServlet extends BaseServlet {
             double vipDisc = RequestUtil.getDouble(req, "discountAmount", 0);
             double voucherDisc = RequestUtil.getDouble(req, "voucherAmount", 0);
             double vat = RequestUtil.getDouble(req, "vatAmount", 0);
+            double customerPaid = RequestUtil.getDouble(req, "customerPaid", 0);
             String note = RequestUtil.getString(req, "ghiChu", "");
             long orderId = orderDAO.saveClassicPosOrder(holdId, custId > 0 ? custId : null, userId, isPaid,
-                    payMethod, vCode, vipDisc, voucherDisc, vat, note, spIds, qtys, prices, colors, sizes);
+                    payMethod, vCode, vipDisc, voucherDisc, vat, customerPaid, note, spIds, qtys, prices, colors, sizes);
             if (wantsJson(req)) {
                 if (orderId <= 0) {
                     writeErrJson(resp, 400, "Khong the tao don hang: du lieu san pham khong hop le");
                 } else {
-                    writeOkJson(resp, "UC262", "Tao don POS thanh cong", orderId);
+                    writeOkJson(resp, "UC217", "Tao don POS thanh cong", orderId);
                 }
                 return;
             }

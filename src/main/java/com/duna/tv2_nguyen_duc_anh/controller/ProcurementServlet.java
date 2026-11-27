@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M04 - Nha cung cap, Nhap hang PO, Dieu chuyen & Kiem ke (UC100 - UC113).
+ * Controller M04 - Nha cung cap, Nhap hang PO, Dieu chuyen & Kiem ke (UC082 - UC093).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 @WebServlet(name = "ProcurementServlet", urlPatterns = {"/procurement"})
@@ -22,10 +22,10 @@ public class ProcurementServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC100");
+        String uc = RequestUtil.getString(req, "uc", "UC082");
         String keyword = RequestUtil.getString(req, "keyword", "");
         String status = RequestUtil.getString(req, "status", "");
-        List<Map<String, Object>> rows = "UC105".equalsIgnoreCase(uc)
+        List<Map<String, Object>> rows = "UC086".equalsIgnoreCase(uc)
                 ? service.listPurchaseOrders(status, keyword)
                 : service.listSuppliers(keyword);
         if (wantsJson(req)) {

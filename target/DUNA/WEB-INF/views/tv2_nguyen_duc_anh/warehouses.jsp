@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M04 • Danh sách kho hàng &amp; tổng tồn kho (TV2 • UC088–UC090)</p>
+            <p class="page-subtitle">M04 • Danh sách kho hàng &amp; tổng tồn kho (TV2 • UC073–UC075)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/inventory" class="btn btn-outline btn-sm">Tồn kho chi tiết</a>
@@ -25,7 +25,7 @@
             <input type="text" name="warehouseName" class="form-control" style="max-width:220px;" placeholder="Tên kho" required>
             <input type="text" name="address" class="form-control" style="max-width:240px;" placeholder="Địa chỉ">
             <input type="text" name="phone" class="form-control" style="max-width:140px;" placeholder="SĐT">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm kho (UC089)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm kho (UC074)</button>
         </form>
     </div>
 

@@ -18,7 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Bo loc bao mat phan quyen RBAC (UC010, UC015, UC019).
+ * Bo loc bao mat phan quyen RBAC (UC009, UC014, UC018).
  * Tuyet doi khong luu mat khau tho trong Cookie; chi dung HttpSession va HttpOnly username.
  */
 @WebFilter("/*")

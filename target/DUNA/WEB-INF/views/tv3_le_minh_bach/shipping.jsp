@@ -10,14 +10,14 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M08 • Tỉnh/Thành, Xã/Phường, Vùng giao hàng, Đơn vị vận chuyển &amp; Vận đơn (TV3 • UC171–UC190)</p>
+            <p class="page-subtitle">M08 • Tỉnh/Thành, Xã/Phường, Vùng giao hàng, Đơn vị vận chuyển &amp; Vận đơn (TV3 • UC142–UC157)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/shipping?uc=UC171" class="btn btn-outline btn-sm">UC171 Tỉnh/Thành</a>
-            <a href="${pageContext.request.contextPath}/shipping?uc=UC174" class="btn btn-outline btn-sm">UC174 Xã/Phường</a>
-            <a href="${pageContext.request.contextPath}/shipping?uc=UC178" class="btn btn-outline btn-sm">UC178 Vùng giao</a>
-            <a href="${pageContext.request.contextPath}/shipping?uc=UC180" class="btn btn-outline btn-sm">UC180 ĐVVC</a>
-            <a href="${pageContext.request.contextPath}/shipping?uc=UC184" class="btn btn-secondary btn-sm">UC184 Bảng phí</a>
+            <a href="${pageContext.request.contextPath}/shipping?uc=UC142" class="btn btn-outline btn-sm">UC142 Tỉnh/Thành</a>
+            <a href="${pageContext.request.contextPath}/shipping?uc=UC144" class="btn btn-outline btn-sm">UC144 Xã/Phường</a>
+            <a href="${pageContext.request.contextPath}/shipping?uc=UC147" class="btn btn-outline btn-sm">UC147 Vùng giao</a>
+            <a href="${pageContext.request.contextPath}/shipping?uc=UC148" class="btn btn-outline btn-sm">UC148 ĐVVC</a>
+            <a href="${pageContext.request.contextPath}/shipping?uc=UC151" class="btn btn-secondary btn-sm">UC151 Bảng phí</a>
         </div>
     </div>
 

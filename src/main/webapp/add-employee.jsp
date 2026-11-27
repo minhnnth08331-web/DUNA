@@ -6,32 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thêm nhân viên mới — DUNA Men's Wear</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v4">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
-    <div class="navbar">
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-            <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-            <div class="navbar-brand-text">
-                <span class="brand-monogram">DU<span>NA</span></span>
-                <span class="brand-subtext">Men's Wear</span>
-            </div>
-        </a>
-        <div class="nav-menu">
-            <a href="EmployeeManagementServlet" class="active">&larr; Quay lại danh sách nhân sự</a>
-        </div>
-        <div class="nav-right-cluster">
-            <div class="nav-user">
-                <span>Xin chào</span>
-                <a href="EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                    ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-                </a>
-                <span class="nav-divider">|</span>
-                <a href="LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-            </div>
-        </div>
-    </div>
+    <c:set var="activeNav" value="hr" scope="request"/>
+    <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
     <div class="page-container">
         <div class="page-header">

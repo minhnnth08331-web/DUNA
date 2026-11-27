@@ -10,11 +10,11 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M17 • Tham số hệ thống (VAT, Freeship) &amp; Công việc chạy ngầm (TV4 • UC297–UC300)</p>
+            <p class="page-subtitle">M17 • Tham số hệ thống (VAT, Freeship) &amp; Công việc chạy ngầm (TV4 • UC247–UC250)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/system?uc=UC297" class="btn btn-outline btn-sm">UC297 Cấu hình</a>
-            <a href="${pageContext.request.contextPath}/system?uc=UC299" class="btn btn-secondary btn-sm">UC299 Scheduled Jobs</a>
+            <a href="${pageContext.request.contextPath}/system?uc=UC247" class="btn btn-outline btn-sm">UC247 Cấu hình</a>
+            <a href="${pageContext.request.contextPath}/system?uc=UC249" class="btn btn-secondary btn-sm">UC249 Scheduled Jobs</a>
         </div>
     </div>
 
@@ -23,7 +23,7 @@
             <input type="hidden" name="action" value="updateSetting">
             <input type="text" name="settingKey" class="form-control" style="max-width:220px;" value="VAT_RATE" placeholder="Setting Key" required>
             <input type="text" name="settingValue" class="form-control" style="max-width:200px;" value="8" placeholder="Giá trị" required>
-            <button type="submit" class="btn btn-primary btn-sm">Cập nhật cấu hình (UC298)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Cập nhật cấu hình (UC248)</button>
         </form>
     </div>
 

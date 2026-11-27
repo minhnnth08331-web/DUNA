@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M16 - Chi phi van hanh, Doanh thu, Loi nhuan & Dashboard dieu hanh (UC279 - UC296).
+ * Controller M16 - Chi phi van hanh, Doanh thu, Loi nhuan & Dashboard dieu hanh (UC231 - UC246).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "FinanceReportServlet", urlPatterns = {"/finance"})
@@ -23,7 +23,7 @@ public class FinanceReportServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC296");
+        String uc = RequestUtil.getString(req, "uc", "UC246");
         String keyword = RequestUtil.getString(req, "keyword", "");
         String from = RequestUtil.getSafeDate(req, "fromDate", "2026-01-01");
         String to = RequestUtil.getSafeDate(req, "toDate", "2027-12-31");
@@ -32,25 +32,25 @@ public class FinanceReportServlet extends BaseServlet {
             ExcelExportUtil.writeExcel(resp, "DUNA_Financial_Report.xlsx", "BaoCaoTaiChinh", financeService.grossProfitByProduct());
             return;
         }
-        if ("UC296".equalsIgnoreCase(uc) && wantsJson(req)) {
+        if ("UC246".equalsIgnoreCase(uc) && wantsJson(req)) {
             writeOkJson(resp, uc, "Dashboard dieu hanh", financeService.getDashboard());
             return;
         }
 
         List<Map<String, Object>> rows;
-        if ("UC279".equalsIgnoreCase(uc)) {
+        if ("UC231".equalsIgnoreCase(uc)) {
             rows = financeService.listExpenses(from, to, keyword);
-        } else if ("UC285".equalsIgnoreCase(uc)) {
+        } else if ("UC235".equalsIgnoreCase(uc)) {
             rows = financeService.listDailySummaries(from, to);
-        } else if ("UC286".equalsIgnoreCase(uc)) {
+        } else if ("UC236".equalsIgnoreCase(uc)) {
             rows = financeService.monthlyRevenue(RequestUtil.getInt(req, "year", 2026));
-        } else if ("UC287".equalsIgnoreCase(uc)) {
+        } else if ("UC237".equalsIgnoreCase(uc)) {
             rows = financeService.revenueByCategory();
-        } else if ("UC288".equalsIgnoreCase(uc)) {
+        } else if ("UC238".equalsIgnoreCase(uc)) {
             rows = financeService.revenueByChannelAndStore();
-        } else if ("UC290".equalsIgnoreCase(uc)) {
+        } else if ("UC240".equalsIgnoreCase(uc)) {
             rows = financeService.grossProfitByProduct();
-        } else if ("UC291".equalsIgnoreCase(uc)) {
+        } else if ("UC241".equalsIgnoreCase(uc)) {
             rows = financeService.inventoryValuation();
         } else {
             rows = financeService.topVipCustomers();

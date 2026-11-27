@@ -34,7 +34,7 @@
         <a href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng</a>
         <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
         <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý voucher</a>
-        <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
+        <a href="${pageContext.request.contextPath}/uc-hub">250 UC</a>
     </div>
     <div class="nav-right-cluster">
         <div class="nav-user">
@@ -68,7 +68,7 @@
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/products" class="btn btn-outline">
-                Nghiệp vụ M03 (UC064–086)
+                Nghiệp vụ M03 (UC053–071)
             </a>
             <button type="button" class="btn btn-secondary" onclick="openProductMatrixModal('${not empty listSP[0] ? listSP[0].id : 1}', '${not empty listSP[0] ? fn:escapeXml(listSP[0].tenSP) : 'Sản phẩm DUNA'}', '${not empty listSP[0] ? listSP[0].maSP : 'SP001'}')" style="display: inline-flex; align-items: center; gap: 8px;">
                 🔲 Ma Trận Size & Màu (Smart Inventory)

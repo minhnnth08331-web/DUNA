@@ -10,20 +10,20 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M03 • Danh sách 100 sản phẩm thời trang nam tầm trung DUNA &amp; quản lý biến thể (TV1 • UC064–UC086)</p>
+            <p class="page-subtitle">M03 • Danh sách 100 sản phẩm thời trang nam tầm trung DUNA &amp; quản lý biến thể (TV1 • UC053–UC071)</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/ProductServlet" class="btn btn-primary btn-sm">Quản lý sản phẩm chính</a>
             <a href="${pageContext.request.contextPath}/categories" class="btn btn-outline btn-sm">Danh mục &amp; Size</a>
-            <a href="${pageContext.request.contextPath}/variants?productId=${selectedProductId}" class="btn btn-secondary btn-sm">UC076 Biến thể &amp; SKU</a>
-            <a href="${pageContext.request.contextPath}/products?uc=UC074" class="btn btn-outline btn-sm">UC074 Top bán chạy</a>
-            <a href="${pageContext.request.contextPath}/products?uc=UC084" class="btn btn-outline btn-sm">UC084 Thẻ Tag</a>
+            <a href="${pageContext.request.contextPath}/variants?productId=${selectedProductId}" class="btn btn-secondary btn-sm">UC062 Biến thể &amp; SKU</a>
+            <a href="${pageContext.request.contextPath}/products?uc=UC061" class="btn btn-outline btn-sm">UC061 Top bán chạy</a>
+            <a href="${pageContext.request.contextPath}/products?uc=UC069" class="btn btn-outline btn-sm">UC069 Thẻ Tag</a>
         </div>
     </div>
 
     <div class="toolbar-section">
         <form method="get" action="${pageContext.request.contextPath}/products" class="filter-form" style="width:100%;">
-            <input type="hidden" name="uc" value="UC065">
+            <input type="hidden" name="uc" value="UC054">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Tìm sản phẩm theo mã (SP001...) hoặc tên sản phẩm..." value="${param.keyword}">
             </div>
@@ -49,7 +49,7 @@
                 <option value="SLIM_FIT">Dáng ôm</option>
                 <option value="OVERSIZE">Form rộng</option>
             </select>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm SP (UC068)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm SP (UC057)</button>
         </form>
     </div>
 

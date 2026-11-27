@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M06 - Xuat Excel doi soat don hang (UC158).
+ * Controller M06 - Xuat Excel doi soat don hang (UC131).
  * Tac gia: Le Minh Bach - TH08442
  */
 @WebServlet(name = "OrderReportExportServlet", urlPatterns = {"/order-export"})
@@ -26,7 +26,7 @@ public class OrderReportExportServlet extends BaseServlet {
         String toDate = RequestUtil.getSafeDate(req, "toDate", "2027-12-31");
         List<Map<String, Object>> rows = service.getOrdersForExport(fromDate, toDate);
         if (wantsJson(req)) {
-            writeOkJson(resp, "UC158", "Du lieu xuat Excel", rows);
+            writeOkJson(resp, "UC131", "Du lieu xuat Excel", rows);
             return;
         }
         ExcelExportUtil.writeExcel(resp, "DUNA_Orders_Export.xlsx", "DonHang", rows);

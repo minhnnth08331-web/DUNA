@@ -10,14 +10,14 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M03 • Danh mục đa cấp, Bộ sưu tập, Thương hiệu, Màu sắc, Kích cỡ &amp; Tư vấn size (TV1 • UC044–UC063)</p>
+            <p class="page-subtitle">M03 • Danh mục đa cấp, Bộ sưu tập, Thương hiệu, Màu sắc, Kích cỡ &amp; Tư vấn size (TV1 • UC039–UC052)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/categories?uc=UC044" class="btn btn-outline btn-sm">UC044 Danh mục</a>
-            <a href="${pageContext.request.contextPath}/categories?uc=UC048" class="btn btn-outline btn-sm">UC048 Bộ sưu tập</a>
-            <a href="${pageContext.request.contextPath}/categories?uc=UC052" class="btn btn-outline btn-sm">UC052 Thương hiệu</a>
-            <a href="${pageContext.request.contextPath}/categories?uc=UC054" class="btn btn-outline btn-sm">UC054 Bảng màu</a>
-            <a href="${pageContext.request.contextPath}/categories?uc=UC057" class="btn btn-outline btn-sm">UC057 Bảng size</a>
+            <a href="${pageContext.request.contextPath}/categories?uc=UC039" class="btn btn-outline btn-sm">UC039 Danh mục</a>
+            <a href="${pageContext.request.contextPath}/categories?uc=UC042" class="btn btn-outline btn-sm">UC042 Bộ sưu tập</a>
+            <a href="${pageContext.request.contextPath}/categories?uc=UC044" class="btn btn-outline btn-sm">UC044 Thương hiệu</a>
+            <a href="${pageContext.request.contextPath}/categories?uc=UC046" class="btn btn-outline btn-sm">UC046 Bảng màu</a>
+            <a href="${pageContext.request.contextPath}/categories?uc=UC048" class="btn btn-outline btn-sm">UC048 Bảng size</a>
             <a href="${pageContext.request.contextPath}/products" class="btn btn-primary btn-sm">Quay lại Sản phẩm</a>
         </div>
     </div>
@@ -34,7 +34,7 @@
                 </c:forEach>
             </select>
             <input type="text" name="description" class="form-control" style="max-width:230px;" placeholder="Mô tả">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm danh mục (UC045)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm danh mục (UC040)</button>
         </form>
     </div>
 

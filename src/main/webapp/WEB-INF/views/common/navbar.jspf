@@ -1,47 +1,229 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<div class="navbar">
-    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-        <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-        <div class="navbar-brand-text">
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<div class="duna-sidebar-backdrop" id="dunaSidebarBackdrop" onclick="toggleDunaSidebar(false)"></div>
+
+<aside class="duna-sidebar no-print" id="dunaSidebar">
+    <a href="${ctx}/OrderServlet?view=sell" class="duna-sb-brand">
+        <img src="${ctx}/img/duna-logo.png" alt="DUNA" class="duna-sb-logo" width="38" height="38">
+        <div class="duna-sb-brand-text">
             <span class="brand-monogram">DU<span>NA</span></span>
             <span class="brand-subtext">Men's Wear</span>
         </div>
     </a>
-    <div class="nav-menu">
+
+    <nav class="duna-sb-nav" id="dunaSidebarNav">
         <c:choose>
             <c:when test="${sessionScope.role == 'ADMIN' || sessionScope.role == 'MANAGER'}">
-                <a href="${pageContext.request.contextPath}/ProductServlet" class="${activeNav == 'products' ? 'active' : ''}">Quản lý sản phẩm</a>
-                <a href="${pageContext.request.contextPath}/EmployeeManagementServlet" class="${activeNav == 'hr' ? 'active' : ''}">Quản lý nhân sự</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=report" class="${activeNav == 'finance' ? 'active' : ''}">Báo cáo thống kê</a>
-                <a href="${pageContext.request.contextPath}/CustomerServlet" class="${activeNav == 'customers' ? 'active' : ''}">Quản lý khách hàng</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="${activeNav == 'pos' ? 'active' : ''}">Bán hàng</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet" class="${activeNav == 'orders' ? 'active' : ''}">Quản lý hóa đơn</a>
-                <a href="${pageContext.request.contextPath}/VoucherServlet" class="${activeNav == 'promotions' ? 'active' : ''}">Quản lý Voucher</a>
-                <a href="${pageContext.request.contextPath}/uc-hub" class="${activeNav == 'uchub' ? 'active' : ''}">300 UC</a>
+                <a href="${ctx}/uc-hub" class="duna-sb-link ${activeNav == 'uchub' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🏠</span><span>Trang chủ (250 UC)</span>
+                </a>
+                <a href="${ctx}/OrderServlet?view=report" class="duna-sb-link ${activeNav == 'finance' ? 'active' : ''}">
+                    <span class="duna-sb-ico">📊</span><span>Thống kê</span>
+                </a>
+                <a href="${ctx}/OrderServlet?view=sell" class="duna-sb-link ${activeNav == 'pos' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🏪</span><span>Bán hàng tại quầy</span>
+                </a>
+
+                <div class="duna-sb-group" data-group="orders">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('orders')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">🧾</span><span>Quản lý hóa đơn</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/OrderServlet" class="${activeNav == 'orders' ? 'active' : ''}">Danh sách hóa đơn</a>
+                        <a href="${ctx}/orders" class="${activeNav == 'orders-uc' ? 'active' : ''}">Đơn đặt hàng &amp; VAT</a>
+                        <a href="${ctx}/returns" class="${activeNav == 'returns' ? 'active' : ''}">Đổi trả hàng</a>
+                        <a href="${ctx}/payments" class="${activeNav == 'payments' ? 'active' : ''}">Thanh toán &amp; COD</a>
+                        <a href="${ctx}/shipping" class="${activeNav == 'shipping' ? 'active' : ''}">Vận chuyển &amp; Địa lý</a>
+                    </div>
+                </div>
+
+                <div class="duna-sb-group" data-group="products">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('products')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">👕</span><span>Quản lý sản phẩm</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/ProductServlet" class="${activeNav == 'products' ? 'active' : ''}">Sản phẩm</a>
+                        <a href="${ctx}/categories" class="${activeNav == 'categories' ? 'active' : ''}">Danh mục &amp; Thuộc tính</a>
+                        <a href="${ctx}/variants" class="${activeNav == 'variants' ? 'active' : ''}">Biến thể &amp; Barcode</a>
+                        <a href="${ctx}/inventory" class="${activeNav == 'inventory' ? 'active' : ''}">Tồn kho</a>
+                        <a href="${ctx}/warehouses" class="${activeNav == 'warehouses' ? 'active' : ''}">Kho hàng</a>
+                        <a href="${ctx}/procurement" class="${activeNav == 'procurement' ? 'active' : ''}">Nhập hàng NCC</a>
+                    </div>
+                </div>
+
+                <div class="duna-sb-group" data-group="promotions">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('promotions')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">🎫</span><span>Giảm giá &amp; Ưu đãi</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/VoucherServlet" class="${activeNav == 'promotions' ? 'active' : ''}">Phiếu giảm giá (Voucher)</a>
+                        <a href="${ctx}/promotions" class="${activeNav == 'campaigns' ? 'active' : ''}">Đợt giảm giá &amp; KM</a>
+                        <a href="${ctx}/loyalty" class="${activeNav == 'loyalty' ? 'active' : ''}">Hạng VIP &amp; Tích điểm</a>
+                        <a href="${ctx}/marketing" class="${activeNav == 'marketing' ? 'active' : ''}">Banner &amp; Blog</a>
+                    </div>
+                </div>
+
+                <div class="duna-sb-group" data-group="schedule">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('schedule')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">📅</span><span>Quản lý lịch làm việc</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/hr" class="${activeNav == 'hr-shift' ? 'active' : ''}">Quản lý ca làm việc</a>
+                        <a href="${ctx}/EmployeeManagementServlet" class="${activeNav == 'hr' ? 'active' : ''}">Danh sách nhân sự</a>
+                        <a href="${ctx}/pos" class="${activeNav == 'store-pos' ? 'active' : ''}">Cửa hàng &amp; Ca POS</a>
+                    </div>
+                </div>
+
+                <div class="duna-sb-group" data-group="accounts">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('accounts')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">👥</span><span>Quản lý tài khoản</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/CustomerServlet" class="${activeNav == 'customers' ? 'active' : ''}">Khách hàng</a>
+                        <a href="${ctx}/users" class="${activeNav == 'users' ? 'active' : ''}">Tài khoản hệ thống</a>
+                        <a href="${ctx}/roles" class="${activeNav == 'roles' ? 'active' : ''}">Phân quyền RBAC</a>
+                    </div>
+                </div>
+
+                <div class="duna-sb-group" data-group="support">
+                    <button type="button" class="duna-sb-group-btn" onclick="toggleSbGroup('support')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico">💬</span><span>Chăm sóc &amp; Hệ thống</span></span>
+                        <span class="duna-sb-arrow">▾</span>
+                    </button>
+                    <div class="duna-sb-sub">
+                        <a href="${ctx}/reviews" class="${activeNav == 'reviews' ? 'active' : ''}">Đánh giá sản phẩm</a>
+                        <a href="${ctx}/support" class="${activeNav == 'support' ? 'active' : ''}">Hỗ trợ &amp; Ticket</a>
+                        <a href="${ctx}/notifications" class="${activeNav == 'notifications' ? 'active' : ''}">Thông báo &amp; Email</a>
+                        <a href="${ctx}/finance" class="${activeNav == 'finance-uc' ? 'active' : ''}">Báo cáo tài chính</a>
+                        <a href="${ctx}/system" class="${activeNav == 'system' ? 'active' : ''}">Cấu hình hệ thống</a>
+                    </div>
+                </div>
             </c:when>
+
             <c:when test="${sessionScope.role == 'STAFF' || sessionScope.role == 'EMPLOYEE'}">
-                <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="${activeNav == 'pos' ? 'active' : ''}">Bán hàng POS</a>
-                <a href="${pageContext.request.contextPath}/OrderServlet" class="${activeNav == 'orders' ? 'active' : ''}">Quản lý hóa đơn</a>
-                <a href="${pageContext.request.contextPath}/CustomerServlet" class="${activeNav == 'customers' ? 'active' : ''}">Khách hàng</a>
-                <a href="${pageContext.request.contextPath}/inventory" class="${activeNav == 'inventory' ? 'active' : ''}">Tồn kho</a>
+                <a href="${ctx}/OrderServlet?view=sell" class="duna-sb-link ${activeNav == 'pos' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🏪</span><span>Bán hàng tại quầy</span>
+                </a>
+                <a href="${ctx}/OrderServlet" class="duna-sb-link ${activeNav == 'orders' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🧾</span><span>Quản lý hóa đơn</span>
+                </a>
+                <a href="${ctx}/CustomerServlet" class="duna-sb-link ${activeNav == 'customers' ? 'active' : ''}">
+                    <span class="duna-sb-ico">👥</span><span>Khách hàng</span>
+                </a>
+                <a href="${ctx}/inventory" class="duna-sb-link ${activeNav == 'inventory' ? 'active' : ''}">
+                    <span class="duna-sb-ico">📦</span><span>Tồn kho</span>
+                </a>
+                <a href="${ctx}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="duna-sb-link ${activeNav == 'profile' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🪪</span><span>Thông tin cá nhân</span>
+                </a>
             </c:when>
+
             <c:otherwise>
-                <a href="${pageContext.request.contextPath}/products" class="${activeNav == 'products' ? 'active' : ''}">Sản phẩm</a>
-                <a href="${pageContext.request.contextPath}/cart" class="${activeNav == 'cart' ? 'active' : ''}">Giỏ hàng</a>
-                <a href="${pageContext.request.contextPath}/orders" class="${activeNav == 'orders' ? 'active' : ''}">Đơn của tôi</a>
-                <a href="${pageContext.request.contextPath}/loyalty" class="${activeNav == 'loyalty' ? 'active' : ''}">Điểm thưởng</a>
-                <a href="${pageContext.request.contextPath}/support" class="${activeNav == 'support' ? 'active' : ''}">Hỗ trợ</a>
+                <a href="${ctx}/products" class="duna-sb-link ${activeNav == 'products' ? 'active' : ''}">
+                    <span class="duna-sb-ico">👕</span><span>Sản phẩm</span>
+                </a>
+                <a href="${ctx}/cart" class="duna-sb-link ${activeNav == 'cart' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🛒</span><span>Giỏ hàng</span>
+                </a>
+                <a href="${ctx}/orders" class="duna-sb-link ${activeNav == 'orders' ? 'active' : ''}">
+                    <span class="duna-sb-ico">🧾</span><span>Đơn của tôi</span>
+                </a>
+                <a href="${ctx}/loyalty" class="duna-sb-link ${activeNav == 'loyalty' ? 'active' : ''}">
+                    <span class="duna-sb-ico">⭐</span><span>Điểm thưởng</span>
+                </a>
+                <a href="${ctx}/support" class="duna-sb-link ${activeNav == 'support' ? 'active' : ''}">
+                    <span class="duna-sb-ico">💬</span><span>Hỗ trợ</span>
+                </a>
             </c:otherwise>
         </c:choose>
+    </nav>
+</aside>
+
+<div class="navbar no-print">
+    <div class="navbar-top-left">
+        <button type="button" class="duna-sb-mobile-btn" onclick="toggleDunaSidebar()" title="Mở / đóng menu">&#9776;</button>
+        <span class="duna-topbar-label">Hệ thống quản lý &amp; bán hàng DUNA Men's Wear</span>
     </div>
     <div class="nav-right-cluster">
         <div class="nav-user">
             <span>Xin chào</span>
-            <span class="nav-user-name">${not empty sessionScope.fullName ? sessionScope.fullName : 'Khách'}</span>
-            <span class="badge badge-info" style="margin-left:4px;">${sessionScope.role}</span>
+            <a href="${ctx}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
+                ${not empty sessionScope.tenNV ? sessionScope.tenNV : (not empty sessionScope.fullName ? sessionScope.fullName : 'Admin')}
+            </a>
+            <c:if test="${not empty sessionScope.role}">
+                <span class="badge badge-info" style="margin-left:4px;">${sessionScope.role}</span>
+            </c:if>
             <span class="nav-divider">|</span>
-            <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
+            <a href="${ctx}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
         </div>
     </div>
 </div>
+
+<script>
+(function() {
+    document.body.classList.add('has-sidebar');
+
+    window.toggleDunaSidebar = function(force) {
+        var sb = document.getElementById('dunaSidebar');
+        var bd = document.getElementById('dunaSidebarBackdrop');
+        if (!sb) return;
+        var open = (typeof force === 'boolean') ? force : !sb.classList.contains('open');
+        sb.classList.toggle('open', open);
+        if (bd) bd.classList.toggle('open', open);
+    };
+
+    window.toggleSbGroup = function(groupName) {
+        var grp = document.querySelector('.duna-sb-group[data-group="' + groupName + '"]');
+        if (!grp) return;
+        var isOpen = grp.classList.toggle('open');
+        try {
+            var state = JSON.parse(localStorage.getItem('duna_sb_groups') || '{}');
+            state[groupName] = isOpen;
+            localStorage.setItem('duna_sb_groups', JSON.stringify(state));
+        } catch (e) {}
+    };
+
+    var nav = document.getElementById('dunaSidebarNav');
+    if (nav) {
+        var curFull = window.location.pathname + window.location.search;
+        var curPath = window.location.pathname;
+        var links = nav.querySelectorAll('a[href]');
+        var exactMatch = null;
+        var pathMatch = null;
+        for (var i = 0; i < links.length; i++) {
+            var href = links[i].getAttribute('href');
+            if (!href) continue;
+            if (curFull === href) {
+                exactMatch = links[i];
+                break;
+            }
+            if (href.indexOf('?') === -1 && curPath === href && !pathMatch) {
+                pathMatch = links[i];
+            }
+        }
+        var activeLink = nav.querySelector('a.active');
+        if (exactMatch) {
+            if (activeLink && activeLink !== exactMatch) activeLink.classList.remove('active');
+            exactMatch.classList.add('active');
+        } else if (!activeLink && pathMatch) {
+            pathMatch.classList.add('active');
+        }
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('duna_sb_groups') || '{}'); } catch (e) {}
+        var groups = nav.querySelectorAll('.duna-sb-group');
+        for (var g = 0; g < groups.length; g++) {
+            var gName = groups[g].getAttribute('data-group');
+            var hasActive = groups[g].querySelector('a.active') !== null;
+            if (hasActive || saved[gName] === true || (Object.keys(saved).length === 0 && gName === 'products')) {
+                groups[g].classList.add('open');
+            }
+        }
+    }
+})();
+</script>

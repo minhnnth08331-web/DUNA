@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M09 - Voucher, Khuyen mai & Flash Sale (UC191 - UC210) & Giao dien Quan ly Voucher.
+ * Controller M09 - Voucher, Khuyen mai & Flash Sale (UC158 - UC174) & Giao dien Quan ly Voucher.
  * Tac gia: Le Minh Bach - TH08442
  */
 @WebServlet(name = "PromotionVoucherServlet", urlPatterns = {"/promotions", "/vouchers", "/VoucherServlet"})
@@ -64,10 +64,10 @@ public class PromotionVoucherServlet extends BaseServlet {
             return;
         }
 
-        String resolvedUc = (uc == null || uc.isEmpty()) ? "UC191" : uc;
+        String resolvedUc = (uc == null || uc.isEmpty()) ? "UC158" : uc;
         String keyword = RequestUtil.getString(req, "keyword", "");
 
-        if ("UC196".equalsIgnoreCase(resolvedUc)) {
+        if ("UC162".equalsIgnoreCase(resolvedUc)) {
             Map<String, Object> valid = service.validateVoucher(keyword,
                     RequestUtil.getDouble(req, "orderAmount", 500000), getSessionUserId(req, 1));
             if (wantsJson(req)) {
@@ -77,13 +77,13 @@ public class PromotionVoucherServlet extends BaseServlet {
         }
 
         List<Map<String, Object>> rows;
-        if ("UC198".equalsIgnoreCase(resolvedUc)) {
+        if ("UC164".equalsIgnoreCase(resolvedUc)) {
             rows = service.getVoucherAnalytics();
-        } else if ("UC199".equalsIgnoreCase(resolvedUc)) {
+        } else if ("UC165".equalsIgnoreCase(resolvedUc)) {
             rows = service.listPromotions(keyword);
-        } else if ("UC205".equalsIgnoreCase(resolvedUc)) {
+        } else if ("UC169".equalsIgnoreCase(resolvedUc)) {
             rows = service.listFlashSales(keyword);
-        } else if ("UC210".equalsIgnoreCase(resolvedUc)) {
+        } else if ("UC174".equalsIgnoreCase(resolvedUc)) {
             rows = service.listRunningFlashItems();
         } else {
             rows = service.listVouchers(keyword);

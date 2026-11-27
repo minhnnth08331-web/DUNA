@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M10 - Tich diem thuong & Doi qua (UC211 - UC220).
- * Tac gia: Le Minh Bach - TH08442 (phoi hop TV4 UC219-UC220)
+ * Controller M10 - Tich diem thuong & Doi qua (UC175 - UC183).
+ * Tac gia: Le Minh Bach - TH08442 (phoi hop TV4 UC182-UC183)
  */
 @WebServlet(name = "LoyaltyServlet", urlPatterns = {"/loyalty"})
 public class LoyaltyServlet extends BaseServlet {
@@ -24,11 +24,11 @@ public class LoyaltyServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC216");
+        String uc = RequestUtil.getString(req, "uc", "UC180");
         int customerId = RequestUtil.getInt(req, "customerId", 0);
         String keyword = RequestUtil.getString(req, "keyword", "");
 
-        if ("UC212".equalsIgnoreCase(uc)) {
+        if ("UC176".equalsIgnoreCase(uc)) {
             Map<String, Object> bal = earnService.getBalance(customerId > 0 ? customerId : 1);
             if (wantsJson(req)) {
                 writeOkJson(resp, uc, "So du diem", bal);
@@ -37,7 +37,7 @@ public class LoyaltyServlet extends BaseServlet {
             req.setAttribute("balance", bal);
         }
 
-        List<Map<String, Object>> rows = "UC218".equalsIgnoreCase(uc)
+        List<Map<String, Object>> rows = "UC181".equalsIgnoreCase(uc)
                 ? earnService.listRewards(keyword)
                 : earnService.listTransactions(customerId, keyword);
         if (wantsJson(req)) {

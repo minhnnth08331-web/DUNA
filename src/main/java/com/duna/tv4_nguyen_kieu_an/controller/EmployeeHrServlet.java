@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M15 - Quan ly Nhan su, Phong ban, Ca lam & Cham cong (UC267 - UC278) & Giao dien Ho so Nhan su.
+ * Controller M15 - Quan ly Nhan su, Phong ban, Ca lam & Cham cong (UC221 - UC230) & Giao dien Ho so Nhan su.
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "EmployeeHrServlet", urlPatterns = {
@@ -83,14 +83,14 @@ public class EmployeeHrServlet extends BaseServlet {
             return;
         }
 
-        String resolvedUc = (uc == null || uc.isEmpty()) ? "UC267" : uc;
+        String resolvedUc = (uc == null || uc.isEmpty()) ? "UC221" : uc;
         String keyword = RequestUtil.getString(req, "keyword", "");
         List<Map<String, Object>> rows;
-        if ("UC271".equalsIgnoreCase(resolvedUc)) {
+        if ("UC224".equalsIgnoreCase(resolvedUc)) {
             rows = hrService.listDepartmentsAndPositions(keyword);
-        } else if ("UC275".equalsIgnoreCase(resolvedUc)) {
+        } else if ("UC227".equalsIgnoreCase(resolvedUc)) {
             rows = hrService.getWeeklySchedule(RequestUtil.getInt(req, "storeId", 0), "2026-01-01", "2027-12-31");
-        } else if ("UC278".equalsIgnoreCase(resolvedUc)) {
+        } else if ("UC230".equalsIgnoreCase(resolvedUc)) {
             rows = hrService.monthlyAttendance("2026-01-01", "2027-12-31");
         } else {
             rows = hrService.listEmployees(keyword);

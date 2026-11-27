@@ -10,23 +10,23 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M06 • Danh sách đơn hàng đa kênh, xử lý trạng thái, hóa đơn VAT &amp; đổi trả (TV2 • UC126–UC151)</p>
+            <p class="page-subtitle">M06 • Danh sách đơn hàng đa kênh, xử lý trạng thái, hóa đơn VAT &amp; đổi trả (TV2 • UC104–UC125)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/orders?uc=UC126" class="btn btn-outline btn-sm">UC126 Đơn hàng</a>
-            <a href="${pageContext.request.contextPath}/orders?uc=UC145" class="btn btn-outline btn-sm">UC145 Hóa đơn VAT</a>
+            <a href="${pageContext.request.contextPath}/orders?uc=UC104" class="btn btn-outline btn-sm">UC104 Đơn hàng</a>
+            <a href="${pageContext.request.contextPath}/orders?uc=UC120" class="btn btn-outline btn-sm">UC120 Hóa đơn VAT</a>
             <a href="${pageContext.request.contextPath}/returns" class="btn btn-secondary btn-sm">Đổi trả hàng</a>
-            <a href="${pageContext.request.contextPath}/order-export" class="btn btn-primary btn-sm">Xuất Excel (UC158)</a>
+            <a href="${pageContext.request.contextPath}/order-export" class="btn btn-primary btn-sm">Xuất Excel (UC131)</a>
         </div>
     </div>
 
     <div class="toolbar-section">
         <form method="get" action="${pageContext.request.contextPath}/orders" class="filter-form" style="width:100%;">
-            <input type="hidden" name="uc" value="UC127">
+            <input type="hidden" name="uc" value="UC105">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Tìm đơn theo mã đơn, SĐT hoặc tên người nhận..." value="${param.keyword}">
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">Tìm đơn (UC127)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Tìm đơn (UC105)</button>
         </form>
     </div>
 
@@ -37,7 +37,7 @@
             <input type="text" name="receiverPhone" class="form-control" style="max-width:140px;" placeholder="SĐT nhận" required>
             <input type="text" name="shippingAddress" class="form-control" style="max-width:240px;" placeholder="Địa chỉ giao hàng" required>
             <input type="number" name="subtotal" class="form-control" style="max-width:130px;" value="390000">
-            <button type="submit" class="btn btn-primary btn-sm">+ Tạo đơn qua điện thoại (UC133)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Tạo đơn qua điện thoại (UC111)</button>
         </form>
     </div>
 

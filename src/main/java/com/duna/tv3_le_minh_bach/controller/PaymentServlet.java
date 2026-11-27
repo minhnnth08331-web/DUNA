@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M06 (Hoan tien/Doi size) & M07 (Thanh toan, VNPay/MoMo & Doi soat COD) (UC152 - UC170).
+ * Controller M06 (Hoan tien/Doi size) & M07 (Thanh toan, VNPay/MoMo & Doi soat COD) (UC126 - UC141).
  * Tac gia: Le Minh Bach - TH08442
  */
 @WebServlet(name = "PaymentServlet", urlPatterns = {"/payments", "/refunds"})
@@ -23,14 +23,14 @@ public class PaymentServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        String uc = RequestUtil.getString(req, "uc", "/refunds".equals(servletPath) ? "UC157" : "UC159");
+        String uc = RequestUtil.getString(req, "uc", "/refunds".equals(servletPath) ? "UC130" : "UC132");
         String keyword = RequestUtil.getString(req, "keyword", "");
         long orderId = RequestUtil.getLong(req, "orderId", 0L);
 
         List<Map<String, Object>> rows;
-        if ("UC157".equalsIgnoreCase(uc)) {
+        if ("UC130".equalsIgnoreCase(uc)) {
             rows = service.getOrderStatsByStatus();
-        } else if ("UC167".equalsIgnoreCase(uc)) {
+        } else if ("UC138".equalsIgnoreCase(uc)) {
             rows = service.listTransactions(orderId, keyword);
         } else {
             rows = service.listPaymentMethods(keyword);

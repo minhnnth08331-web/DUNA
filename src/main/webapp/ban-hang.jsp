@@ -15,48 +15,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v4">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
-    <div class="navbar">
-        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="navbar-brand">
-            <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="navbar-brand-logo" width="36" height="36" style="width: 36px !important; height: 36px !important; max-width: 36px !important; max-height: 36px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
-            <div class="navbar-brand-text">
-                <span class="brand-monogram">DU<span>NA</span></span>
-                <span class="brand-subtext">Men's Wear</span>
-            </div>
-        </a>
-        <div class="nav-menu">
-            <c:choose>
-                <c:when test="${sessionScope.role != 'MANAGER' and sessionScope.role != 'ADMIN'}">
-                    <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view">Thông tin cá nhân</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="active">Bán hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="${pageContext.request.contextPath}/ProductServlet">Quản lý sản phẩm</a>
-                    <a href="${pageContext.request.contextPath}/EmployeeManagementServlet">Quản lý nhân sự</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=report">Báo cáo thống kê</a>
-                    <a href="${pageContext.request.contextPath}/CustomerServlet">Quản lý khách hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="active">Bán hàng</a>
-                    <a href="${pageContext.request.contextPath}/OrderServlet">Quản lý hóa đơn</a>
-                    <a href="${pageContext.request.contextPath}/VoucherServlet">Quản lý Voucher</a>
-                    <a href="${pageContext.request.contextPath}/uc-hub">300 UC</a>
-                </c:otherwise>
-            </c:choose>
-        </div>
-        <div class="nav-right-cluster">
-            <div class="nav-user">
-                <span>Xin chào</span>
-                <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="nav-user-name">
-                    ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}
-                </a>
-                <span class="nav-divider">|</span>
-                <a href="${pageContext.request.contextPath}/LogoutServlet" class="nav-logout-btn">Đăng xuất</a>
-            </div>
-        </div>
-    </div>
+    <c:set var="activeNav" value="pos" scope="request"/>
+    <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
 
 <div class="container" style="max-width: 1720px;">
     <div class="messages" style="margin-bottom: 16px;">
@@ -1579,16 +1543,17 @@ function submitInvoice(type) {
         alert('Vui lòng yêu cầu khách hàng quét mã QR trên màn hình và xác nhận trên điện thoại.\n\nHệ thống sẽ tự động hoàn tất hóa đơn sau khi khách xác nhận.');
         return;
     } else {
-        var paidHoldStr = (document.getElementById('customerPaidInput').value || '').replace(/[^0-9]/g, '');
-        var paidHold = parseFloat(paidHoldStr) || 0;
-        if (paidHold > 0) {
-            alert('Khi tạo hóa đơn chờ thì không được nhận tiền ở phần "Khách đưa" vì đơn chưa thanh toán!');
-            return;
+        var paidInputEl = document.getElementById('customerPaidInput');
+        if (paidInputEl && paidInputEl.value.trim() !== '') {
+            paidInputEl.value = '0';
+            calculateTotals();
         }
         if (appliedVoucherCode && appliedVoucherCode.trim() !== '') {
-            alert('Không thể áp dụng voucher vào các đơn hàng tạm giữ!');
             cancelVoucher();
-            return;
+            voucherDisc = 0;
+            taxableBase = Math.max(0, subtotal - disc);
+            vat = Math.round(taxableBase * VAT_PCT / 100);
+            grand = taxableBase + vat;
         }
         document.getElementById('customerPaidPost').value = 0;
         document.getElementById('orderNotePost').value = 'Hóa đơn chờ - Bán hàng tại quầy';
@@ -1667,6 +1632,12 @@ function printInvoice(id) {
                 giamGiaVal = vipOnly > 0 ? ('- ' + vipOnly.toLocaleString('vi-VN') + ' VNĐ') : '0 VNĐ';
             }
             if (!voucherVal) voucherVal = '0 VNĐ';
+            if (!khachDuaVal && data.khachDua !== undefined && data.khachDua !== null) {
+                khachDuaVal = Number(data.khachDua).toLocaleString('vi-VN') + ' VNĐ';
+            }
+            if (!tienThuaVal && data.tienThua !== undefined && data.tienThua !== null) {
+                tienThuaVal = Number(data.tienThua).toLocaleString('vi-VN') + ' VNĐ';
+            }
             if (!khachDuaVal) khachDuaVal = Number(data.tongTien || 0).toLocaleString('vi-VN') + ' VNĐ';
             if (!tienThuaVal) tienThuaVal = '0 VNĐ';
             var finalGhiChu = cleanNotes.join(' - ');

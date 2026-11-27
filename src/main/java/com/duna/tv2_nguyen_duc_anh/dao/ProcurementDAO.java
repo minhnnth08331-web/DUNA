@@ -6,21 +6,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DAO phan he M04 - Nha cung cap, Don nhap PO, Phieu nhap, Dieu chuyen & Kiem ke (UC100 - UC113).
+ * DAO phan he M04 - Nha cung cap, Don nhap PO, Phieu nhap, Dieu chuyen & Kiem ke (UC082 - UC093).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 public class ProcurementDAO extends BaseDAO {
 
-    // UC100: Xem danh sach nha cung cap va xuong may
-    public List<Map<String, Object>> uc100_listSuppliers(String keyword) {
+    // UC082: Xem danh sach nha cung cap va xuong may
+    public List<Map<String, Object>> uc082_listSuppliers(String keyword) {
         String sql = "SELECT supplier_id, supplier_code, supplier_name, contact_person, phone, email, payment_terms, is_active "
                 + "FROM suppliers WHERE supplier_name LIKE ? OR supplier_code LIKE ? ORDER BY supplier_name";
         String pat = likePattern(keyword);
         return queryRows(sql, pat, pat);
     }
 
-    // UC101: Them moi nha cung cap kem ma so thue
-    public int uc101_createSupplier(String code, String name, String contact, String phone, String email,
+    // UC083: Them moi nha cung cap kem ma so thue
+    public int uc083_createSupplier(String code, String name, String contact, String phone, String email,
                                     String address, String taxCode, String paymentTerms) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM suppliers WHERE supplier_code = ?) "
                 + "INSERT INTO suppliers (supplier_code, supplier_name, contact_person, phone, email, address, tax_code, payment_terms) "
@@ -28,21 +28,21 @@ public class ProcurementDAO extends BaseDAO {
         return executeUpdate(sql, code, code, name, contact, phone, email, address, taxCode, paymentTerms);
     }
 
-    // UC102: Cap nhat thong tin lien he va dieu khoan thanh toan nha cung cap
-    public int uc102_updateSupplier(int supplierId, String phone, String paymentTerms) {
+    // UC084: Cap nhat thong tin lien he va dieu khoan thanh toan nha cung cap
+    public int uc084_updateSupplier(int supplierId, String phone, String paymentTerms) {
         return executeUpdate("UPDATE suppliers SET phone = ?, payment_terms = ?, updated_at = GETDATE() WHERE supplier_id = ?",
                 phone, paymentTerms, supplierId);
     }
 
-    // UC103: Ngung hop tac nha cung cap neu khong co PO dang mo
-    public int uc103_deactivateSupplierIfIdle(int supplierId) {
+    // Helper: Ngung hop tac nha cung cap neu khong co PO dang mo
+    public int helper_deactivateSupplierIfIdle(int supplierId) {
         String sql = "UPDATE suppliers SET is_active = 0, updated_at = GETDATE() "
                 + "WHERE supplier_id = ? AND NOT EXISTS (SELECT 1 FROM purchase_orders WHERE supplier_id = ? AND status IN ('DRAFT', 'CONFIRMED', 'PARTIAL'))";
         return executeUpdate(sql, supplierId, supplierId);
     }
 
-    // UC104: Tao don dat hang nha cung cap kem chi tiet bien the
-    public long uc104_createPurchaseOrder(String poCode, int supplierId, int warehouseId, String expectedDate,
+    // UC085: Tao don dat hang nha cung cap kem chi tiet bien the
+    public long uc085_createPurchaseOrder(String poCode, int supplierId, int warehouseId, String expectedDate,
                                           String note, int userId, int variantId, int qty, double unitCost) {
         long poId = executeInsertGetId(
                 "INSERT INTO purchase_orders (po_code, supplier_id, warehouse_id, status, expected_date, note, created_by) "
@@ -57,8 +57,8 @@ public class ProcurementDAO extends BaseDAO {
         return poId;
     }
 
-    // UC105: Xem danh sach don dat hang nha cung cap theo trang thai
-    public List<Map<String, Object>> uc105_listPurchaseOrders(String status, String poKeyword) {
+    // UC086: Xem danh sach don dat hang nha cung cap theo trang thai
+    public List<Map<String, Object>> uc086_listPurchaseOrders(String status, String poKeyword) {
         String sql = "SELECT po.po_id, po.po_code, s.supplier_name, w.warehouse_name, po.status, po.total_amount, po.expected_date "
                 + "FROM purchase_orders po JOIN suppliers s ON po.supplier_id = s.supplier_id "
                 + "JOIN warehouses w ON po.warehouse_id = w.warehouse_id "
@@ -67,21 +67,21 @@ public class ProcurementDAO extends BaseDAO {
         return queryRows(sql, st, st, likePattern(poKeyword));
     }
 
-    // UC106: Xac nhan don dat hang gui nha cung cap
-    public int uc106_confirmPurchaseOrder(int poId) {
+    // UC087: Xac nhan don dat hang gui nha cung cap
+    public int uc087_confirmPurchaseOrder(int poId) {
         return executeUpdate("UPDATE purchase_orders SET status = 'CONFIRMED', updated_at = GETDATE() WHERE po_id = ? AND status = 'DRAFT'",
                 poId);
     }
 
-    // UC107: Huy don dat hang nha cung cap chua nhan hang
-    public int uc107_cancelPurchaseOrder(int poId) {
+    // Helper: Huy don dat hang nha cung cap chua nhan hang
+    public int helper_cancelPurchaseOrder(int poId) {
         String sql = "UPDATE purchase_orders SET status = 'CANCELLED', updated_at = GETDATE() "
                 + "WHERE po_id = ? AND status IN ('DRAFT', 'CONFIRMED') AND NOT EXISTS (SELECT 1 FROM goods_receipts WHERE po_id = ?)";
         return executeUpdate(sql, poId, poId);
     }
 
-    // UC108: Lap phieu nhap kho theo don dat hang va cong ton kho
-    public long uc108_createGoodsReceiptAndRestock(String receiptCode, int poId, int warehouseId, int userId,
+    // UC088: Lap phieu nhap kho theo don dat hang va cong ton kho
+    public long uc088_createGoodsReceiptAndRestock(String receiptCode, int poId, int warehouseId, int userId,
                                                    int variantId, int qty, double unitCost, String note) {
         long receiptId = executeInsertGetId(
                 "INSERT INTO goods_receipts (receipt_code, po_id, warehouse_id, received_by, note) VALUES (?, ?, ?, ?, ?)",
@@ -99,8 +99,8 @@ public class ProcurementDAO extends BaseDAO {
         return receiptId;
     }
 
-    // UC109: Cap nhat so luong da nhan va trang thai don dat hang
-    public int uc109_updatePurchaseOrderReceiptProgress(int poId, int variantId, int receivedQty) {
+    // UC089: Cap nhat so luong da nhan va trang thai don dat hang
+    public int uc089_updatePurchaseOrderReceiptProgress(int poId, int variantId, int receivedQty) {
         executeUpdate("UPDATE purchase_order_items SET received_quantity = received_quantity + ? WHERE po_id = ? AND variant_id = ?",
                 receivedQty, poId, variantId);
         String sql = "UPDATE purchase_orders SET status = CASE "
@@ -109,8 +109,8 @@ public class ProcurementDAO extends BaseDAO {
         return executeUpdate(sql, poId, poId);
     }
 
-    // UC110: Tao phieu dieu chuyen hang giua cac kho
-    public long uc110_createStockTransfer(String code, int fromWh, int toWh, int userId, int variantId, int qty) {
+    // UC090: Tao phieu dieu chuyen hang giua cac kho
+    public long uc090_createStockTransfer(String code, int fromWh, int toWh, int userId, int variantId, int qty) {
         long transferId = executeInsertGetId(
                 "INSERT INTO stock_transfers (transfer_code, from_warehouse_id, to_warehouse_id, created_by) VALUES (?, ?, ?, ?)",
                 code, fromWh, toWh, userId);
@@ -121,8 +121,8 @@ public class ProcurementDAO extends BaseDAO {
         return transferId;
     }
 
-    // UC111: Hoan tat dieu chuyen kho va cap nhat ton hai kho
-    public int uc111_completeStockTransfer(int transferId) {
+    // UC091: Hoan tat dieu chuyen kho va cap nhat ton hai kho
+    public int uc091_completeStockTransfer(int transferId) {
         List<Map<String, Object>> items = queryRows("SELECT variant_id, quantity FROM stock_transfer_items WHERE transfer_id = ?", transferId);
         Map<String, Object> header = queryFirstRow("SELECT from_warehouse_id, to_warehouse_id FROM stock_transfers WHERE transfer_id = ?", transferId);
         if (header == null) {
@@ -145,8 +145,8 @@ public class ProcurementDAO extends BaseDAO {
         return executeUpdate("UPDATE stock_transfers SET status = 'COMPLETED', completed_at = GETDATE() WHERE transfer_id = ?", transferId);
     }
 
-    // UC112: Mo phieu kiem ke va ghi nhan so luong dem thuc te
-    public long uc112_createStocktake(String code, int warehouseId, int userId) {
+    // UC092: Mo phieu kiem ke va ghi nhan so luong dem thuc te
+    public long uc092_createStocktake(String code, int warehouseId, int userId) {
         long stId = executeInsertGetId(
                 "INSERT INTO stocktakes (stocktake_code, warehouse_id, created_by) VALUES (?, ?, ?)",
                 code, warehouseId, userId);
@@ -158,8 +158,8 @@ public class ProcurementDAO extends BaseDAO {
         return stId;
     }
 
-    // UC113: Chot kiem ke, doi chieu chenh lech va dieu chinh ton kho
-    public int uc113_completeStocktake(int stocktakeId, int warehouseId) {
+    // UC093: Chot kiem ke, doi chieu chenh lech va dieu chinh ton kho
+    public int uc093_completeStocktake(int stocktakeId, int warehouseId) {
         executeUpdate("UPDATE inv SET stock_quantity = si.counted_quantity, updated_at = GETDATE() "
                 + "FROM inventories inv JOIN stocktake_items si ON inv.variant_id = si.variant_id "
                 + "WHERE si.stocktake_id = ? AND inv.warehouse_id = ?", stocktakeId, warehouseId);

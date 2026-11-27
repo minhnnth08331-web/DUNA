@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M11 - Danh gia san pham, Ticket ho tro & FAQ (UC221 - UC236).
+ * Controller M11 - Danh gia san pham, Ticket ho tro & FAQ (UC184 - UC196).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "ReviewSupportServlet", urlPatterns = {"/reviews", "/support"})
@@ -24,21 +24,21 @@ public class ReviewSupportServlet extends BaseServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
         boolean isSupport = "/support".equals(servletPath);
-        String uc = RequestUtil.getString(req, "uc", isSupport ? "UC230" : "UC224");
+        String uc = RequestUtil.getString(req, "uc", isSupport ? "UC191" : "UC186");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int productId = RequestUtil.getInt(req, "productId", 0);
         int ticketId = RequestUtil.getInt(req, "ticketId", 1);
 
         List<Map<String, Object>> rows;
-        if ("UC221".equalsIgnoreCase(uc)) {
+        if ("UC184".equalsIgnoreCase(uc)) {
             rows = service.listApprovedReviews(productId);
-        } else if ("UC228".equalsIgnoreCase(uc)) {
+        } else if ("UC189".equalsIgnoreCase(uc)) {
             rows = service.getReviewSummary();
-        } else if ("UC230".equalsIgnoreCase(uc) || (isSupport && !"UC233".equalsIgnoreCase(uc) && !"UC235".equalsIgnoreCase(uc))) {
+        } else if ("UC191".equalsIgnoreCase(uc) || (isSupport && !"UC194".equalsIgnoreCase(uc) && !"UC195".equalsIgnoreCase(uc))) {
             rows = service.listTickets(keyword);
-        } else if ("UC233".equalsIgnoreCase(uc)) {
+        } else if ("UC194".equalsIgnoreCase(uc)) {
             rows = service.listTicketMessages(ticketId, keyword);
-        } else if ("UC235".equalsIgnoreCase(uc)) {
+        } else if ("UC195".equalsIgnoreCase(uc)) {
             rows = service.listFaqs(keyword);
         } else {
             rows = service.listPendingReviews(keyword);

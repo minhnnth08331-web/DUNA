@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DAO phan he M14 - Cua hang, Ca ban hang POS & Ket tien mat (UC257 - UC266).
+ * DAO phan he M14 - Cua hang, Ca ban hang POS & Ket tien mat (UC213 - UC220).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 public class StorePosDAO extends BaseDAO {
 
-    // UC257: Xem danh sach cua hang va kho lien ket
-    public List<Map<String, Object>> uc257_listStores(String keyword) {
+    // UC213: Xem danh sach cua hang va kho lien ket
+    public List<Map<String, Object>> uc213_listStores(String keyword) {
         String sql = "SELECT s.store_id, s.store_code, s.store_name, s.address, p.province_name, "
                 + "w.warehouse_name, s.open_time, s.close_time, s.is_active "
                 + "FROM stores s LEFT JOIN provinces p ON s.province_id = p.province_id "
@@ -22,8 +22,8 @@ public class StorePosDAO extends BaseDAO {
         return queryRows(sql, pat, pat);
     }
 
-    // UC258: Them moi cua hang ban le
-    public int uc258_addStore(String code, String name, String address, Integer provinceId, String phone,
+    // UC214: Them moi cua hang ban le
+    public int uc214_addStore(String code, String name, String address, Integer provinceId, String phone,
                               String openTime, String closeTime, Integer warehouseId) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM stores WHERE store_code = ?) "
                 + "INSERT INTO stores (store_code, store_name, address, province_id, phone, open_time, close_time, warehouse_id) "
@@ -31,14 +31,14 @@ public class StorePosDAO extends BaseDAO {
         return executeUpdate(sql, code, code, name, address, provinceId, phone, openTime, closeTime, warehouseId);
     }
 
-    // UC259: Cap nhat gio mo cua va kho xuat hang cua cua hang
-    public int uc259_updateStoreHoursAndWarehouse(int storeId, String openTime, String closeTime, int warehouseId) {
+    // Helper: Cap nhat gio mo cua va kho xuat hang cua cua hang
+    public int helper_updateStoreHoursAndWarehouse(int storeId, String openTime, String closeTime, int warehouseId) {
         return executeUpdate("UPDATE stores SET open_time = ?, close_time = ?, warehouse_id = ? WHERE store_id = ?",
                 openTime, closeTime, warehouseId, storeId);
     }
 
-    // UC260: Mo ca ban hang tai quay va nhap tien dau ca
-    public long uc260_openPosSession(int storeId, int cashierId, double openingCash) {
+    // UC215: Mo ca ban hang tai quay va nhap tien dau ca
+    public long uc215_openPosSession(int storeId, int cashierId, double openingCash) {
         Map<String, Object> existing = queryFirstRow(
                 "SELECT pos_session_id FROM pos_sessions WHERE cashier_id = ? AND status = 'OPEN'", cashierId);
         if (existing != null) {
@@ -48,8 +48,8 @@ public class StorePosDAO extends BaseDAO {
                 storeId, cashierId, openingCash);
     }
 
-    // UC261: Tra cuu san pham tai quay bang quet ma vach
-    public List<Map<String, Object>> uc261_scanBarcodeAtPos(String barcodeOrSku, int warehouseId) {
+    // UC216: Tra cuu san pham tai quay bang quet ma vach
+    public List<Map<String, Object>> uc216_scanBarcodeAtPos(String barcodeOrSku, int warehouseId) {
         String sql = "SELECT pv.variant_id, p.product_code, p.product_name, c.color_name, s.size_code, "
                 + "pv.sku, pv.barcode, ISNULL(pv.price, p.base_price) AS price, inv.stock_quantity "
                 + "FROM product_variants pv JOIN products p ON pv.product_id = p.product_id "
@@ -61,8 +61,8 @@ public class StorePosDAO extends BaseDAO {
         return queryRows(sql, pat, pat, pat, warehouseId, warehouseId);
     }
 
-    // UC262: Ban hang tai quay: tao don POS, tru ton kho va ghi nhan tien mat
-    public long uc262_createPosOrder(String orderCode, Integer customerId, int storeId, int warehouseId,
+    // UC217: Ban hang tai quay: tao don POS, tru ton kho va ghi nhan tien mat
+    public long uc217_createPosOrder(String orderCode, Integer customerId, int storeId, int warehouseId,
                                      int cashierId, int posSessionId, int variantId, int qty) {
         Map<String, Object> v = queryFirstRow(
                 "SELECT p.product_name, pv.sku, ISNULL(pv.price, p.base_price) AS price "
@@ -93,8 +93,8 @@ public class StorePosDAO extends BaseDAO {
         return orderId;
     }
 
-    // UC263: Ghi nhan thu chi phat sinh trong ket tien mat
-    public int uc263_recordCashDrawerTxn(int posSessionId, String txnType, double amount, String note) {
+    // Helper: Ghi nhan thu chi phat sinh trong ket tien mat
+    public int helper_recordCashDrawerTxn(int posSessionId, String txnType, double amount, String note) {
         String normType = txnType == null ? "CASH_OUT" : txnType.trim().toUpperCase();
         if ("IN".equals(normType)) {
             normType = "CASH_IN";
@@ -108,8 +108,8 @@ public class StorePosDAO extends BaseDAO {
                 posSessionId, normType, amount, note);
     }
 
-    // UC264: Dong ca ban hang va doi chieu tien mat thuc te
-    public int uc264_closePosSession(int posSessionId, double closingCash) {
+    // UC218: Dong ca ban hang va doi chieu tien mat thuc te
+    public int uc218_closePosSession(int posSessionId, double closingCash) {
         String expSql = "SELECT ps.opening_cash + ISNULL(SUM(CASE WHEN d.txn_type IN ('SALE', 'CASH_IN') THEN d.amount "
                 + "WHEN d.txn_type IN ('CASH_OUT', 'REFUND') THEN -d.amount ELSE 0 END), 0) AS expected_cash "
                 + "FROM pos_sessions ps LEFT JOIN cash_drawer_transactions d ON ps.pos_session_id = d.pos_session_id "
@@ -119,8 +119,8 @@ public class StorePosDAO extends BaseDAO {
                 + "WHERE pos_session_id = ? AND status = 'OPEN'", closingCash, expected, posSessionId);
     }
 
-    // UC265: Bao cao doanh thu theo ca ban hang
-    public List<Map<String, Object>> uc265_reportByPosSession(int storeId) {
+    // UC219: Bao cao doanh thu theo ca ban hang
+    public List<Map<String, Object>> uc219_reportByPosSession(int storeId) {
         String sql = "SELECT ps.pos_session_id, u.full_name AS cashier, ps.status, ps.opened_at, ps.closed_at, "
                 + "ISNULL(SUM(CASE WHEN d.txn_type = 'SALE' THEN d.amount ELSE 0 END), 0) AS total_sales, "
                 + "ISNULL(SUM(CASE WHEN d.txn_type = 'REFUND' THEN d.amount ELSE 0 END), 0) AS total_refund "
@@ -131,8 +131,8 @@ public class StorePosDAO extends BaseDAO {
         return queryRows(sql, storeId, storeId);
     }
 
-    // UC266: Xem lich su ca ban hang theo thu ngan
-    public List<Map<String, Object>> uc266_listSessionsByCashier(int cashierId, String statusFilter) {
+    // UC220: Xem lich su ca ban hang theo thu ngan
+    public List<Map<String, Object>> uc220_listSessionsByCashier(int cashierId, String statusFilter) {
         String sql = "SELECT pos_session_id, store_id, opening_cash, closing_cash, expected_cash, "
                 + "(ISNULL(closing_cash, 0) - ISNULL(expected_cash, 0)) AS difference, status, opened_at, closed_at "
                 + "FROM pos_sessions WHERE (? <= 0 OR cashier_id = ?) AND status LIKE ? ORDER BY opened_at DESC";

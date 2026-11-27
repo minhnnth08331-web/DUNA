@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M17 - Cau hinh he thong & Cong viec chay ngam (UC297 - UC300).
+ * Controller M17 - Cau hinh he thong & Cong viec chay ngam (UC247 - UC250).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "SystemConfigServlet", urlPatterns = {"/system"})
@@ -22,9 +22,9 @@ public class SystemConfigServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC297");
+        String uc = RequestUtil.getString(req, "uc", "UC247");
         String keyword = RequestUtil.getString(req, "keyword", "");
-        List<Map<String, Object>> rows = "UC299".equalsIgnoreCase(uc)
+        List<Map<String, Object>> rows = "UC249".equalsIgnoreCase(uc)
                 ? service.listScheduledJobs(keyword)
                 : service.listSettings(keyword);
         if (wantsJson(req)) {

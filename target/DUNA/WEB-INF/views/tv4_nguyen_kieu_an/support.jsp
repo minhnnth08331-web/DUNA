@@ -10,11 +10,11 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M11 • Ticket hỗ trợ khách hàng &amp; Câu hỏi thường gặp (TV4 • UC229–UC236)</p>
+            <p class="page-subtitle">M11 • Ticket hỗ trợ khách hàng &amp; Câu hỏi thường gặp (TV4 • UC190–UC196)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/support?uc=UC230" class="btn btn-outline btn-sm">UC230 DS Ticket</a>
-            <a href="${pageContext.request.contextPath}/support?uc=UC235" class="btn btn-secondary btn-sm">UC235 FAQ</a>
+            <a href="${pageContext.request.contextPath}/support?uc=UC191" class="btn btn-outline btn-sm">UC191 DS Ticket</a>
+            <a href="${pageContext.request.contextPath}/support?uc=UC195" class="btn btn-secondary btn-sm">UC195 FAQ</a>
         </div>
     </div>
 
@@ -24,7 +24,7 @@
             <input type="text" name="faqGroup" class="form-control" style="max-width:150px;" value="Đổi trả" placeholder="Nhóm">
             <input type="text" name="question" class="form-control" style="max-width:260px;" placeholder="Câu hỏi thường gặp" required>
             <input type="text" name="answer" class="form-control" style="max-width:300px;" placeholder="Câu trả lời" required>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm FAQ (UC236)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm FAQ (UC196)</button>
         </form>
     </div>
 

@@ -10,22 +10,22 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M02 • Hồ sơ 600 khách hàng, hạng thành viên &amp; số đo tư vấn size (TV1 • UC028–UC043)</p>
+            <p class="page-subtitle">M02 • Hồ sơ 600 khách hàng, hạng thành viên &amp; số đo tư vấn size (TV1 • UC026–UC038)</p>
         </div>
         <div class="action-buttons">
-            <a href="${pageContext.request.contextPath}/customers?uc=UC028" class="btn btn-outline btn-sm">UC028 DS Khách hàng</a>
-            <a href="${pageContext.request.contextPath}/customers?uc=UC035" class="btn btn-outline btn-sm">UC035 Hạng VIP</a>
-            <a href="${pageContext.request.contextPath}/customers?uc=UC039" class="btn btn-outline btn-sm">UC039 Nhóm KH</a>
+            <a href="${pageContext.request.contextPath}/customers?uc=UC026" class="btn btn-outline btn-sm">UC026 DS Khách hàng</a>
+            <a href="${pageContext.request.contextPath}/customers?uc=UC031" class="btn btn-outline btn-sm">UC031 Hạng VIP</a>
+            <a href="${pageContext.request.contextPath}/customers?uc=UC035" class="btn btn-outline btn-sm">UC035 Nhóm KH</a>
             <form method="post" action="${pageContext.request.contextPath}/customers" style="display:inline;">
                 <input type="hidden" name="action" value="autoUpgrade">
-                <button type="submit" class="btn btn-secondary btn-sm">UC038 Nâng hạng tự động</button>
+                <button type="submit" class="btn btn-secondary btn-sm">UC034 Nâng hạng tự động</button>
             </form>
         </div>
     </div>
 
     <div class="toolbar-section">
         <form method="get" action="${pageContext.request.contextPath}/customers" class="filter-form" style="width:100%;">
-            <input type="hidden" name="uc" value="UC029">
+            <input type="hidden" name="uc" value="UC027">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Tìm khách hàng theo mã KH, SĐT hoặc họ tên..." value="${param.keyword}">
             </div>
@@ -43,7 +43,7 @@
                 <option value="MALE">Nam</option>
                 <option value="FEMALE">Nữ</option>
             </select>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm khách hàng (UC031)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm khách hàng (UC029)</button>
         </form>
     </div>
 

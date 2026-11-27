@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<c:set var="pageTitle" value="Quản lý Sản phẩm — DUNA Men's Wear" scope="request"/>
+<c:set var="pageTitle" value="Danh Mục Sản Phẩm Chi Tiết — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="products" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>
 <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
@@ -9,21 +9,25 @@
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
     <div class="page-header">
         <div>
-            <h1 class="page-title">${resultTitle}</h1>
-            <p class="page-subtitle">M03 • Danh sách 100 sản phẩm thời trang nam tầm trung DUNA &amp; quản lý biến thể (TV1 • UC064–UC086)</p>
+            <h1 class="page-title">Danh Mục Sản Phẩm Thời Trang DUNA</h1>
+            <p class="page-subtitle">Quản lý sản phẩm, thống kê bán chạy, thẻ tag bộ sưu tập và giá vốn niêm yết</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/ProductServlet" class="btn btn-primary btn-sm">Quản lý sản phẩm chính</a>
-            <a href="${pageContext.request.contextPath}/categories" class="btn btn-outline btn-sm">Danh mục &amp; Size</a>
-            <a href="${pageContext.request.contextPath}/variants?productId=${selectedProductId}" class="btn btn-secondary btn-sm">UC076 Biến thể &amp; SKU</a>
-            <a href="${pageContext.request.contextPath}/products?uc=UC074" class="btn btn-outline btn-sm">UC074 Top bán chạy</a>
-            <a href="${pageContext.request.contextPath}/products?uc=UC084" class="btn btn-outline btn-sm">UC084 Thẻ Tag</a>
+            <a href="${pageContext.request.contextPath}/categories" class="btn btn-outline btn-sm">Danh mục &amp; Thuộc tính</a>
+            <a href="${pageContext.request.contextPath}/variants?productId=${selectedProductId}" class="btn btn-secondary btn-sm">Biến thể &amp; SKU</a>
         </div>
+    </div>
+
+    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
+        <a href="${pageContext.request.contextPath}/products?uc=UC053" class="btn ${activeUc == 'UC053' || activeUc == 'UC054' ? 'btn-primary' : 'btn-outline'} btn-sm">Tất cả sản phẩm</a>
+        <a href="${pageContext.request.contextPath}/products?uc=UC061" class="btn ${activeUc == 'UC061' ? 'btn-primary' : 'btn-outline'} btn-sm">Top sản phẩm bán chạy</a>
+        <a href="${pageContext.request.contextPath}/products?uc=UC069" class="btn ${activeUc == 'UC069' ? 'btn-primary' : 'btn-outline'} btn-sm">Thẻ Tag sản phẩm</a>
     </div>
 
     <div class="toolbar-section">
         <form method="get" action="${pageContext.request.contextPath}/products" class="filter-form" style="width:100%;">
-            <input type="hidden" name="uc" value="UC065">
+            <input type="hidden" name="uc" value="UC054">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Tìm sản phẩm theo mã (SP001...) hoặc tên sản phẩm..." value="${param.keyword}">
             </div>
@@ -35,7 +39,7 @@
     <div class="toolbar-section" style="margin-top:12px;">
         <form method="post" action="${pageContext.request.contextPath}/products" class="filter-form" style="width:100%;">
             <input type="hidden" name="action" value="createProduct">
-            <input type="text" name="productCode" class="form-control" style="max-width:110px;" placeholder="Mã SP" required>
+            <input type="text" name="productCode" class="form-control" style="max-width:115px;" placeholder="Mã SP" required>
             <input type="text" name="productName" class="form-control" style="max-width:240px;" placeholder="Tên sản phẩm nam mới" required>
             <select name="categoryId" class="form-control" style="max-width:190px;">
                 <c:forEach items="${categories}" var="cat">
@@ -49,7 +53,7 @@
                 <option value="SLIM_FIT">Dáng ôm</option>
                 <option value="OVERSIZE">Form rộng</option>
             </select>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm SP (UC068)</button>
+            <button type="submit" class="btn btn-primary btn-sm">+ Thêm sản phẩm</button>
         </form>
     </div>
 

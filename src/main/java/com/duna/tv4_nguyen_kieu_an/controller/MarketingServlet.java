@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M12 - Banner, Blog phoi do & Ban tin Newsletter (UC237 - UC246).
+ * Controller M12 - Banner, Blog phoi do & Ban tin Newsletter (UC197 - UC204).
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "MarketingServlet", urlPatterns = {"/marketing"})
@@ -22,9 +22,9 @@ public class MarketingServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC237");
+        String uc = RequestUtil.getString(req, "uc", "UC197");
         String keyword = RequestUtil.getString(req, "keyword", "");
-        List<Map<String, Object>> rows = "UC241".equalsIgnoreCase(uc)
+        List<Map<String, Object>> rows = "UC199".equalsIgnoreCase(uc)
                 ? service.listBlogPosts(keyword)
                 : service.listBanners(keyword);
         if (wantsJson(req)) {

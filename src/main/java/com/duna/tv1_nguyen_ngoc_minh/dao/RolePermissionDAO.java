@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DAO phan he M01 - Vai tro & Quyen han (UC001 - UC010).
+ * DAO phan he M01 - Vai tro & Quyen han (UC001 - UC009).
  * Tac gia: Nguyen Ngoc Minh - TH08331
  */
 public class RolePermissionDAO extends BaseDAO {
@@ -32,15 +32,15 @@ public class RolePermissionDAO extends BaseDAO {
         return executeUpdate(sql, roleName, description, roleId);
     }
 
-    // UC004: Xoa vai tro va kiem tra tai khoan dang su dung
-    public int uc004_deleteRoleIfUnused(int roleId) {
+    // Helper: Xoa vai tro va kiem tra tai khoan dang su dung
+    public int helper_deleteRoleIfUnused(int roleId) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM users WHERE role_id = ?) "
                 + "DELETE FROM roles WHERE role_id = ?";
         return executeUpdate(sql, roleId, roleId);
     }
 
-    // UC005: Xem danh sach quyen han theo module
-    public List<Map<String, Object>> uc005_listPermissions(String keyword) {
+    // UC004: Xem danh sach quyen han theo module
+    public List<Map<String, Object>> uc004_listPermissions(String keyword) {
         String sql = "SELECT permission_id, permission_code, permission_name, module_name "
                 + "FROM permissions WHERE permission_name LIKE ? OR permission_code LIKE ? "
                 + "ORDER BY module_name, permission_code";
@@ -48,28 +48,28 @@ public class RolePermissionDAO extends BaseDAO {
         return queryRows(sql, pat, pat);
     }
 
-    // UC006: Them moi quyen han truy cap chuc nang
-    public int uc006_createPermission(String code, String name, String moduleName) {
+    // UC005: Them moi quyen han truy cap chuc nang
+    public int uc005_createPermission(String code, String name, String moduleName) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM permissions WHERE permission_code = ?) "
                 + "INSERT INTO permissions (permission_code, permission_name, module_name) VALUES (?, ?, ?)";
         return executeUpdate(sql, code, code, name, moduleName);
     }
 
-    // UC007: Gan quyen han cho vai tro
-    public int uc007_grantPermissionToRole(int roleId, int permissionId) {
+    // UC006: Gan quyen han cho vai tro
+    public int uc006_grantPermissionToRole(int roleId, int permissionId) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = ? AND permission_id = ?) "
                 + "INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)";
         return executeUpdate(sql, roleId, permissionId, roleId, permissionId);
     }
 
-    // UC008: Thu hoi quyen han khoi vai tro
-    public int uc008_revokePermissionFromRole(int roleId, int permissionId) {
+    // UC007: Thu hoi quyen han khoi vai tro
+    public int uc007_revokePermissionFromRole(int roleId, int permissionId) {
         String sql = "DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?";
         return executeUpdate(sql, roleId, permissionId);
     }
 
-    // UC009: Xem ma tran phan quyen chi tiet cua mot vai tro
-    public List<Map<String, Object>> uc009_getRolePermissionMatrix(int roleId) {
+    // UC008: Xem ma tran phan quyen chi tiet cua mot vai tro
+    public List<Map<String, Object>> uc008_getRolePermissionMatrix(int roleId) {
         String sql = "SELECT r.role_id, r.role_name, p.permission_id, p.module_name, p.permission_code, p.permission_name "
                 + "FROM roles r JOIN role_permissions rp ON r.role_id = rp.role_id "
                 + "JOIN permissions p ON rp.permission_id = p.permission_id "
@@ -77,8 +77,8 @@ public class RolePermissionDAO extends BaseDAO {
         return queryRows(sql, roleId);
     }
 
-    // UC010: Kiem tra quyen cua nguoi dung khi truy cap chuc nang
-    public boolean uc010_hasPermission(int userId, String permissionCode) {
+    // UC009: Kiem tra quyen cua nguoi dung khi truy cap chuc nang
+    public boolean uc009_hasPermission(int userId, String permissionCode) {
         String sql = "SELECT CASE WHEN EXISTS ("
                 + "SELECT 1 FROM users u "
                 + "JOIN role_permissions rp ON u.role_id = rp.role_id "

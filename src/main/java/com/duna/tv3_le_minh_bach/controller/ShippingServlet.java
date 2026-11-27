@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Controller M08 - Dia ly, Don vi van chuyen, Bang phi & Van don (UC171 - UC190).
+ * Controller M08 - Dia ly, Don vi van chuyen, Bang phi & Van don (UC142 - UC157).
  * Tac gia: Le Minh Bach - TH08442
  */
 @WebServlet(name = "ShippingServlet", urlPatterns = {"/shipping"})
@@ -22,24 +22,24 @@ public class ShippingServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String uc = RequestUtil.getString(req, "uc", "UC171");
+        String uc = RequestUtil.getString(req, "uc", "UC142");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int provinceId = RequestUtil.getInt(req, "provinceId", 0);
 
         List<Map<String, Object>> rows;
-        if ("UC174".equalsIgnoreCase(uc) || "UC175".equalsIgnoreCase(uc)) {
+        if ("UC144".equalsIgnoreCase(uc) || "UC145".equalsIgnoreCase(uc)) {
             rows = provinceId > 0 ? service.listWards(provinceId, keyword) : service.searchWards(keyword);
-        } else if ("UC178".equalsIgnoreCase(uc)) {
+        } else if ("UC147".equalsIgnoreCase(uc)) {
             rows = service.listZones(keyword);
-        } else if ("UC180".equalsIgnoreCase(uc)) {
+        } else if ("UC148".equalsIgnoreCase(uc)) {
             rows = service.listCarriers(keyword);
-        } else if ("UC182".equalsIgnoreCase(uc)) {
+        } else if ("UC150".equalsIgnoreCase(uc)) {
             rows = service.listMethods(keyword);
-        } else if ("UC184".equalsIgnoreCase(uc)) {
+        } else if ("UC151".equalsIgnoreCase(uc)) {
             rows = service.listFees();
-        } else if ("UC189".equalsIgnoreCase(uc)) {
+        } else if ("UC156".equalsIgnoreCase(uc)) {
             rows = service.trackShipment(keyword);
-        } else if ("UC190".equalsIgnoreCase(uc)) {
+        } else if ("UC157".equalsIgnoreCase(uc)) {
             rows = service.listDelayedOrFailed(keyword);
         } else {
             rows = service.listProvinces(keyword);
