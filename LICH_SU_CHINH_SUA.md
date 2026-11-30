@@ -8,6 +8,14 @@
 
 ## 📅 CẬP NHẬT GẦN NHẤT: 30/11/2026
 
+### 32. Tối Ưu Hiệu Năng SQL Server & Loại Bỏ Lỗi Nghẽn `RESOURCE_SEMAPHORE` (68s → <100ms)
+- **Xử lý nghẽn bộ nhớ SQL Server (`RESOURCE_SEMAPHORE`):**
+  - Giải phóng các phiên truy vấn bị treo quá lâu trên `RESOURCE_SEMAPHORE` và cấu hình ổn định `min server memory = 256 MB`, `max server memory = 1536 MB`.
+  - Bổ sung 5 nonclustered covering indexes cho các bảng cốt lõi (`IX_pv_product_id`, `IX_inv_variant_id`, `IX_orders_customer_status`, `IX_oi_order_id`, `IX_ua_user_default`).
+- **Tối ưu truy vấn ([CustomerDAO.java](file:///d:/fpt/DUNA/src/main/java/com/duna/tv1_nguyen_ngoc_minh/dao/CustomerDAO.java), [ProductDAO.java](file:///d:/fpt/DUNA/src/main/java/com/duna/tv1_nguyen_ngoc_minh/dao/ProductDAO.java)):**
+  - Loại bỏ hàm SQL CLR `FORMAT(c.total_spent, 'N0')` (gây cấp phát bộ nhớ lớn trong SQL Server) và chuyển sang định dạng tiền tại tầng Java (`tongChiTieuFormatted`).
+  - Thay các subquery lồng nhau lặp lại theo từng dòng bằng `LEFT JOIN` tổng hợp một lượt (`ordMax`, `spAgg`, `invAgg`) và `OUTER APPLY`.
+
 ### 31. Tách Biệt Luồng Bán Hàng & Quản Lý Theo Phương Án 2 (2 Session Độc Lập & Hỗ Trợ Subdomain VPS)
 - **Tách đôi phiên đăng nhập (`shopUserId` / `shopRole` vs `userId` / `role`) ([AuthServlet.java](file:///d:/fpt/DUNA/src/main/java/com/duna/tv1_nguyen_ngoc_minh/controller/AuthServlet.java), [ShopServlet.java](file:///d:/fpt/DUNA/src/main/java/com/duna/storefront/controller/ShopServlet.java)):**
   - Khách hàng đăng nhập hoặc đăng ký qua Storefront (`portal=storefront`) chỉ lưu vào nhóm khóa `shopUserId`, `shopCustomerId`, `shopFullName`, `shopRole`, hoàn toàn tách biệt với phiên nhân viên/Admin (`userId`, `role`, `tenNV`, `nhanVienID`), cho phép mở đồng thời 2 tab Khách hàng + Admin trên cùng trình duyệt mà không ghi đè lẫn nhau.

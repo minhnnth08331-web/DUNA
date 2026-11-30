@@ -226,36 +226,45 @@ public class CustomerDAO extends BaseDAO {
                 expDays = 0;
             }
         }
-        String baseCycleExpr = "ISNULL((SELECT MAX(o.ordered_at) FROM orders o WHERE o.customer_id = c.customer_id AND o.status IN ('COMPLETED', 'DELIVERED')), c.created_at)";
+        String baseCycleExpr = "ISNULL(ordMax.last_order_at, c.created_at)";
         String searchCond = buildCustomerSearchCondition(stype);
         String sql = "SELECT c.customer_id AS id, ISNULL(c.user_id, 0) AS userId, c.customer_code AS maKH, c.full_name AS hoTen, "
                 + "ISNULL(c.phone, '') AS sdt, ISNULL(c.email, '') AS email, "
                 + "CASE WHEN c.gender = 'FEMALE' THEN N'Nữ' ELSE N'Nam' END AS gioiTinh, "
                 + "ISNULL(CONVERT(VARCHAR(10), c.birth_date, 120), '') AS ngaySinh, "
-                + "ISNULL((SELECT TOP 1 ua.address_line FROM user_addresses ua WHERE ua.user_id = c.user_id ORDER BY ua.is_default DESC), N'Tại cửa hàng DUNA') AS diaChi, "
+                + "ISNULL(addr.address_line, N'Tại cửa hàng DUNA') AS diaChi, "
                 + "ISNULL(t.tier_name, N'Thành Viên') AS hang, "
                 + "CAST(ISNULL(t.discount_percent, 0) AS INT) AS discountPct, "
                 + "ISNULL(la.points_balance, 0) AS pointsBalance, "
                 + "CAST(c.total_spent AS BIGINT) AS tongChiTieu, "
-                + "FORMAT(c.total_spent, 'N0') + N' đ' AS tongChiTieuFormatted, "
                 + "ISNULL(c.total_orders, 0) AS orderCount, "
-                + "ISNULL((SELECT SUM(oi.quantity) FROM orders o JOIN order_items oi ON oi.order_id = o.order_id "
-                + "        WHERE o.customer_id = c.customer_id AND o.status IN ('COMPLETED', 'DELIVERED')), 0) AS tongSP, "
+                + "ISNULL(spAgg.tong_sp, 0) AS tongSP, "
                 + "CONVERT(VARCHAR(10), DATEADD(MONTH, 3, " + baseCycleExpr + "), 103) AS hanReset, "
                 + "DATEDIFF(DAY, GETDATE(), DATEADD(MONTH, 3, " + baseCycleExpr + ")) AS daysLeft, "
                 + "CASE WHEN c.is_active = 1 THEN 'active' ELSE 'locked' END AS trangThai "
                 + "FROM customers c LEFT JOIN membership_tiers t ON c.tier_id = t.tier_id "
                 + "LEFT JOIN loyalty_accounts la ON la.customer_id = c.customer_id "
+                + "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
+                + "LEFT JOIN (SELECT o.customer_id, SUM(oi.quantity) AS tong_sp FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) spAgg ON spAgg.customer_id = c.customer_id "
+                + "OUTER APPLY (SELECT TOP 1 ua.address_line FROM user_addresses ua WHERE ua.user_id = c.user_id ORDER BY ua.is_default DESC) addr "
                 + "WHERE " + searchCond + " "
                 + "AND (? = '' OR ? = 'ALL' OR t.tier_name LIKE ?) "
                 + "AND (? = '' OR ? = 'ALL' OR ((? = '1' OR ? = 'active') AND c.is_active = 1) OR ((? = '0' OR ? = 'locked') AND c.is_active = 0)) "
                 + "AND (? <= 0 OR (ISNULL(t.discount_percent, 0) > 0 AND DATEDIFF(DAY, GETDATE(), DATEADD(MONTH, 3, " + baseCycleExpr + ")) BETWEEN 0 AND ?)) "
                 + "ORDER BY c.customer_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
         String rPat = r.isEmpty() ? "" : "%" + r + "%";
+        List<Map<String, Object>> rows;
         if ("maKH".equalsIgnoreCase(stype) || "hoTen".equalsIgnoreCase(stype) || "email".equalsIgnoreCase(stype) || "sdt".equalsIgnoreCase(stype)) {
-            return queryRows(sql, kw, r, r, rPat, st, st, st, st, st, st, expDays, expDays, Math.max(0, offset), Math.max(1, limit));
+            rows = queryRows(sql, kw, r, r, rPat, st, st, st, st, st, st, expDays, expDays, Math.max(0, offset), Math.max(1, limit));
+        } else {
+            rows = queryRows(sql, kw, kw, kw, kw, r, r, rPat, st, st, st, st, st, st, expDays, expDays, Math.max(0, offset), Math.max(1, limit));
         }
-        return queryRows(sql, kw, kw, kw, kw, r, r, rPat, st, st, st, st, st, st, expDays, expDays, Math.max(0, offset), Math.max(1, limit));
+        java.text.NumberFormat vnFmt = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
+        for (Map<String, Object> row : rows) {
+            long spent = row.get("tongChiTieu") instanceof Number ? ((Number) row.get("tongChiTieu")).longValue() : 0L;
+            row.put("tongChiTieuFormatted", vnFmt.format(spent) + " đ");
+        }
+        return rows;
     }
 
     public int countClassicCustomers(String search, String rank, String status) {
@@ -276,9 +285,10 @@ public class CustomerDAO extends BaseDAO {
                 expDays = 0;
             }
         }
-        String baseCycleExpr = "ISNULL((SELECT MAX(o.ordered_at) FROM orders o WHERE o.customer_id = c.customer_id AND o.status IN ('COMPLETED', 'DELIVERED')), c.created_at)";
+        String baseCycleExpr = "ISNULL(ordMax.last_order_at, c.created_at)";
         String searchCond = buildCustomerSearchCondition(stype);
         String sql = "SELECT COUNT(*) FROM customers c LEFT JOIN membership_tiers t ON c.tier_id = t.tier_id "
+                + "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
                 + "WHERE " + searchCond + " "
                 + "AND (? = '' OR ? = 'ALL' OR t.tier_name LIKE ?) "
                 + "AND (? = '' OR ? = 'ALL' OR ((? = '1' OR ? = 'active') AND c.is_active = 1) OR ((? = '0' OR ? = 'locked') AND c.is_active = 0)) "

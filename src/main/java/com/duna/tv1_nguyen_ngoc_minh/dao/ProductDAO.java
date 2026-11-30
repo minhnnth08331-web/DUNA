@@ -208,22 +208,24 @@ public class ProductDAO extends BaseDAO {
                 + "cat.category_name AS danhMuc, ISNULL(b.brand_name, N'DUNA Basic') AS thuongHieu, "
                 + "ISNULL(p.material_info, N'Cotton') AS chatLieu, ISNULL(p.form_fit, 'REGULAR_FIT') AS formDang, "
                 + "CAST(p.base_price AS BIGINT) AS giaBan, CAST(p.cost_price AS BIGINT) AS giaNhap, "
-                + "ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) AS soLuong, "
-                + "ISNULL((SELECT TOP 1 pm.media_url FROM product_media pm WHERE pm.product_id = p.product_id ORDER BY pm.is_primary DESC, pm.media_id ASC), 'img/duna-logo.png') AS hinhAnh, "
+                + "ISNULL(invAgg.so_luong, 0) AS soLuong, "
+                + "ISNULL(mediaOne.media_url, 'img/duna-logo.png') AS hinhAnh, "
                 + "ISNULL(p.description, N'') AS moTa, "
                 + "CASE WHEN p.is_active = 0 THEN N'Ngừng bán' "
-                + "WHEN ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) <= 0 THEN N'Hết hàng' "
+                + "WHEN ISNULL(invAgg.so_luong, 0) <= 0 THEN N'Hết hàng' "
                 + "ELSE N'Còn hàng' END AS trangThai, "
                 + "CONVERT(VARCHAR(10), p.created_at, 120) AS ngayTao "
                 + "FROM products p JOIN categories cat ON p.category_id = cat.category_id "
                 + "LEFT JOIN categories pcat ON cat.parent_id = pcat.category_id "
                 + "LEFT JOIN brands b ON p.brand_id = b.brand_id "
+                + "LEFT JOIN (SELECT pv.product_id, SUM(inv.stock_quantity) AS so_luong FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id GROUP BY pv.product_id) invAgg ON invAgg.product_id = p.product_id "
+                + "OUTER APPLY (SELECT TOP 1 pm.media_url FROM product_media pm WHERE pm.product_id = p.product_id ORDER BY pm.is_primary DESC, pm.media_id ASC) mediaOne "
                 + "WHERE (p.product_code LIKE ? OR p.product_name LIKE ? OR ISNULL(p.material_info, '') LIKE ?) "
                 + "AND (? = '' OR cat.category_name = ? OR pcat.category_name = ?) "
                 + "AND (? = '' "
                 + "  OR (? = N'Ngừng bán' AND p.is_active = 0) "
-                + "  OR (? = N'Hết hàng' AND p.is_active = 1 AND ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) <= 0) "
-                + "  OR (? = N'Còn hàng' AND p.is_active = 1 AND ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) > 0)) "
+                + "  OR (? = N'Hết hàng' AND p.is_active = 1 AND ISNULL(invAgg.so_luong, 0) <= 0) "
+                + "  OR (? = N'Còn hàng' AND p.is_active = 1 AND ISNULL(invAgg.so_luong, 0) > 0)) "
                 + "ORDER BY p.product_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
         return queryRows(sql, kw, kw, kw, c, c, c, st, st, st, st, Math.max(0, offset), Math.max(1, limit));
     }
@@ -234,12 +236,13 @@ public class ProductDAO extends BaseDAO {
         String st = status == null ? "" : status.trim();
         String sql = "SELECT COUNT(*) FROM products p JOIN categories cat ON p.category_id = cat.category_id "
                 + "LEFT JOIN categories pcat ON cat.parent_id = pcat.category_id "
+                + "LEFT JOIN (SELECT pv.product_id, SUM(inv.stock_quantity) AS so_luong FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id GROUP BY pv.product_id) invAgg ON invAgg.product_id = p.product_id "
                 + "WHERE (p.product_code LIKE ? OR p.product_name LIKE ? OR ISNULL(p.material_info, '') LIKE ?) "
                 + "AND (? = '' OR cat.category_name = ? OR pcat.category_name = ?) "
                 + "AND (? = '' "
                 + "  OR (? = N'Ngừng bán' AND p.is_active = 0) "
-                + "  OR (? = N'Hết hàng' AND p.is_active = 1 AND ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) <= 0) "
-                + "  OR (? = N'Còn hàng' AND p.is_active = 1 AND ISNULL((SELECT SUM(inv.stock_quantity) FROM product_variants pv JOIN inventories inv ON pv.variant_id = inv.variant_id WHERE pv.product_id = p.product_id), 0) > 0))";
+                + "  OR (? = N'Hết hàng' AND p.is_active = 1 AND ISNULL(invAgg.so_luong, 0) <= 0) "
+                + "  OR (? = N'Còn hàng' AND p.is_active = 1 AND ISNULL(invAgg.so_luong, 0) > 0))";
         return queryInt(sql, kw, kw, kw, c, c, c, st, st, st, st);
     }
 
