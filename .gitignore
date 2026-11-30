@@ -1,4 +1,28 @@
+# Maven & Build Output
+target/
+*.class
+*.war
+*.ear
+*.log
+
+# IDE & Agent Local Config
+.idea/
+.agent/
+*.iml
+
+# Tai lieu / Slide / Video / Script noi bo (chi giu tren may ca nhan)
+LICH_SU_CHINH_SUA.md
+Nhom6_250_usecase_CHUAN_HOA_DUNA.xlsx
+DUNA_Slide_Thuyet_Trinh.html
+start-tunnel.bat
+AGENTS.md
+pm.md
+videos/
+*.mp4
+
+# Node / Env / OS
 node_modules/
 dist/
 .env
-*.log
+.DS_Store
+Thumbs.db
