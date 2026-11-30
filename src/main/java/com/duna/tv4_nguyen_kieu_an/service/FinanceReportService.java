@@ -16,6 +16,10 @@ public class FinanceReportService {
         return financeDAO.uc231_listExpenses(from, to, kw);
     }
 
+    public List<Map<String, Object>> listExpenseCategories() {
+        return financeDAO.listExpenseCategories();
+    }
+
     public int addExpenseCategory(String name) {
         return financeDAO.uc232_addExpenseCategory(name);
     }
@@ -58,6 +62,10 @@ public class FinanceReportService {
 
     public List<Map<String, Object>> grossProfitByProduct() {
         return financeDAO.uc240_grossProfitByProduct();
+    }
+
+    public List<Map<String, Object>> grossProfitByProduct(String keyword, String sortBy) {
+        return financeDAO.uc240_grossProfitByProduct(keyword, sortBy);
     }
 
     public List<Map<String, Object>> inventoryValuation() {

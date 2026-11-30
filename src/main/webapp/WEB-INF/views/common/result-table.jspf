@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%
     java.util.Map<String, String> colLabels = new java.util.HashMap<String, String>();
     colLabels.put("user_id", "Mã TK");
@@ -168,7 +169,7 @@
     colLabels.put("zone_id", "Mã vùng");
     colLabels.put("zone_name", "Vùng vận chuyển");
     colLabels.put("total_provinces", "Số tỉnh/TP");
-    colLabels.put("voucher_id", "Mã ID Voucher");
+    colLabels.put("voucher_id", "ID");
     colLabels.put("voucher_code", "Mã Voucher");
     colLabels.put("voucher_name", "Tên chương trình");
     colLabels.put("discount_type", "Loại giảm giá");
@@ -275,12 +276,16 @@
     colLabels.put("job_name", "Tên tác vụ ngầm");
     colLabels.put("cron_expr", "Lịch chạy");
     colLabels.put("last_run_at", "Chạy lần cuối");
+    colLabels.put("expense_id", "Mã chi");
+    colLabels.put("expense_date", "Ngày chi");
+    colLabels.put("summary_date", "Ngày tổng hợp");
+    colLabels.put("total_cost", "Giá vốn (COGS)");
     colLabels.put("ketqua", "Kết quả");
     colLabels.put("mauc", "Mã UC");
     colLabels.put("trangthai", "Trạng thái");
     request.setAttribute("_dunaColLabels", colLabels);
 %>
-<div class="table-wrap" style="margin-top: 16px;">
+<div class="table-wrap" style="margin-top: 12px;">
     <c:choose>
         <c:when test="${empty resultRows}">
             <div style="padding: 32px; text-align: center; color: var(--muted);">
@@ -288,7 +293,7 @@
             </div>
         </c:when>
         <c:otherwise>
-            <table class="data-table">
+            <table class="data-table ${fn:length(resultRows) > 12 ? 'duna-datatable' : ''}">
                 <thead>
                 <tr>
                     <c:forEach items="${resultRows[0]}" var="col">
@@ -306,9 +311,60 @@
                             <td>
                                 <c:choose>
                                     <c:when test="${ck == 'status' || ck == 'payment_status'}">
-                                        <span class="badge ${cv == 'ACTIVE' || cv == 'WORKING' || cv == 'COMPLETED' || cv == 'DELIVERED' || cv == 'APPROVED' || cv == 'PAID' || cv == 'SUCCESS' || cv == 'RUNNING' || cv == 'RESOLVED' ? 'badge-success' : (cv == 'LOCKED' || cv == 'CANCELLED' || cv == 'REJECTED' || cv == 'RESIGNED' || cv == 'FAILED' || cv == 'EXPIRED' ? 'badge-danger' : 'badge-warning')}">
-                                            <c:out value="${cv}"/>
+                                        <c:set var="cvStr" value="${cv}" />
+                                        <span class="badge ${cvStr == 'ACTIVE' || cvStr == 'WORKING' || cvStr == 'COMPLETED' || cvStr == 'DELIVERED' || cvStr == 'APPROVED' || cvStr == 'PAID' || cvStr == 'SUCCESS' || cvStr == 'RUNNING' || cvStr == 'RESOLVED' ? 'badge-success' : (cvStr == 'LOCKED' || cvStr == 'CANCELLED' || cvStr == 'REJECTED' || cvStr == 'RESIGNED' || cvStr == 'FAILED' || cvStr == 'EXPIRED' ? 'badge-danger' : 'badge-warning')}">
+                                            <c:choose>
+                                                <c:when test="${cvStr == 'ACTIVE'}">Hoạt động</c:when>
+                                                <c:when test="${cvStr == 'LOCKED'}">Đã khóa</c:when>
+                                                <c:when test="${cvStr == 'INACTIVE'}">Ngừng</c:when>
+                                                <c:when test="${cvStr == 'WORKING'}">Đang làm</c:when>
+                                                <c:when test="${cvStr == 'RESIGNED'}">Nghỉ việc</c:when>
+                                                <c:when test="${cvStr == 'PENDING'}">Chờ duyệt</c:when>
+                                                <c:when test="${cvStr == 'APPROVED'}">Đã duyệt</c:when>
+                                                <c:when test="${cvStr == 'REJECTED'}">Từ chối</c:when>
+                                                <c:when test="${cvStr == 'OPEN'}">Đang mở</c:when>
+                                                <c:when test="${cvStr == 'IN_PROGRESS'}">Đang xử lý</c:when>
+                                                <c:when test="${cvStr == 'RESOLVED'}">Đã xử lý</c:when>
+                                                <c:when test="${cvStr == 'COMPLETED'}">Hoàn thành</c:when>
+                                                <c:when test="${cvStr == 'DELIVERED'}">Đã giao</c:when>
+                                                <c:when test="${cvStr == 'PAID'}">Đã thanh toán</c:when>
+                                                <c:when test="${cvStr == 'UNPAID'}">Chưa thanh toán</c:when>
+                                                <c:when test="${cvStr == 'CANCELLED'}">Đã hủy</c:when>
+                                                <c:when test="${cvStr == 'EXPIRED'}">Hết hạn</c:when>
+                                                <c:when test="${cvStr == 'RUNNING'}">Đang chạy</c:when>
+                                                <c:when test="${cvStr == 'FAILED'}">Lỗi</c:when>
+                                                <c:otherwise><c:out value="${cv}"/></c:otherwise>
+                                            </c:choose>
                                         </span>
+                                    </c:when>
+                                    <c:when test="${ck == 'discount_type' || ck == 'promotion_type'}">
+                                        <c:choose>
+                                            <c:when test="${cv == 'PERCENT'}">Theo %</c:when>
+                                            <c:when test="${cv == 'FIXED'}">Theo tiền</c:when>
+                                            <c:when test="${cv == 'FREE_SHIP'}">Miễn phí ship</c:when>
+                                            <c:otherwise><c:out value="${cv}"/></c:otherwise>
+                                        </c:choose>
+                                    </c:when>
+                                    <c:when test="${ck == 'role_code'}">
+                                        <span class="badge ${cv == 'ADMIN' || cv == 'MANAGER' ? 'badge-warning' : 'badge-neutral'}">
+                                            <c:choose>
+                                                <c:when test="${cv == 'ADMIN'}">Quản trị</c:when>
+                                                <c:when test="${cv == 'MANAGER'}">Quản lý</c:when>
+                                                <c:when test="${cv == 'STAFF'}">Nhân viên</c:when>
+                                                <c:when test="${cv == 'CUSTOMER'}">Khách hàng</c:when>
+                                                <c:otherwise><c:out value="${cv}"/></c:otherwise>
+                                            </c:choose>
+                                        </span>
+                                    </c:when>
+                                    <c:when test="${ck == 'discount_value' && not empty cv}">
+                                        <c:choose>
+                                            <c:when test="${row['discount_type'] == 'PERCENT' || row['promotion_type'] == 'PERCENT'}">
+                                                <span class="tabular font-semibold"><fmt:formatNumber value="${cv}" type="number" maxFractionDigits="0"/>%</span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="tabular font-semibold"><fmt:formatNumber value="${cv}" type="number" maxFractionDigits="0"/> đ</span>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </c:when>
                                     <c:when test="${not empty cv && (ck == 'base_price' || ck == 'cost_price' || ck == 'sell_price' || ck == 'price' || ck == 'subtotal' || ck == 'discount_amount' || ck == 'shipping_fee' || ck == 'total_amount' || ck == 'final_price' || ck == 'min_order_value' || ck == 'max_discount_amount' || ck == 'min_spend' || ck == 'total_spent' || ck == 'revenue' || ck == 'cogs' || ck == 'gross_profit' || ck == 'operating_expenses' || ck == 'amount' || ck == 'base_salary' || ck == 'total_discount' || ck == 'revenue_with_voucher' || ck == 'inventory_value' || ck == 'total_value' || ck == 'revenue_today' || ck == 'old_price' || ck == 'new_price')}">
                                         <span class="tabular font-semibold"><fmt:formatNumber value="${cv}" type="number" maxFractionDigits="0"/> đ</span>
@@ -343,7 +399,18 @@
                                         <code style="font-weight:700;"><c:out value="${cv}"/></code>
                                     </c:when>
                                     <c:otherwise>
-                                        <c:out value="${cv}"/>
+                                        <%
+                                            Object rawVal = pageContext.getAttribute("cv");
+                                            String sVal = rawVal == null ? "" : String.valueOf(rawVal);
+                                            if (sVal.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                                                sVal = sVal.substring(8, 10) + "/" + sVal.substring(5, 7) + "/" + sVal.substring(0, 4);
+                                            } else if (sVal.matches("\\d{4}-\\d{2}-\\d{2} 00:00:00(\\.0+)?")) {
+                                                sVal = sVal.substring(8, 10) + "/" + sVal.substring(5, 7) + "/" + sVal.substring(0, 4);
+                                            } else if (sVal.matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?")) {
+                                                sVal = sVal.substring(8, 10) + "/" + sVal.substring(5, 7) + "/" + sVal.substring(0, 4) + " " + sVal.substring(11, 16);
+                                            }
+                                            pageContext.setAttribute("_dunaCellText", sVal);
+                                        %><c:out value="${_dunaCellText}"/>
                                     </c:otherwise>
                                 </c:choose>
                             </td>

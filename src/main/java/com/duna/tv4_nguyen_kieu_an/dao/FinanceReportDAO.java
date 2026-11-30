@@ -13,11 +13,19 @@ public class FinanceReportDAO extends BaseDAO {
 
     // UC231: Xem danh sach chi phi van hanh theo khoang ngay
     public List<Map<String, Object>> uc231_listExpenses(String fromDate, String toDate, String categoryKeyword) {
-        String sql = "SELECT e.expense_id, c.category_name, s.store_name, e.amount, e.expense_date, e.description "
+        String sql = "SELECT e.expense_id, c.category_name, ISNULL(s.store_name, N'Cửa hàng chính') AS store_name, "
+                + "e.amount, e.expense_date, e.description "
                 + "FROM expenses e JOIN expense_categories c ON e.expense_category_id = c.expense_category_id "
                 + "LEFT JOIN stores s ON e.store_id = s.store_id "
-                + "WHERE e.expense_date BETWEEN ? AND ? AND c.category_name LIKE ? ORDER BY e.expense_date DESC";
-        return queryRows(sql, fromDate, toDate, likePattern(categoryKeyword));
+                + "WHERE e.expense_date BETWEEN ? AND ? "
+                + "AND (c.category_name LIKE ? OR ISNULL(e.description, N'') LIKE ?) "
+                + "ORDER BY e.expense_date DESC, e.expense_id DESC";
+        String pat = likePattern(categoryKeyword);
+        return queryRows(sql, fromDate, toDate, pat, pat);
+    }
+
+    public List<Map<String, Object>> listExpenseCategories() {
+        return queryRows("SELECT expense_category_id, category_name FROM expense_categories ORDER BY expense_category_id ASC");
     }
 
     // UC232: Them moi loai chi phi
@@ -59,11 +67,13 @@ public class FinanceReportDAO extends BaseDAO {
         return queryRows(sql, fromDate, toDate);
     }
 
-    // UC236: Bao cao doanh thu theo thang trong nam
+    // UC236: Bao cao doanh thu theo thang trong nam (du 12 thang 1..12)
     public List<Map<String, Object>> uc236_monthlyRevenue(int year) {
-        String sql = "SELECT MONTH(ordered_at) AS month_no, COUNT(*) AS total_orders, ISNULL(SUM(total_amount), 0) AS revenue "
-                + "FROM orders WHERE status IN ('DELIVERED', 'COMPLETED') AND YEAR(ordered_at) = ? "
-                + "GROUP BY MONTH(ordered_at) ORDER BY month_no";
+        String sql = "SELECT m.month_no, COUNT(o.order_id) AS total_orders, ISNULL(SUM(o.total_amount), 0) AS revenue "
+                + "FROM (VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12)) AS m(month_no) "
+                + "LEFT JOIN orders o ON MONTH(o.ordered_at) = m.month_no "
+                + "AND YEAR(o.ordered_at) = ? AND o.status IN ('DELIVERED', 'COMPLETED') "
+                + "GROUP BY m.month_no ORDER BY m.month_no ASC";
         return queryRows(sql, year);
     }
 
@@ -99,13 +109,31 @@ public class FinanceReportDAO extends BaseDAO {
 
     // UC240: Bao cao loi nhuan gop theo san pham
     public List<Map<String, Object>> uc240_grossProfitByProduct() {
-        String sql = "SELECT p.product_code, p.product_name, ISNULL(SUM(oi.line_total), 0) AS revenue, "
-                + "ISNULL(SUM(oi.quantity * p.cost_price), 0) AS cogs, "
-                + "ISNULL(SUM(oi.line_total) - SUM(oi.quantity * p.cost_price), 0) AS gross_profit "
-                + "FROM order_items oi JOIN orders o ON oi.order_id = o.order_id "
-                + "JOIN product_variants pv ON oi.variant_id = pv.variant_id JOIN products p ON pv.product_id = p.product_id "
-                + "WHERE o.status IN ('DELIVERED', 'COMPLETED') GROUP BY p.product_code, p.product_name ORDER BY gross_profit DESC";
-        return queryRows(sql);
+        return uc240_grossProfitByProduct("", "code_asc");
+    }
+
+    public List<Map<String, Object>> uc240_grossProfitByProduct(String keyword, String sortBy) {
+        String orderClause = "p.product_code ASC";
+        if ("profit_desc".equalsIgnoreCase(sortBy)) {
+            orderClause = "gross_profit DESC, p.product_code ASC";
+        } else if ("revenue_desc".equalsIgnoreCase(sortBy)) {
+            orderClause = "revenue DESC, p.product_code ASC";
+        } else if ("name_asc".equalsIgnoreCase(sortBy)) {
+            orderClause = "p.product_name ASC";
+        }
+        String sql = "SELECT p.product_code, p.product_name, "
+                + "ISNULL(SUM(CASE WHEN o.status IN ('DELIVERED', 'COMPLETED') THEN oi.line_total ELSE 0 END), 0) AS revenue, "
+                + "ISNULL(SUM(CASE WHEN o.status IN ('DELIVERED', 'COMPLETED') THEN oi.quantity * p.cost_price ELSE 0 END), 0) AS cogs, "
+                + "ISNULL(SUM(CASE WHEN o.status IN ('DELIVERED', 'COMPLETED') THEN oi.line_total - (oi.quantity * p.cost_price) ELSE 0 END), 0) AS gross_profit "
+                + "FROM products p "
+                + "LEFT JOIN product_variants pv ON pv.product_id = p.product_id "
+                + "LEFT JOIN order_items oi ON oi.variant_id = pv.variant_id "
+                + "LEFT JOIN orders o ON oi.order_id = o.order_id "
+                + "WHERE (p.product_code LIKE ? OR p.product_name LIKE ?) "
+                + "GROUP BY p.product_code, p.product_name "
+                + "ORDER BY " + orderClause;
+        String pat = likePattern(keyword);
+        return queryRows(sql, pat, pat);
     }
 
     // UC241: Bao cao gia tri ton kho theo tung kho hang
@@ -145,20 +173,36 @@ public class FinanceReportDAO extends BaseDAO {
     // UC245: Bao cao loi nhuan rong thang
     public Map<String, Object> uc245_monthlyNetProfit(String fromDate, String toDate) {
         String sql = "SELECT "
-                + "(SELECT ISNULL(SUM(total_revenue), 0) FROM daily_sales_summaries WHERE summary_date BETWEEN ? AND ?) AS revenue, "
-                + "(SELECT ISNULL(SUM(total_cost), 0) FROM daily_sales_summaries WHERE summary_date BETWEEN ? AND ?) AS cogs, "
+                + "(SELECT ISNULL(SUM(total_amount), 0) FROM orders WHERE status <> 'CANCELLED' AND CAST(ordered_at AS DATE) BETWEEN ? AND ?) AS revenue, "
+                + "(SELECT ISNULL(SUM(oi.quantity * p.cost_price), 0) FROM order_items oi JOIN orders o ON oi.order_id = o.order_id "
+                + "JOIN product_variants pv ON oi.variant_id = pv.variant_id JOIN products p ON pv.product_id = p.product_id "
+                + "WHERE o.status <> 'CANCELLED' AND CAST(o.ordered_at AS DATE) BETWEEN ? AND ?) AS cogs, "
                 + "(SELECT ISNULL(SUM(amount), 0) FROM expenses WHERE expense_date BETWEEN ? AND ?) AS operating_expenses";
         return queryFirstRow(sql, fromDate, toDate, fromDate, toDate, fromDate, toDate);
     }
 
-    // UC246: Bang dieu khien tong quan: don hom nay, doanh thu, ton thap, ho tro va doi tra
+    // UC246: Bang dieu khien tong quan tai chinh, doanh thu, gia von, chi phi & ton thap
     public Map<String, Object> uc246_getExecutiveDashboard() {
         String sql = "SELECT "
                 + "(SELECT COUNT(*) FROM orders WHERE CAST(ordered_at AS DATE) = CAST(GETDATE() AS DATE)) AS orders_today, "
                 + "(SELECT ISNULL(SUM(total_amount), 0) FROM orders WHERE CAST(ordered_at AS DATE) = CAST(GETDATE() AS DATE) AND status <> 'CANCELLED') AS revenue_today, "
+                + "(SELECT COUNT(*) FROM orders WHERE status <> 'CANCELLED') AS total_orders_all, "
+                + "(SELECT ISNULL(SUM(total_amount), 0) FROM orders WHERE status <> 'CANCELLED') AS total_revenue_all, "
+                + "(SELECT ISNULL(SUM(oi.quantity * p.cost_price), 0) FROM order_items oi JOIN orders o ON oi.order_id = o.order_id "
+                + "JOIN product_variants pv ON oi.variant_id = pv.variant_id JOIN products p ON pv.product_id = p.product_id WHERE o.status <> 'CANCELLED') AS total_cogs_all, "
+                + "(SELECT ISNULL(SUM(amount), 0) FROM expenses) AS total_expenses_all, "
+                + "(SELECT COUNT(*) FROM expenses) AS expense_count, "
                 + "(SELECT COUNT(*) FROM inventories WHERE stock_quantity <= low_stock_threshold) AS low_stock_items, "
                 + "(SELECT COUNT(*) FROM support_tickets WHERE status IN ('OPEN', 'IN_PROGRESS')) AS open_tickets, "
                 + "(SELECT COUNT(*) FROM return_requests WHERE status = 'PENDING') AS pending_returns";
-        return queryFirstRow(sql);
+        Map<String, Object> row = queryFirstRow(sql);
+        if (row != null) {
+            long rev = row.get("total_revenue_all") instanceof Number ? ((Number) row.get("total_revenue_all")).longValue() : 0L;
+            long cogs = row.get("total_cogs_all") instanceof Number ? ((Number) row.get("total_cogs_all")).longValue() : 0L;
+            long exp = row.get("total_expenses_all") instanceof Number ? ((Number) row.get("total_expenses_all")).longValue() : 0L;
+            row.put("gross_profit_all", rev - cogs);
+            row.put("net_profit_all", rev - cogs - exp);
+        }
+        return row;
     }
 }

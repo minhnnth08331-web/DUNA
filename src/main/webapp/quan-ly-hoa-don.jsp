@@ -11,169 +11,84 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý hóa đơn — DUNA Men's Wear</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v5">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
     <style>
-    /* ==========================================================================
-       DUNA MEN'S WEAR — ORDERS & LEDGER HIGH PRECISION STYLES (OPERATE MODE)
-       Elevated sartorial craftsmanship, generous spatial rhythm, zero slop
-       ========================================================================== */
     .orders-page-header {
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
-        gap: 24px;
-        margin-bottom: 28px;
-        padding-bottom: 20px;
+        gap: 16px;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
         border-bottom: 1px solid var(--border);
         flex-wrap: wrap;
     }
     .orders-title-group h1 {
         font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
+        font-weight: 500;
+        letter-spacing: -0.015em;
         color: var(--text-primary);
-        margin: 0 0 6px 0;
-        line-height: 1.25;
+        margin: 0 0 4px 0;
     }
     .orders-title-group p {
         font-size: 13.5px;
         color: var(--muted);
         margin: 0;
-        line-height: 1.5;
-    }
-    .btn-create-order {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: #0f172a;
-        color: #ffffff !important;
-        border: 1px solid #0f172a;
-        padding: 10px 20px;
-        border-radius: 8px;
-        font-size: 13.5px;
-        font-weight: 600;
-        text-decoration: none;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        white-space: nowrap;
-    }
-    .btn-create-order:hover {
-        background: #1e293b;
-        border-color: #1e293b;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
-        color: #ffffff !important;
     }
 
-    /* KPI Stats Overview Cards */
     .orders-stats-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 22px;
-        margin-bottom: 28px;
+        gap: 16px;
+        margin-bottom: 24px;
     }
     @media (max-width: 900px) {
-        .orders-stats-grid {
-            grid-template-columns: 1fr;
-        }
+        .orders-stats-grid { grid-template-columns: 1fr; }
     }
     .order-kpi-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 20px 22px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        position: relative;
-        overflow: hidden;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border-radius: var(--radius-card);
+        padding: 20px;
+        box-shadow: var(--shadow-subtle);
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-    }
-    .order-kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
-    }
-    .order-kpi-card.kpi-total {
-        border-left: 4px solid #0f172a;
-    }
-    .order-kpi-card.kpi-completed {
-        border-left: 4px solid #16a34a;
-    }
-    .order-kpi-card.kpi-cancelled {
-        border-left: 4px solid #dc2626;
-    }
-    .order-kpi-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
+        gap: 6px;
     }
     .order-kpi-label {
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-size: 13px;
+        font-weight: 400;
         color: var(--muted);
-    }
-    .order-kpi-badge {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 9999px;
-    }
-    .kpi-total .order-kpi-badge {
-        background: #f1f5f9;
-        color: #475569;
-    }
-    .kpi-completed .order-kpi-badge {
-        background: #dcfce7;
-        color: #15803d;
-    }
-    .kpi-cancelled .order-kpi-badge {
-        background: #fee2e2;
-        color: #b91c1c;
     }
     .order-kpi-val {
-        font-size: 32px;
-        font-weight: 800;
-        line-height: 1.15;
+        font-size: 28px;
+        font-weight: 500;
+        line-height: 1.1;
         letter-spacing: -0.02em;
-        margin-bottom: 6px;
-    }
-    .kpi-total .order-kpi-val {
         color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
     }
-    .kpi-completed .order-kpi-val {
-        color: #15803d;
-    }
-    .kpi-cancelled .order-kpi-val {
-        color: #b91c1c;
-    }
+    .order-kpi-card.kpi-completed .order-kpi-val { color: var(--positive); }
+    .order-kpi-card.kpi-cancelled .order-kpi-val { color: var(--negative); }
     .order-kpi-desc {
-        font-size: 12.5px;
-        color: var(--muted);
-        line-height: 1.4;
+        font-size: 12px;
+        color: var(--faint);
     }
 
-    /* Filter Toolbar Card */
     .orders-filter-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 20px 24px;
-        margin-bottom: 28px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        border-radius: var(--radius-card);
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow-subtle);
     }
     .filter-grid-row {
         display: flex;
         align-items: flex-end;
-        gap: 16px;
+        gap: 12px;
         flex-wrap: wrap;
     }
     .filter-field {
@@ -182,16 +97,13 @@
         gap: 6px;
     }
     .filter-field label {
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        font-size: 12.5px;
+        font-weight: 500;
         color: var(--muted);
     }
     .filter-search-wrap {
         flex: 1.4;
-        min-width: 260px;
-        position: relative;
+        min-width: 240px;
     }
     .filter-input-with-icon {
         position: relative;
@@ -206,108 +118,50 @@
     }
     .filter-input-with-icon input {
         width: 100%;
-        height: 42px;
+        height: 36px;
         padding-left: 36px;
-        padding-right: 14px;
+        padding-right: 12px;
         border: 1px solid var(--control-border);
-        border-radius: 8px;
+        border-radius: var(--radius-control);
         font-size: 13.5px;
         color: var(--text);
         background: var(--surface);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        outline: none;
-        box-sizing: border-box;
-    }
-    .filter-input-with-icon input:focus {
-        border-color: #0f172a;
-        box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
     }
     .filter-select {
-        height: 42px;
+        height: 36px;
         border: 1px solid var(--control-border);
-        border-radius: 8px;
-        padding: 0 14px;
+        border-radius: var(--radius-control);
+        padding: 0 12px;
         font-size: 13.5px;
         color: var(--text);
         background: var(--surface);
-        min-width: 200px;
-        outline: none;
-        transition: border-color 0.15s ease;
-        box-sizing: border-box;
-    }
-    .filter-select:focus {
-        border-color: #0f172a;
+        min-width: 192px;
     }
     .filter-actions {
         display: flex;
         align-items: center;
         gap: 8px;
-        height: 42px;
-    }
-    .btn-filter-search {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 42px;
-        padding: 0 20px;
-        background: #0f172a;
-        color: #ffffff !important;
-        border: 1px solid #0f172a;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        box-sizing: border-box;
-    }
-    .btn-filter-search:hover {
-        background: #1e293b;
-        border-color: #1e293b;
-    }
-    .btn-filter-reset {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 42px;
-        padding: 0 16px;
-        background: var(--surface);
-        color: var(--text);
-        border: 1px solid var(--control-border);
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 500;
-        text-decoration: none;
-        transition: all 0.15s ease;
-        box-sizing: border-box;
-    }
-    .btn-filter-reset:hover {
-        background: var(--raised);
-        border-color: var(--text);
     }
 
-    /* Orders Ledger Table Card */
     .orders-table-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        overflow: hidden;
-        margin-bottom: 28px;
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-subtle);
+        overflow-x: auto;
+        margin-bottom: 24px;
     }
     .orders-table {
         width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
+        border-collapse: collapse;
         font-size: 13.5px;
     }
     .orders-table th {
-        background: #f8fafc;
-        color: #475569;
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        padding: 14px 16px;
+        background: var(--raised);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 12px 16px;
         border-bottom: 1px solid var(--border);
         white-space: nowrap;
         text-align: left;
@@ -317,7 +171,7 @@
         text-align: right;
     }
     .orders-table td {
-        padding: 14px 16px;
+        padding: 12px 16px;
         border-bottom: 1px solid var(--rule);
         vertical-align: middle;
         color: var(--text);
@@ -326,28 +180,26 @@
         border-bottom: none;
     }
     .orders-table tbody tr {
-        transition: background-color 0.15s ease;
+        transition: background-color var(--t-fast) var(--ease);
     }
     .orders-table tbody tr:hover {
-        background-color: #f8fafc;
+        background-color: var(--surface-hover);
     }
 
-    /* Monospace Order Tag */
     .order-code-tag {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #0f172a;
-        background: #f1f5f9;
-        border: 1px solid #e2e8f0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-primary);
+        background: var(--raised);
+        border: 1px solid var(--border);
         padding: 3px 8px;
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
         display: inline-block;
-        letter-spacing: 0.02em;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
 
-    /* Product Details Row */
     .product-row-item {
         display: flex;
         align-items: center;
@@ -363,33 +215,31 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 8px;
-        font-size: 11px;
-        font-weight: 600;
-        color: #0f172a;
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 5px;
+        padding: 0 8px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius-sm);
         cursor: pointer;
-        transition: all 0.15s ease;
         white-space: nowrap;
         height: 24px;
+        transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
     }
     .btn-exchange-size:hover {
-        background: #0f172a;
-        color: #ffffff;
-        border-color: #0f172a;
+        background: var(--raised);
+        border-color: var(--muted);
     }
 
-    /* Status Pills */
     .status-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 10px;
-        border-radius: 9999px;
-        font-size: 11.5px;
-        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 500;
         white-space: nowrap;
     }
     .status-pill::before {
@@ -400,39 +250,30 @@
         border-radius: 50%;
     }
     .status-pill.pill-success {
-        background: #dcfce7;
-        color: #15803d;
-        border: 1px solid #86efac;
+        background: var(--positive-bg);
+        color: var(--positive-ink);
+        border: 1px solid var(--positive-border);
     }
-    .status-pill.pill-success::before {
-        background: #16a34a;
-    }
+    .status-pill.pill-success::before { background: var(--positive); }
     .status-pill.pill-warning {
-        background: #fef3c7;
-        color: #b45309;
-        border: 1px solid #fde68a;
+        background: var(--warning-bg);
+        color: var(--warning-ink);
+        border: 1px solid var(--warning-border);
     }
-    .status-pill.pill-warning::before {
-        background: #d97706;
-    }
+    .status-pill.pill-warning::before { background: var(--warning); }
     .status-pill.pill-danger {
-        background: #fee2e2;
-        color: #b91c1c;
-        border: 1px solid #fca5a5;
+        background: var(--negative-bg);
+        color: var(--negative-ink);
+        border: 1px solid var(--negative-border);
     }
-    .status-pill.pill-danger::before {
-        background: #dc2626;
-    }
+    .status-pill.pill-danger::before { background: var(--negative); }
     .status-pill.pill-neutral {
-        background: #f1f5f9;
-        color: #475569;
-        border: 1px solid #cbd5e1;
+        background: var(--neutral-pill-bg);
+        color: var(--neutral-pill-ink);
+        border: 1px solid var(--neutral-pill-border);
     }
-    .status-pill.pill-neutral::before {
-        background: #64748b;
-    }
+    .status-pill.pill-neutral::before { background: var(--faint); }
 
-    /* ACTION CELL - High Precision Flex Button Group (fixes vertical stacking) */
     .action-cell {
         text-align: right;
     }
@@ -452,165 +293,79 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #0f172a;
-        color: #ffffff !important;
-        border: 1px solid #0f172a;
-        border-radius: 6px;
-        padding: 6px 13px;
+        background: var(--primary);
+        color: var(--primary-ink) !important;
+        border: 1px solid var(--primary);
+        border-radius: var(--radius-control);
+        height: 32px;
+        padding: 0 12px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
         text-decoration: none;
         white-space: nowrap;
-        transition: all 0.15s ease;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-        box-sizing: border-box;
+        transition: background-color var(--t-fast) var(--ease);
     }
     .btn-action-continue:hover {
-        background: #1e293b;
-        border-color: #1e293b;
-        color: #ffffff !important;
-        transform: translateY(-1px);
-        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        background: var(--primary-hover);
+        color: var(--primary-ink) !important;
     }
     .btn-action-cancel {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        background: #ffffff;
-        color: #dc2626;
-        border: 1px solid #fecaca;
-        border-radius: 6px;
-        padding: 6px 12px;
+        gap: 4px;
+        background: var(--surface);
+        color: var(--negative);
+        border: 1px solid var(--negative-border);
+        border-radius: var(--radius-control);
+        height: 32px;
+        padding: 0 12px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
         cursor: pointer;
         white-space: nowrap;
-        transition: all 0.15s ease;
-        box-sizing: border-box;
+        transition: background-color var(--t-fast) var(--ease);
     }
     .btn-action-cancel:hover {
-        background: #fef2f2;
-        border-color: #f87171;
-        color: #b91c1c;
-        transform: translateY(-1px);
+        background: var(--negative-bg);
     }
-    .btn-action-print {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #ffffff;
-        color: #334155;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        padding: 6px 13px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: all 0.15s ease;
-        box-sizing: border-box;
-    }
-    .btn-action-print:hover {
-        background: #f8fafc;
-        color: #0f172a;
-        border-color: #94a3b8;
-        transform: translateY(-1px);
-    }
+    .btn-action-print,
     .btn-action-print-cancel {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #ffffff;
-        color: #64748b;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        padding: 6px 13px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius-control);
+        height: 32px;
+        padding: 0 12px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
         cursor: pointer;
         white-space: nowrap;
-        transition: all 0.15s ease;
-        box-sizing: border-box;
+        transition: background-color var(--t-fast) var(--ease);
     }
+    .btn-action-print:hover,
     .btn-action-print-cancel:hover {
-        background: #f1f5f9;
-        color: #334155;
-        border-color: #cbd5e1;
+        background: var(--raised);
     }
-
-    /* Dark Mode Overrides */
-    html.dark-mode .orders-page-header {
-        border-bottom-color: var(--border);
-    }
-    html.dark-mode .btn-create-order {
-        background: #f8fafc;
-        color: #0f172a !important;
-        border-color: #f8fafc;
-    }
-    html.dark-mode .btn-create-order:hover {
-        background: #e2e8f0;
-        color: #0f172a !important;
-    }
-    html.dark-mode .orders-table th {
-        background: #181d28;
-        color: #94a3b8;
-        border-bottom-color: var(--border);
-    }
-    html.dark-mode .orders-table tbody tr:hover {
-        background-color: #1a202c;
-    }
-    html.dark-mode .order-code-tag {
-        background: #1e293b;
-        color: #f1f5f9;
-        border-color: #334155;
-    }
-    html.dark-mode .btn-action-continue {
-        background: #f8fafc;
-        color: #0f172a !important;
-        border-color: #f8fafc;
-    }
-    html.dark-mode .btn-action-continue:hover {
-        background: #e2e8f0;
-        color: #0f172a !important;
-    }
-    html.dark-mode .btn-action-cancel {
-        background: rgba(248, 113, 113, 0.1);
-        color: #f87171;
-        border-color: rgba(248, 113, 113, 0.3);
-    }
-    html.dark-mode .btn-action-cancel:hover {
-        background: rgba(248, 113, 113, 0.2);
-        color: #fca5a5;
-    }
-    html.dark-mode .btn-action-print,
-    html.dark-mode .btn-action-print-cancel {
-        background: #181d28;
-        color: #cbd5e1;
-        border-color: #334155;
-    }
-    html.dark-mode .btn-action-print:hover,
-    html.dark-mode .btn-action-print-cancel:hover {
-        background: #1f2533;
-        color: #ffffff;
-        border-color: #475569;
-    }
-    html.dark-mode .btn-exchange-size {
-        background: #181d28;
-        color: #cbd5e1;
-        border-color: #334155;
-    }
-    html.dark-mode .btn-exchange-size:hover {
-        background: #ffffff;
-        color: #0f172a;
-    }
-    html.dark-mode .btn-filter-search {
-        background: #f8fafc;
-        color: #0f172a !important;
-        border-color: #f8fafc;
-    }
-    html.dark-mode .filter-input-with-icon input:focus {
-        border-color: #c5a059;
-        box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.15);
+    @media print {
+        body * { visibility: hidden !important; }
+        #modalPrint, #modalPrint * { visibility: visible !important; }
+        #modalPrint {
+            position: fixed !important;
+            inset: 0 !important;
+            background: #fff !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        #modalPrint .modal-box {
+            box-shadow: none !important;
+            border: none !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 auto !important;
+        }
     }
     </style>
 </head>
@@ -620,315 +375,186 @@
 
 <div class="container">
     <c:if test="${param.created == '1'}">
-        <div class="alert alert-success" style="margin-bottom: 24px;">Thanh toán thành công. Hóa đơn vừa tạo đã được lưu vào hệ thống sổ cái DUNA.</div>
+        <div class="alert alert-success" style="margin-bottom: 20px;">Thanh toán thành công. Hóa đơn vừa tạo đã được lưu vào sổ cái DUNA.</div>
     </c:if>
     <c:if test="${param.success == 'exchange'}">
-        <div class="alert alert-success" style="margin-bottom: 24px;">Đổi Size / Màu thành công. Tồn kho và tổng tiền hóa đơn đã được cập nhật đồng bộ.</div>
+        <div class="alert alert-success" style="margin-bottom: 20px;">Đổi size / màu thành công. Tồn kho và tổng tiền hóa đơn đã được cập nhật.</div>
     </c:if>
     <c:if test="${param.error == 'exchange_out_of_stock'}">
-        <div class="alert alert-danger" style="margin-bottom: 24px;">Không thể đổi Size / Màu: Biến thể mới không đủ tồn kho cho số lượng đã mua!</div>
+        <div class="alert alert-danger" style="margin-bottom: 20px;">Không thể đổi size / màu: Biến thể mới không đủ tồn kho cho số lượng đã mua.</div>
     </c:if>
     <c:if test="${param.error == 'exchange_failed'}">
-        <div class="alert alert-danger" style="margin-bottom: 24px;">Không thể đổi Size / Màu: Biến thể mới trùng với biến thể hiện tại hoặc không hợp lệ.</div>
+        <div class="alert alert-danger" style="margin-bottom: 20px;">Không thể đổi size / màu: Biến thể mới trùng với biến thể hiện tại hoặc không hợp lệ.</div>
     </c:if>
     <c:if test="${param.error == 'status_update_failed'}">
-        <div class="alert alert-danger" style="margin-bottom: 24px;">Không thể cập nhật trạng thái: Đơn hàng không ở trạng thái cho phép thao tác này.</div>
+        <div class="alert alert-danger" style="margin-bottom: 20px;">Không thể cập nhật trạng thái: Đơn hàng không ở trạng thái cho phép thao tác này.</div>
     </c:if>
 
-    <!-- PAGE HEADER: Flex layout, generous breathing room between Title and Action Button -->
     <div class="orders-page-header">
         <div class="orders-title-group">
-            <h1>Quản Lý Hóa Đơn & Lịch Sử Giao Dịch</h1>
-            <p>Theo dõi dòng tiền, đối soát giao dịch bán lẻ và trạng thái đơn hàng DUNA Men's Wear</p>
+            <h1>Quản lý hóa đơn và giao dịch</h1>
+            <p>Theo dõi dòng tiền, đối soát giao dịch bán lẻ và trạng thái đơn hàng</p>
         </div>
         <div>
-            <a class="btn-create-order" href="${pageContext.request.contextPath}/OrderServlet?view=sell">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <a class="btn btn-primary" href="${pageContext.request.contextPath}/OrderServlet?view=sell">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 <span>Lập hóa đơn mới</span>
             </a>
         </div>
     </div>
-    <!-- STATS OVERVIEW CARDS: Clear metric hierarchy, distinct color accents, generous gap -->
-    <div class="orders-stats-grid">
-        <div class="order-kpi-card kpi-total">
-            <div class="order-kpi-header">
-                <span class="order-kpi-label">Tổng hóa đơn phát sinh</span>
-                <span class="order-kpi-badge">Sổ cái DUNA</span>
-            </div>
-            <div class="order-kpi-val font-mono">${not empty stat_totalOrders ? stat_totalOrders : 0}</div>
-            <div class="order-kpi-desc">Toàn bộ hồ sơ giao dịch ghi nhận trong hệ thống</div>
-        </div>
-        <div class="order-kpi-card kpi-completed">
-            <div class="order-kpi-header">
-                <span class="order-kpi-label">Đã thanh toán thành công</span>
-                <span class="order-kpi-badge">Hoàn tất</span>
-            </div>
-            <div class="order-kpi-val font-mono">${not empty stat_completedOrders ? stat_completedOrders : 0}</div>
-            <div class="order-kpi-desc">Đã nhận thanh toán đủ & xuất kho giao cho khách</div>
-        </div>
-        <div class="order-kpi-card kpi-cancelled">
-            <div class="order-kpi-header">
-                <span class="order-kpi-label">Hóa đơn đã hủy</span>
-                <span class="order-kpi-badge">Đã hủy</span>
-            </div>
-            <div class="order-kpi-val font-mono">${not empty stat_cancelledOrders ? stat_cancelledOrders : 0}</div>
-            <div class="order-kpi-desc">Đơn tạm bị hủy bởi khách hàng hoặc nhân viên thu ngân</div>
-        </div>
+
+    <div class="duna-tabs" role="tablist" aria-label="Lọc trạng thái hóa đơn">
+        <a href="${pageContext.request.contextPath}/OrderServlet" class="duna-tab ${empty p_status ? 'active' : ''}">Tất cả hóa đơn</a>
+        <a href="${pageContext.request.contextPath}/OrderServlet?status=Ch%C6%B0a+thanh+to%C3%A1n" class="duna-tab ${p_status == 'Chưa thanh toán' or p_status == 'Đang chờ' ? 'active' : ''}">Chờ thanh toán</a>
+        <a href="${pageContext.request.contextPath}/OrderServlet?status=%C4%90%C3%A3+thanh+to%C3%A1n" class="duna-tab ${p_status == 'Đã thanh toán' ? 'active' : ''}">Đã thanh toán</a>
+        <a href="${pageContext.request.contextPath}/OrderServlet?status=%C4%90%C3%A3+h%E1%BB%A7y" class="duna-tab ${p_status == 'Đã hủy' ? 'active' : ''}">Đã hủy</a>
     </div>
 
-    <!-- FILTER TOOLBAR CARD: Clear field grouping, integrated icons, spacious rhythm -->
     <div class="orders-filter-card">
         <form method="get" action="${pageContext.request.contextPath}/OrderServlet" style="margin: 0;">
             <div class="filter-grid-row">
                 <div class="filter-field filter-search-wrap">
-                    <label>Tìm kiếm giao dịch</label>
+                    <label>Tìm giao dịch</label>
                     <div class="filter-input-with-icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="text" name="search" placeholder="Mã đơn hàng, tên khách hàng, SĐT..." value="${p_search}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" name="search" placeholder="Mã hóa đơn, tên khách hàng, số điện thoại..." value="${p_search}">
                     </div>
                 </div>
-                <div class="filter-field" style="width: 210px;">
+                <div class="filter-field" style="width: 190px;">
                     <label>Trạng thái</label>
                     <select name="status" class="filter-select">
                         <option value="">Tất cả trạng thái</option>
                         <option value="Đã thanh toán" <c:if test="${p_status == 'Đã thanh toán'}">selected</c:if>>Đã thanh toán</option>
-                        <option value="Chưa thanh toán" <c:if test="${p_status == 'Chưa thanh toán'}">selected</c:if>>Chưa thanh toán (Tạm giữ)</option>
+                        <option value="Chưa thanh toán" <c:if test="${p_status == 'Chưa thanh toán' or p_status == 'Đang chờ'}">selected</c:if>>Chờ thanh toán</option>
                         <option value="Đã hủy" <c:if test="${p_status == 'Đã hủy'}">selected</c:if>>Đã hủy</option>
                     </select>
                 </div>
-                <div class="filter-field" style="width: 210px;">
-                    <label>Phương thức thanh toán</label>
-                    <select name="pay" class="filter-select">
+                <div class="filter-field" style="width: 175px;">
+                    <label>Phân loại khách</label>
+                    <select name="custType" class="filter-select" style="min-width: 175px;">
+                        <option value="">Tất cả khách</option>
+                        <option value="member" <c:if test="${p_custType == 'member'}">selected</c:if>>Khách thành viên</option>
+                        <option value="walkin" <c:if test="${p_custType == 'walkin'}">selected</c:if>>Khách vãng lai</option>
+                    </select>
+                </div>
+                <div class="filter-field" style="width: 175px;">
+                    <label>Phương thức</label>
+                    <select name="pay" class="filter-select" style="min-width: 175px;">
                         <option value="">Tất cả phương thức</option>
                         <option value="Tiền mặt" <c:if test="${p_pay == 'Tiền mặt'}">selected</c:if>>Tiền mặt</option>
                         <option value="Chuyển khoản" <c:if test="${p_pay == 'Chuyển khoản'}">selected</c:if>>Chuyển khoản</option>
                     </select>
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn-filter-search">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <span>Tra cứu</span>
-                    </button>
-                    <a href="${pageContext.request.contextPath}/OrderServlet" class="btn-filter-reset" title="Đặt lại bộ lọc">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>
-                        <span>Làm mới</span>
-                    </a>
+                    <button type="submit" class="btn btn-primary">Tra cứu</button>
+                    <a href="${pageContext.request.contextPath}/OrderServlet" class="btn btn-outline">Làm mới</a>
                 </div>
             </div>
         </form>
     </div>
 
-    <!-- ORDERS LEDGER TABLE: Crisp typography, status pills with dot markers, flex action buttons -->
-    <div id="ajax-content-area" style="transition: opacity 0.2s ease;">
+    <div id="ajax-content-area" style="transition: opacity var(--t-hover) var(--ease);">
         <div class="orders-table-card">
-            <table class="orders-table">
+            <table id="ordersTable" class="orders-table duna-datatable">
                 <thead>
                 <tr>
-                    <th style="width: 110px;">Mã HD</th>
-                    <th style="width: 160px;">Khách hàng</th>
-                    <th style="width: 140px;">Nhân viên</th>
-                    <th>Chi tiết sản phẩm</th>
-                    <th class="th-money" style="width: 140px;">Tổng tiền</th>
-                    <th style="width: 120px;">Thanh toán</th>
-                    <th>Ghi chú</th>
-                    <th style="width: 140px;">Trạng thái</th>
-                    <th style="width: 150px;">Thời điểm</th>
-                    <th class="th-actions" style="width: 170px;">Thao tác</th>
+                    <th style="width: 52px; text-align: center;">STT</th>
+                    <th style="width: 132px;">Mã hóa đơn</th>
+                    <th style="width: 168px;">Nhân viên</th>
+                    <th>Khách hàng</th>
+                    <th style="width: 120px;">Số điện thoại</th>
+                    <th class="th-money" style="width: 132px;">Tổng tiền</th>
+                    <th style="width: 144px;">Ngày thanh toán</th>
+                    <th style="width: 136px;">Trạng thái</th>
+                    <th class="th-actions" style="width: 100px; text-align: center;">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
-                <c:forEach items="${listDH}" var="dh">
+                <c:forEach items="${listDH}" var="dh" varStatus="loop">
                     <c:set var="pillClass" value="pill-neutral"/>
                     <c:if test="${dh.trangThai == 'Đã thanh toán' or dh.trangThai == 'Hoàn thành' or dh.trangThai == 'Thanh toán'}"><c:set var="pillClass" value="pill-success"/></c:if>
                     <c:if test="${dh.trangThai == 'Chưa thanh toán'}"><c:set var="pillClass" value="pill-warning"/></c:if>
                     <c:if test="${dh.trangThai == 'Đã hủy'}"><c:set var="pillClass" value="pill-danger"/></c:if>
                     <tr>
+                        <td style="text-align: center; color: var(--muted); font-variant-numeric: tabular-nums;">${loop.index + 1}</td>
                         <td>
-                            <span class="order-code-tag">${dh.maDH}</span>
+                            <a href="${pageContext.request.contextPath}/OrderServlet?view=detail&id=${dh.id}" class="order-code-tag" style="text-decoration: none;" title="Xem chi tiết hóa đơn">
+                                ${dh.maDH}
+                            </a>
                         </td>
-                        <td style="font-weight: 600;">${dh.tenKH}</td>
-                        <td style="color: var(--muted);">${not empty dh.tenNV ? dh.tenNV : 'Admin'}</td>
-                        <td class="product-cell" style="text-align: left;">
-                            <c:forEach items="${dh.chiTiet}" var="ct">
-                                <div class="product-row-item">
-                                    <span style="font-size: 13px;">${ct.tenSP} <span class="font-mono" style="font-weight: 700; color: #0f172a;">x${ct.soLuong}</span></span>
-                                    <c:if test="${dh.trangThai == 'Đã thanh toán'}">
-                                        <button type="button" class="btn-exchange-size"
-                                                onclick="openExchangeModal('${dh.id}','${ct.idChiTiet}','${ct.idSP}','${ct.tenSP}','${ct.donGia}')" title="Đổi sang size hoặc màu khác">
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-                                            <span>Đổi Size</span>
-                                        </button>
-                                    </c:if>
-                                </div>
-                            </c:forEach>
+                        <td>
+                            <div style="font-weight: 500; color: var(--text-primary);">${not empty dh.tenNV ? dh.tenNV : 'Admin'}</div>
+                            <div style="font-size: 11.5px; color: var(--muted); font-family: var(--font-mono);">${dh.maNV}</div>
                         </td>
-                        <td class="money font-mono th-money" style="font-weight: 700; font-size: 14.5px; color: var(--text-primary);"><fmt:formatNumber value="${dh.tongTien}" type="number" groupingUsed="true"/> đ</td>
                         <td>
                             <c:choose>
-                                <c:when test="${dh.thanhToan == 'Chuyển khoản'}">
-                                    <span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; font-weight: 600;">Chuyển khoản</span>
-                                </c:when>
-                                <c:when test="${dh.thanhToan == 'Tiền mặt'}">
-                                    <span class="badge" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; font-weight: 600;">Tiền mặt</span>
+                                <c:when test="${dh.customerId > 0}">
+                                    <div style="font-weight: 500; color: var(--text-primary);">${dh.tenKH}</div>
+                                    <span class="badge badge-success" style="font-size: 10.5px; padding: 1px 6px;">${not empty dh.hangKH ? dh.hangKH : 'Thành Viên'}</span>
                                 </c:when>
                                 <c:otherwise>
-                                    <span class="badge badge-neutral" style="font-size: 11.5px; padding: 3px 8px; border-radius: 6px;">${dh.thanhToan}</span>
+                                    <span class="badge badge-neutral" style="font-size: 11px;">Khách vãng lai</span>
                                 </c:otherwise>
                             </c:choose>
                         </td>
-                        <td style="font-size: 12.5px; color: var(--muted); max-width: 220px; line-height: 1.45;">
-                            <c:set var="noteArray" value="${fn:split(dh.ghiChu, '|')}"/>
-                            ${not empty noteArray ? fn:trim(noteArray[0]) : 'Bán hàng tại quầy'}
-                        </td>
+                        <td class="font-mono tabular" style="color: var(--muted);">${dh.sdtKH}</td>
+                        <td class="money font-mono th-money" style="font-weight: 600; color: var(--text-primary);"><fmt:formatNumber value="${dh.tongTien}" type="number" groupingUsed="true"/> đ</td>
+                        <td class="font-mono tabular" style="font-size: 12.5px; color: var(--muted);">${not empty dh.ngayThanhToan ? dh.ngayThanhToan : dh.ngayTao}</td>
                         <td>
-                            <span class="status-pill ${pillClass} status">${dh.trangThai}</span>
+                            <span class="status-pill ${pillClass} status">${dh.trangThai == 'Chưa thanh toán' ? 'Chờ thanh toán' : dh.trangThai}</span>
                         </td>
-                        <td class="font-mono" style="font-size: 12px; color: var(--muted);">${dh.ngayTao}</td>
-                        <td class="action-cell">
-                            <%-- Hóa đơn Đã thanh toán / Hoàn thành: hiển thị nút In phiếu --%>
-                            <c:if test="${dh.trangThai == 'Đã thanh toán' or dh.trangThai == 'Hoàn thành' or dh.trangThai == 'Thanh toán'}">
-                                <div class="action-btn-group">
-                                    <button type="button" class="btn-action-print" onclick="printInvoice('${dh.id}')" title="In phiếu thanh toán DUNA">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                                        <span>In phiếu</span>
-                                    </button>
-                                </div>
-                            </c:if>
-                            <%-- Hóa đơn Chưa thanh toán (Hold): Tiếp tục + Hủy đặt ngang hàng (flex) với khoảng cách chuẩn 8px --%>
-                            <c:if test="${dh.trangThai == 'Chưa thanh toán'}">
-                                <div class="action-btn-group">
-                                    <a class="btn-action-continue" href="${pageContext.request.contextPath}/OrderServlet?view=sell&holdId=${dh.id}" title="Mở đơn tạm tiếp tục thanh toán">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                                        <span>Tiếp tục</span>
-                                    </a>
-                                    <form method="post" action="${pageContext.request.contextPath}/OrderServlet" onsubmit="return cancelOrder(this, '${dh.id}')" class="form-action-cancel">
-                                        <input type="hidden" name="action" value="changeStatus">
-                                        <input type="hidden" name="id" value="${dh.id}">
-                                        <input type="hidden" name="trangThai" value="Đã hủy">
-                                        <button type="submit" class="btn-action-cancel" title="Hủy đơn chờ này">
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                            <span>Hủy</span>
-                                        </button>
-                                    </form>
-                                </div>
-                            </c:if>
-                            <%-- Hóa đơn Đã hủy: hiển thị nút in biên bản --%>
-                            <c:if test="${dh.trangThai == 'Đã hủy'}">
-                                <div class="action-btn-group">
-                                    <button type="button" class="btn-action-print-cancel" onclick="printInvoice('${dh.id}')" title="In hồ sơ đã hủy">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                                        <span>In biên bản</span>
-                                    </button>
-                                </div>
-                            </c:if>
+                        <td class="action-cell" style="text-align: center;">
+                            <div class="action-btn-group" style="justify-content: center;">
+                                <a href="${pageContext.request.contextPath}/OrderServlet?view=detail&id=${dh.id}" class="btn-icon-sm btn-icon-accent" title="Xem chi tiết hóa đơn">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </a>
+                                <button type="button" class="btn-icon-sm" onclick="printInvoice('${dh.id}')" title="In hóa đơn">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 </c:forEach>
                 <c:if test="${empty listDH}">
-                    <tr><td colspan="10" style="text-align:center; color: var(--muted); padding: 56px 16px;">
-                        <div style="font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--text);">Không tìm thấy hóa đơn nào</div>
-                        <div style="font-size: 13px; color: var(--muted);">Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc trạng thái</div>
+                    <tr><td colspan="9" style="text-align:center; color: var(--muted); padding: 48px 16px;">
+                        <div style="font-size: 14.5px; font-weight: 500; margin-bottom: 4px; color: var(--text-primary);">Không tìm thấy hóa đơn nào</div>
+                        <div style="font-size: 13px; color: var(--muted);">Thử thay đổi từ khóa hoặc đặt lại bộ lọc</div>
                     </td></tr>
                 </c:if>
                 </tbody>
             </table>
         </div>
-
-        <c:if test="${totalPages > 1}">
-            <c:set var="urlParams" value="${not empty p_search ? '&search='.concat(p_search) : ''}${not empty p_status ? '&status='.concat(p_status) : ''}${not empty p_pay ? '&pay='.concat(p_pay) : ''}" />
-            <div class="pagination-bar">
-                <c:choose>
-                    <c:when test="${currentPage > 1}">
-                        <a href="?page=${currentPage - 1}${urlParams}" title="Trang trước">&#10094;</a>
-                    </c:when>
-                    <c:otherwise>
-                        <span class="page-arrow disabled">&#10094;</span>
-                    </c:otherwise>
-                </c:choose>
-                <c:forEach begin="1" end="${totalPages}" var="i">
-                    <a class="${currentPage == i ? 'active' : ''}" href="?page=${i}${urlParams}">${i}</a>
-                </c:forEach>
-                <c:choose>
-                    <c:when test="${currentPage < totalPages}">
-                        <a href="?page=${currentPage + 1}${urlParams}" title="Trang sau">&#10095;</a>
-                    </c:when>
-                    <c:otherwise>
-                        <span class="page-arrow disabled">&#10095;</span>
-                    </c:otherwise>
-                </c:choose>
-                <div class="page-jump-box">
-                    <span>Đến trang:</span>
-                    <input type="number" min="1" max="${totalPages}" placeholder="Số" onkeydown="if(event.key==='Enter') jumpToPage(this, '${urlParams}', ${totalPages})">
-                    <button type="button" onclick="jumpToPage(this.previousElementSibling, '${urlParams}', ${totalPages})">Đi &#10140;</button>
-                </div>
-            </div>
-        </c:if>
+    </div>
 </div>
 
 <jsp:include page="footer.jsp" />
 
-<!-- MODAL IN HÓA ĐƠN DUNA -->
+<!-- MODAL XEM TRƯỚC HÓA ĐƠN (IN NHIỆT K80) -->
 <div class="modal-bg" id="modalPrint">
-    <div class="modal-box" id="printContent" style="max-width: 680px;">
-        <button class="close-btn no-print" type="button" onclick="closeModal('modalPrint')">×</button>
-        <div class="invoice-header" style="text-align: center; border-bottom: 1px dashed var(--color-border); padding-bottom: 16px; margin-bottom: 16px;">
-            <div style="font-family: 'Cinzel', serif; font-size: 20px; font-weight: 800; letter-spacing: 0.12em; color: var(--color-primary);">DUNA MEN'S WEAR</div>
-            <div style="font-size: 12px; color: var(--color-text-muted); margin-top: 4px;">Sartorial Tailoring & Precision | Hotline: 1900 8888 | duna.vn</div>
-            <div style="font-size: 17px; font-weight: 700; text-transform: uppercase; margin: 12px 0 6px; letter-spacing: 0.05em;">Phiếu Thanh Toán Bán Lẻ</div>
-            <div class="font-mono" style="font-size: 13px; font-weight: 700; color: var(--color-primary);" id="prMaDH">Mã HD: ...</div>
-            <div class="font-mono" style="font-size: 12px; color: var(--color-text-muted);" id="prNgayTao">Ngày tạo: ...</div>
+    <div class="modal-box" id="printContent" style="max-width: 440px;">
+        <button class="close-btn no-print" type="button" onclick="closeModal('modalPrint')">&times;</button>
+        <div class="modal-header no-print">
+            <h3 class="modal-title" style="display:flex; align-items:center; gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Xem trước hóa đơn (in nhiệt)</span>
+            </h3>
         </div>
-        <div style="font-size: 13.5px; line-height: 1.7; margin-bottom: 16px; background: var(--color-bg-subtle); padding: 12px 16px; border-radius: var(--radius-sm);">
-            <div><span style="color: var(--color-text-muted);">Khách hàng:</span> <b id="prTenKH" style="color: var(--color-text);">...</b></div>
-            <div><span style="color: var(--color-text-muted);">Số điện thoại:</span> <span class="font-mono" id="prSdtKH">...</span></div>
-            <div><span style="color: var(--color-text-muted);">Địa chỉ:</span> <span id="prDiaChiKH">...</span></div>
-        </div>
-        <table class="data-table invoice-tbl" style="margin-bottom: 16px;">
-            <thead>
-                <tr>
-                    <th style="width: 40px; text-align: center;">STT</th>
-                    <th>Tên sản phẩm</th>
-                    <th style="white-space:nowrap;">Biến thể</th>
-                    <th style="width: 50px; text-align: center;">SL</th>
-                    <th class="th-money" style="white-space:nowrap;">Đơn giá</th>
-                    <th class="th-money" style="white-space:nowrap;">Thành tiền</th>
-                </tr>
-            </thead>
-            <tbody id="prBody"></tbody>
-        </table>
-        <div style="display: flex; justify-content: flex-end; margin: 16px 0; font-size: 13.5px; line-height: 1.8;">
-            <div style="min-width: 320px; text-align: right;">
-                <div><span style="color: var(--color-text-muted);">Thuế GTGT (<span id="prVatPctLabel">${not empty currentVat ? currentVat : 8}</span>%):</span> <span class="font-mono" id="prVAT" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-                <div><span style="color: var(--color-text-muted);">Ưu đãi VIP:</span> <span class="font-mono" id="prGiamGia" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-                <div><span style="color: var(--color-text-muted);">Mã giảm giá / Voucher:</span> <span class="font-mono" id="prVoucher" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-                <div style="font-size: 18px; font-weight: 800; border-top: 1px dashed var(--color-border); border-bottom: 1px dashed var(--color-border); padding: 8px 0; margin: 8px 0; color: var(--color-primary);">
-                    Tổng thanh toán: <span class="font-mono" id="prTongTien" style="color: var(--color-accent); display: inline-block; min-width: 130px;">0 đ</span>
-                </div>
-                <div><span style="color: var(--color-text-muted);">Tiền khách đưa:</span> <span class="font-mono" id="prKhachDua" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-                <div><span style="color: var(--color-text-muted);">Tiền hoàn lại:</span> <span class="font-mono" id="prTienThua" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-            </div>
-        </div>
-        <div style="font-size: 12.5px; margin-bottom: 24px; line-height: 1.6; border-top: 1px solid var(--color-border-subtle); padding-top: 12px;">
-            <div><b>Phương thức thanh toán:</b> <span id="prThanhToan">...</span></div>
-            <div><b>Trạng thái:</b> <span id="prTrangThai">...</span></div>
-            <div><b>Thu ngân phục vụ:</b> <span id="prTenNV">...</span></div>
-            <div><b>Ghi chú:</b> <span id="prGhiChu">...</span></div>
-        </div>
+        <div class="modal-body" id="thermalPrintArea"></div>
         <div class="modal-footer no-print">
             <button type="button" class="btn btn-outline" onclick="closeModal('modalPrint')">Đóng</button>
-            <button type="button" class="btn btn-primary" id="btnDoPrintModal" onclick="window.print()">In ngay</button>
+            <button type="button" class="btn btn-primary" id="btnDoPrintModal" onclick="window.print()">In / Lưu PDF</button>
         </div>
     </div>
 </div>
 
 <!-- MODAL ĐỔI SIZE / MÀU SẮC DUNA -->
 <div class="modal-bg" id="modalExchange">
-    <div class="modal-box" style="width: 560px;">
+    <div class="modal-box" style="max-width: 560px;">
         <button class="close-btn" type="button" onclick="closeModal('modalExchange')">×</button>
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 14px;">
+        <div class="modal-header">
             <div>
-                <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text);">Đổi Trả Hàng & Đổi Size Áo/Quần DUNA</h3>
-                <div style="font-size: 12.5px; color: var(--color-text-muted); margin-top: 2px;">Hoàn 1 sản phẩm cũ về kho và xuất 1 sản phẩm biến thể mới</div>
+                <h3 class="modal-title">Đổi size và màu sản phẩm</h3>
+                <div style="font-size: 12.5px; color: var(--muted); margin-top: 4px;">Hoàn 1 sản phẩm cũ về kho và xuất 1 biến thể mới</div>
             </div>
         </div>
 
@@ -937,26 +563,25 @@
             <input type="hidden" name="idDH" id="exIdDH">
             <input type="hidden" name="idCT" id="exIdCT">
 
-            <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 16px; font-size: 13.5px; line-height: 1.6;">
-                <div>Sản phẩm hiện tại: <b id="exCurrentName" style="color: var(--color-text);">--</b></div>
-                <div>Đơn giá đã thanh toán: <b id="exCurrentPrice" class="font-mono" style="color: var(--color-primary);">-- đ</b></div>
+            <div style="background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px 16px; margin-bottom: 16px; font-size: 13.5px; line-height: 1.6;">
+                <div>Sản phẩm hiện tại: <strong id="exCurrentName" style="color: var(--text-primary); font-weight: 500;">--</strong></div>
+                <div>Đơn giá đã thanh toán: <strong id="exCurrentPrice" class="font-mono tabular" style="color: var(--text-primary); font-weight: 500;">-- đ</strong></div>
             </div>
 
             <div class="form-group" style="margin-bottom: 16px;">
-                <label class="form-label">Chọn Size / Màu mới cần đổi sang:</label>
+                <label class="form-label">Chọn size / màu mới</label>
                 <select name="idBienTheMoi" id="exSelectNewVariant" class="form-select" onchange="calcExchangeDiff()">
                     <option value="">Đang tải danh sách biến thể...</option>
                 </select>
             </div>
 
-            <!-- Khung chênh lệch giá -->
-            <div id="exDiffBox" style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 20px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-weight: 600; color: var(--color-text);">Chênh lệch thanh toán:</span>
-                <span id="exDiffAmount" class="font-mono" style="font-weight: 700; font-size: 15px; color: var(--color-primary);">0 đ (Đổi ngang)</span>
+            <div id="exDiffBox" style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px 16px; margin-bottom: 20px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 500; color: var(--text);">Chênh lệch thanh toán</span>
+                <span id="exDiffAmount" class="font-mono tabular" style="font-weight: 500; font-size: 15px; color: var(--text-primary);">0 đ (Đổi ngang)</span>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="closeModal('modalExchange')">Hủy bỏ</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal('modalExchange')">Hủy</button>
                 <button type="submit" class="btn btn-primary">Xác nhận đổi hàng</button>
             </div>
         </form>
@@ -971,122 +596,70 @@ function money(value) {
 function printInvoice(id) {
     fetch('${pageContext.request.contextPath}/OrderServlet?ajaxDetail=1&id=' + id)
         .then(function(response) { return response.json(); })
-        .then(function(data) {
-            if (data.trangThai === 'Chưa thanh toán') {
-                alert('Hóa đơn đang ở trạng thái "Chưa thanh toán" nên không được phép in!\n\nVui lòng hoàn tất thanh toán cho hóa đơn trước khi in.');
+        .then(function(d) {
+            if (!d || d.error) { alert('Không lấy được dữ liệu hóa đơn.'); return; }
+            if (d.trangThai === 'Chưa thanh toán') {
+                alert('Hóa đơn đang ở trạng thái "Chờ thanh toán" nên chưa được phép in. Vui lòng hoàn tất thanh toán trước khi in.');
                 return;
             }
-            var btnPrintModal = document.getElementById('btnDoPrintModal');
-            if (btnPrintModal) {
-                btnPrintModal.style.display = 'inline-block';
-            }
-            document.getElementById('prMaDH').textContent = 'Mã HD: ' + (data.maDH || '');
-            document.getElementById('prNgayTao').textContent = 'Ngày tạo: ' + (data.ngayTao || '');
-            document.getElementById('prTenKH').textContent = data.tenKH || 'Khách lẻ';
-            document.getElementById('prSdtKH').textContent = data.sdtKH || '-';
-            document.getElementById('prDiaChiKH').textContent = data.diaChiKH || '-';
-            document.getElementById('prThanhToan').textContent = data.thanhToan || '-';
-            document.getElementById('prTrangThai').textContent = data.trangThai || '-';
-            if (document.getElementById('prTenNV')) document.getElementById('prTenNV').textContent = data.tenNV || 'Admin';
-
-            var noteStr = data.ghiChu || '';
-            var parts = noteStr.split('|');
-            var cleanNotes = [];
-            var vatVal = '', giamGiaVal = '', voucherVal = '', khachDuaVal = '', tienThuaVal = '';
-            
-            parts.forEach(function(p) {
-                var pTrim = p.trim();
-                if (pTrim.indexOf('VAT') > -1 && pTrim.indexOf(':') > -1) {
-                    vatVal = pTrim.substring(pTrim.indexOf(':') + 1).trim();
-                    var pctMatch = pTrim.match(/VAT \(([0-9]+)%\)/i);
-                    if (pctMatch && document.getElementById('prVatPctLabel')) {
-                        document.getElementById('prVatPctLabel').textContent = pctMatch[1];
-                    }
-                } else if (pTrim.toLowerCase().indexOf('voucher') > -1 && pTrim.indexOf(':') > -1) {
-                    var idx = pTrim.indexOf(':');
-                    var vMoney = pTrim.substring(idx + 1).trim().replace(/^-/,'');
-                    voucherVal = '- ' + vMoney;
-                    var vCodeMatch = pTrim.match(/\(([^)]+)\)/);
-                    if (vCodeMatch && (!data.voucherCode || data.voucherCode === "")) {
-                        data.voucherCode = vCodeMatch[1];
-                    }
-                } else if (pTrim.toLowerCase().indexOf('giảm giá') > -1 && pTrim.indexOf(':') > -1) {
-                    giamGiaVal = pTrim.substring(pTrim.indexOf(':') + 1).trim();
-                } else if (pTrim.toLowerCase().indexOf('khách đưa') > -1 && pTrim.indexOf(':') > -1) {
-                    khachDuaVal = pTrim.substring(pTrim.indexOf(':') + 1).trim();
-                } else if (pTrim.toLowerCase().indexOf('tiền thừa') > -1 && pTrim.indexOf(':') > -1) {
-                    tienThuaVal = pTrim.substring(pTrim.indexOf(':') + 1).trim();
-                } else if (pTrim !== '') {
-                    cleanNotes.push(pTrim);
-                }
+            var rows = '';
+            (d.chiTiet || []).forEach(function(item) {
+                var subInfo = (item.mauSac || 'Tiêu chuẩn') + ' / Size ' + (item.size || 'L') + (item.sku ? (' — ' + item.sku) : '');
+                rows += '<tr>'
+                    + '<td style="padding:6px 0; border-bottom:1px dashed #d1d5db;">'
+                    + '<div style="font-weight:700;">' + item.tenSP + '</div>'
+                    + '<div style="font-size:10.5px; color:#555;">' + subInfo + '<br>ĐG: ' + Number(item.donGia).toLocaleString('vi-VN') + ' đ</div>'
+                    + '</td>'
+                    + '<td style="text-align:center; padding:6px 6px; border-bottom:1px dashed #d1d5db; vertical-align:top;">' + item.soLuong + '</td>'
+                    + '<td style="text-align:right; padding:6px 0; border-bottom:1px dashed #d1d5db; font-weight:700; vertical-align:top;">' + Number(item.thanhTien).toLocaleString('vi-VN') + ' đ</td>'
+                    + '</tr>';
             });
-
-            if (!vatVal) {
-                var curVat = ${not empty currentVat ? currentVat : 8};
-                var calculatedVAT = (data.tienVAT !== undefined && data.tienVAT !== null)
-                    ? Number(data.tienVAT)
-                    : Math.round((data.tongTien || 0) * curVat / (100 + curVat));
-                vatVal = Number(calculatedVAT).toLocaleString('vi-VN') + ' VNĐ';
-                if (document.getElementById('prVatPctLabel')) document.getElementById('prVatPctLabel').textContent = curVat;
+            var subtotalVal = d.subtotal !== undefined ? Number(d.subtotal) : (Number(d.tongTien || 0) + Number(d.tongGiamGia || 0) - Number(d.tienVAT || 0));
+            var discVal = Number(d.tongGiamGia || 0);
+            var vatVal = Number(d.tienVAT || 0);
+            var qrHtml = '';
+            if (window.qrcode) {
+                try {
+                    var qr = qrcode(0, 'M');
+                    qr.addData(String(d.maDH || ('HD' + id)));
+                    qr.make();
+                    qrHtml = qr.createSvgTag(2, 0);
+                } catch (e) {}
             }
-            if (!voucherVal && data.voucherDiscount && Number(data.voucherDiscount) > 0) {
-                voucherVal = '- ' + Number(data.voucherDiscount).toLocaleString('vi-VN') + ' VNĐ';
-            }
-            if (!giamGiaVal) {
-                var vipOnly = Math.max(0, Number(data.tongGiamGia || 0) - Number(data.voucherDiscount || 0));
-                giamGiaVal = vipOnly > 0 ? ('- ' + vipOnly.toLocaleString('vi-VN') + ' VNĐ') : '0 VNĐ';
-            }
-            if (!voucherVal) voucherVal = '0 VNĐ';
-            if (!khachDuaVal && data.khachDua !== undefined && data.khachDua !== null) {
-                khachDuaVal = Number(data.khachDua).toLocaleString('vi-VN') + ' VNĐ';
-            }
-            if (!tienThuaVal && data.tienThua !== undefined && data.tienThua !== null) {
-                tienThuaVal = Number(data.tienThua).toLocaleString('vi-VN') + ' VNĐ';
-            }
-            if (!khachDuaVal) khachDuaVal = Number(data.tongTien || 0).toLocaleString('vi-VN') + ' VNĐ';
-            if (!tienThuaVal) tienThuaVal = '0 VNĐ';
-            var finalGhiChu = cleanNotes.join(' - ');
-            if (!finalGhiChu) finalGhiChu = 'Bán hàng tại quầy';
-
-            if (vatVal && vatVal.indexOf('+') === -1 && parseInt(vatVal.replace(/[^0-9]/g, ''), 10) > 0) {
-                vatVal = '+ ' + vatVal.trim();
-            }
-            if (giamGiaVal && giamGiaVal.indexOf('-') === -1 && parseInt(giamGiaVal.replace(/[^0-9]/g, ''), 10) > 0) {
-                giamGiaVal = '- ' + giamGiaVal.trim();
-            }
-
-            var elVAT = document.getElementById('prVAT');
-            var elGiamGia = document.getElementById('prGiamGia');
-            var elVoucher = document.getElementById('prVoucher');
-            var elKhachDua = document.getElementById('prKhachDua');
-            var elTienThua = document.getElementById('prTienThua');
-            if (elVAT) elVAT.textContent = vatVal;
-            if (elGiamGia) elGiamGia.textContent = giamGiaVal;
-            if (elVoucher) {
-                if (data.voucherCode && data.voucherCode !== "") {
-                    var vDesc = data.voucherCode + (data.voucherName ? " - " + data.voucherName : "");
-                    var isMgr = ${sessionScope.role == 'MANAGER' or sessionScope.role == 'ADMIN' or sessionScope.roleID == 1};
-                    var badge = isMgr ? ('<a href="${pageContext.request.contextPath}/VoucherServlet?search=' + data.voucherCode + '" target="_blank" class="no-print" style="background:var(--color-bg-subtle);color:var(--color-primary);padding:2px 7px;border-radius:4px;font-size:12px;text-decoration:none;border:1px solid var(--color-border);font-weight:600;margin-left:4px;" title="Mở sang trang Quản lý Voucher">[' + vDesc + ']</a>') : ('<span class="no-print" style="background:var(--color-bg-subtle);color:var(--color-primary);padding:2px 7px;border-radius:4px;font-size:12px;border:1px solid var(--color-border);font-weight:600;margin-left:4px;">[' + vDesc + ']</span>');
-                    elVoucher.innerHTML = '<span style="color:var(--color-danger);font-weight:700;">' + voucherVal + '</span> ' + badge + '<span style="display:none;color:var(--color-text);font-size:12px;" class="print-voucher"> (' + vDesc + ')</span>';
-                } else {
-                    elVoucher.textContent = voucherVal;
-                }
-            }
-            if (elKhachDua) elKhachDua.textContent = khachDuaVal;
-            if (elTienThua) elTienThua.textContent = tienThuaVal;
-            document.getElementById('prGhiChu').textContent = finalGhiChu;
-
-            document.getElementById('prTongTien').textContent = money(data.tongTien || 0);
-            document.getElementById('prBody').innerHTML = (data.chiTiet || []).map(function(item, index) {
-                var tenSP = item.tenSP;
-                var bienThe = '-';
-                var match = tenSP.match(/^(.*?)\s*\(([^)]+)\)$/);
-                if (match) {
-                    tenSP = match[1];
-                    bienThe = match[2];
-                }
-                return '<tr><td style="text-align:center;">' + (index + 1) + '</td><td>' + tenSP + '</td><td style="white-space:nowrap;">' + bienThe + '</td><td style="text-align:center;" class="font-mono">' + item.soLuong + '</td><td class="money font-mono">' + money(item.donGia) + '</td><td class="money font-mono">' + money(item.thanhTien) + '</td></tr>';
-            }).join('');
+            document.getElementById('thermalPrintArea').innerHTML =
+                '<div style="width:100%; max-width:340px; margin:0 auto; background:#fff; color:#111; border:1px solid #e5e7eb; border-radius:6px; padding:18px 16px; font-family:\'JetBrains Mono\',monospace; font-size:12px; line-height:1.45;">'
+                + '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px dashed #9ca3af; padding-bottom:10px; margin-bottom:10px;">'
+                + '<div>'
+                + '<div style="font-weight:700; font-size:15px;">DUNA Men\'s Wear</div>'
+                + '<div style="font-size:10.5px; color:#4b5563;">Địa chỉ: 120 Phố Huế, Hà Nội</div>'
+                + '<div style="font-size:10.5px; color:#4b5563;">Hotline: 037 888 5173</div>'
+                + '</div>'
+                + '<div style="text-align:center; flex-shrink:0;">'
+                + '<div>' + qrHtml + '</div>'
+                + '<div style="font-size:9px; margin-top:2px;">' + (d.maDH || '') + '</div>'
+                + '</div></div>'
+                + '<div style="text-align:center; font-weight:700; font-size:13.5px; letter-spacing:0.05em; margin-bottom:10px;">HÓA ĐƠN BÁN HÀNG</div>'
+                + '<div style="font-size:11px; border-bottom:1px dashed #9ca3af; padding-bottom:8px; margin-bottom:8px; line-height:1.55;">'
+                + '<div style="display:flex; justify-content:space-between;"><span>Ngày tạo: ' + (d.ngayTao || '') + '</span><span>Số: ' + (d.maDH || '') + '</span></div>'
+                + '<div>Thanh toán: ' + (d.trangThai || '') + ' (' + (d.thanhToan || 'Tiền mặt') + ')</div>'
+                + '<div>Khách hàng: ' + ((d.customerId && Number(d.customerId) > 0) ? ((d.tenKH || '') + (d.hangKH ? ' (' + d.hangKH + ')' : '')) : 'Khách vãng lai') + '</div>'
+                + ((d.sdtKH && String(d.sdtKH).trim() !== '') ? ('<div>SĐT: ' + d.sdtKH + '</div>') : '')
+                + '<div>Đ/C: ' + (d.diaChiKH || 'Tại cửa hàng DUNA') + '</div>'
+                + '</div>'
+                + '<table style="width:100%; border-collapse:collapse; font-size:11px;">'
+                + '<thead><tr style="border-bottom:1px solid #9ca3af;"><th style="text-align:left; padding-bottom:4px;">Tên hàng</th><th style="text-align:center; padding-bottom:4px;">SL</th><th style="text-align:right; padding-bottom:4px;">Tiền</th></tr></thead>'
+                + '<tbody>' + rows + '</tbody>'
+                + '</table>'
+                + '<div style="margin-top:8px; padding-top:6px; font-size:11.5px; line-height:1.6;">'
+                + '<div style="display:flex; justify-content:space-between;"><span>Cộng tiền hàng:</span><span>' + subtotalVal.toLocaleString('vi-VN') + ' đ</span></div>'
+                + (discVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Giảm giá' + (d.voucherCode ? ' (' + d.voucherCode + ')' : '') + ':</span><span>-' + discVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
+                + (vatVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Thuế VAT:</span><span>+' + vatVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
+                + '</div>'
+                + '<div style="margin-top:8px; border-top:1.5px dashed #111; border-bottom:1.5px dashed #111; padding:8px 0; display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">'
+                + '<span>TỔNG THANH TOÁN:</span><span>' + Number(d.tongTien || 0).toLocaleString('vi-VN') + ' đ</span>'
+                + '</div>'
+                + '<div style="text-align:center; margin-top:10px; font-size:11px; color:#374151;">Cảm ơn quý khách &amp; Hẹn gặp lại!</div>'
+                + '</div>';
             openModal('modalPrint');
         })
         .catch(function() { alert('Không lấy được dữ liệu hóa đơn.'); });
@@ -1102,20 +675,20 @@ document.querySelectorAll('.modal-bg').forEach(function(modal) {
 
 function cancelOrder(form, orderId) {
     if (!confirm('Bạn có chắc chắn muốn hủy hóa đơn này?')) return false;
-    
+
     var btn = form.querySelector('button');
     if (btn) {
         btn.disabled = true;
         btn.innerHTML = '<span>Đang xử lý...</span>';
     }
-    
+
     var formData = new URLSearchParams();
     formData.append('action', 'changeStatus');
     formData.append('id', orderId);
     formData.append('status', 'Đã hủy');
     formData.append('trangThai', 'Đã hủy');
     formData.append('ajax', '1');
-    
+
     fetch('${pageContext.request.contextPath}/OrderServlet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
@@ -1135,11 +708,11 @@ function cancelOrder(form, orderId) {
                 }
                 var actionCell = row.querySelector('.action-cell');
                 if (actionCell) {
-                    actionCell.innerHTML = '<div class="action-btn-group"><button type="button" class="btn-action-print-cancel" onclick="printInvoice(\'' + orderId + '\')" title="In hồ sơ đã hủy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg><span>In biên bản</span></button></div>';
+                    actionCell.innerHTML = '<div class="action-btn-group"><button type="button" class="btn-action-print-cancel" onclick="printInvoice(\'' + orderId + '\')" title="In hồ sơ đã hủy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>In biên bản</span></button></div>';
                 }
                 var cells = row.querySelectorAll('td');
                 if (cells.length >= 8) {
-                    cells[5].innerHTML = '<span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 11.5px; padding: 3px 8px; border-radius: 6px;">Không có</span>';
+                    cells[5].innerHTML = '<span class="badge badge-neutral">Không có</span>';
                     cells[6].textContent = 'Hóa đơn chờ bị hủy do khách hàng hủy đơn hàng';
                 }
             }
@@ -1149,12 +722,12 @@ function cancelOrder(form, orderId) {
             }
         } else {
             alert((res.data && res.data.message) ? res.data.message : 'Có lỗi xảy ra khi hủy hóa đơn.');
-            if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg><span>Hủy</span>'; }
+            if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Hủy</span>'; }
         }
     }).catch(function(e) {
         console.error(e);
         alert('Có lỗi kết nối khi hủy hóa đơn.');
-        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg><span>Hủy</span>'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Hủy</span>'; }
     });
     return false;
 }
@@ -1180,7 +753,7 @@ function openExchangeModal(idDH, idCT, idSP, tenSP, donGia) {
             exVariantList = data || [];
             var inStock = (data || []).filter(function(v) { return Number(v.soLuong || 0) > 0; });
             if (!data || data.length === 0 || inStock.length === 0) {
-                sel.innerHTML = '<option value="">Không có biến thể nào còn tồn kho để đổi!</option>';
+                sel.innerHTML = '<option value="">Không có biến thể nào còn tồn kho để đổi</option>';
             } else {
                 var firstInStockAssigned = false;
                 sel.innerHTML = data.map(function(v, idx){
@@ -1194,7 +767,7 @@ function openExchangeModal(idDH, idCT, idSP, tenSP, donGia) {
                         firstInStockAssigned = true;
                     }
                     return '<option value="' + idBT + '" data-price="' + v.giaBan + '" ' + selAttr + (isOut ? ' disabled' : '') + '>'
-                        + tenSP + ' — Màu: ' + v.mauSac + ' | Size: ' + sz + ' (Giá: ' + Number(v.giaBan).toLocaleString('vi-VN') + ' đ | ' + (isOut ? 'HẾT HÀNG' : ('Còn: ' + qty)) + ')'
+                        + tenSP + ' — Màu: ' + v.mauSac + ' | Size: ' + sz + ' (Giá: ' + Number(v.giaBan).toLocaleString('vi-VN') + ' đ | ' + (isOut ? 'Hết hàng' : ('Còn: ' + qty)) + ')'
                         + '</option>';
                 }).join('');
                 calcExchangeDiff();
@@ -1213,24 +786,24 @@ function calcExchangeDiff() {
     var diffEl = document.getElementById('exDiffAmount');
 
     if (diff > 0) {
-        diffEl.textContent = '+ ' + diff.toLocaleString('vi-VN') + ' đ (Khách nạp thêm)';
-        diffEl.style.color = 'var(--color-danger)';
+        diffEl.textContent = '+ ' + diff.toLocaleString('vi-VN') + ' đ (Khách bù thêm)';
+        diffEl.style.color = 'var(--negative)';
     } else if (diff < 0) {
         diffEl.textContent = '- ' + Math.abs(diff).toLocaleString('vi-VN') + ' đ (Hoàn lại khách)';
-        diffEl.style.color = 'var(--color-success)';
+        diffEl.style.color = 'var(--positive)';
     } else {
         diffEl.textContent = '0 đ (Đổi ngang cùng giá)';
-        diffEl.style.color = 'var(--color-primary)';
+        diffEl.style.color = 'var(--text-primary)';
     }
 }
 
 function validateExchange() {
     var sel = document.getElementById('exSelectNewVariant');
     if (!sel.value) {
-        alert('Vui lòng chọn một biến thể mới còn hàng để đổi!');
+        alert('Vui lòng chọn một biến thể mới còn hàng để đổi.');
         return false;
     }
-    return confirm('Bạn có chắc chắn muốn tiến hành đổi hàng? Hệ thống sẽ cập nhật kho và hóa đơn tức thì.');
+    return confirm('Xác nhận đổi hàng? Hệ thống sẽ cập nhật kho và hóa đơn.');
 }
 </script>
 </body>

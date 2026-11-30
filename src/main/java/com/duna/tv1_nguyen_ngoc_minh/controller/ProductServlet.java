@@ -114,7 +114,7 @@ public class ProductServlet extends BaseServlet {
         String cat = RequestUtil.getString(req, "cat", "");
         String status = RequestUtil.getString(req, "status", "");
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
-        int pageSize = 20;
+        int pageSize = 500;
 
         List<Map<String, Object>> listSP = productDAO.listClassicProducts(search, cat, status, (page - 1) * pageSize, pageSize);
         int total = productDAO.countClassicProducts(search, cat, status);

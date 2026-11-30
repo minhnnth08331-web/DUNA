@@ -19,10 +19,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/products?uc=UC053" class="btn ${activeUc == 'UC053' || activeUc == 'UC054' ? 'btn-primary' : 'btn-outline'} btn-sm">Tất cả sản phẩm</a>
-        <a href="${pageContext.request.contextPath}/products?uc=UC061" class="btn ${activeUc == 'UC061' ? 'btn-primary' : 'btn-outline'} btn-sm">Top sản phẩm bán chạy</a>
-        <a href="${pageContext.request.contextPath}/products?uc=UC069" class="btn ${activeUc == 'UC069' ? 'btn-primary' : 'btn-outline'} btn-sm">Thẻ Tag sản phẩm</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/products?uc=UC053" class="duna-tab ${activeUc == 'UC053' || activeUc == 'UC054' ? 'active' : ''}">Tất cả sản phẩm</a>
+        <a href="${pageContext.request.contextPath}/products?uc=UC061" class="duna-tab ${activeUc == 'UC061' ? 'active' : ''}">Top sản phẩm bán chạy</a>
+        <a href="${pageContext.request.contextPath}/products?uc=UC069" class="duna-tab ${activeUc == 'UC069' ? 'active' : ''}">Thẻ Tag sản phẩm</a>
     </div>
 
     <div class="toolbar-section">

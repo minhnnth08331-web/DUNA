@@ -7,6 +7,9 @@
 
 <div class="page-container">
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
+    <c:if test="${param.msg == 'role_created'}">
+        <div class="alert alert-success">Đã tạo vai trò mới và cấu hình phân quyền thành công vào CSDL <b>DUNA_MensWear</b>.</div>
+    </c:if>
     <div class="page-header">
         <div>
             <h1 class="page-title">Vai Trò &amp; Phân Quyền Hệ Thống</h1>
@@ -17,30 +20,23 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/roles?uc=UC001" class="btn ${activeUc == 'UC001' || activeUc == 'UC002' || activeUc == 'UC003' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách vai trò</a>
-        <a href="${pageContext.request.contextPath}/roles?uc=UC004" class="btn ${activeUc == 'UC004' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh mục quyền hạn</a>
-        <a href="${pageContext.request.contextPath}/roles?uc=UC008&roleId=1" class="btn ${activeUc == 'UC008' ? 'btn-primary' : 'btn-outline'} btn-sm">Ma trận phân quyền</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/roles?uc=UC001" class="duna-tab ${activeUc == 'UC001' || activeUc == 'UC002' || activeUc == 'UC003' ? 'active' : ''}">Danh sách vai trò</a>
+        <a href="${pageContext.request.contextPath}/roles?uc=UC004" class="duna-tab ${activeUc == 'UC004' ? 'active' : ''}">Danh mục quyền hạn</a>
+        <a href="${pageContext.request.contextPath}/roles?uc=UC008&roleId=1" class="duna-tab ${activeUc == 'UC008' ? 'active' : ''}">Ma trận phân quyền</a>
     </div>
 
     <div class="toolbar-section">
-        <form method="get" action="${pageContext.request.contextPath}/roles" class="filter-form" style="width:100%;">
+        <form method="get" action="${pageContext.request.contextPath}/roles" class="filter-form">
             <input type="hidden" name="uc" value="${activeUc}">
             <div class="search-box-wrap">
                 <input type="text" name="keyword" class="search-box" placeholder="Tìm vai trò hoặc quyền hạn..." value="${param.keyword}">
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+            <button type="submit" class="btn btn-outline btn-sm">Tìm kiếm</button>
         </form>
-    </div>
-
-    <div class="toolbar-section" style="margin-top:12px;">
-        <form method="post" action="${pageContext.request.contextPath}/roles" class="filter-form" style="width:100%;">
-            <input type="hidden" name="action" value="createRole">
-            <input type="text" name="roleCode" class="form-control" style="max-width:170px;" placeholder="Mã vai trò (VD: WAREHOUSE)" required>
-            <input type="text" name="roleName" class="form-control" style="max-width:220px;" placeholder="Tên vai trò" required>
-            <input type="text" name="description" class="form-control" style="max-width:280px;" placeholder="Mô tả phạm vi quyền">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm vai trò</button>
-        </form>
+        <div class="action-buttons" style="display:flex; gap:8px; align-items:center;">
+            <a href="${pageContext.request.contextPath}/roles?view=add" class="btn btn-primary btn-sm">+ Thêm vai trò</a>
+        </div>
     </div>
 
     <%@ include file="/WEB-INF/views/common/result-table.jspf" %>

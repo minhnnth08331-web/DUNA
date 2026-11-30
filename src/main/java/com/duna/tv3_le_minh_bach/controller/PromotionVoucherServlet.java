@@ -41,6 +41,10 @@ public class PromotionVoucherServlet extends BaseServlet {
         // Classic UI view (/VoucherServlet or /vouchers without uc/json)
         if (("/VoucherServlet".equals(servletPath) || "/vouchers".equals(servletPath))
                 && (uc == null || uc.isEmpty()) && !wantsJson(req)) {
+            if ("add".equalsIgnoreCase(RequestUtil.getString(req, "view", ""))) {
+                forwardView(req, resp, "/them-voucher.jsp");
+                return;
+            }
             String search = RequestUtil.getString(req, "search", "");
             String giamGia = RequestUtil.getString(req, "giamGia", "");
             String trangThai = RequestUtil.getString(req, "trangThai", "");
@@ -102,6 +106,32 @@ public class PromotionVoucherServlet extends BaseServlet {
         String action = RequestUtil.getString(req, "action", "");
         String servletPath = req.getServletPath();
         int affected = 0;
+
+        if ("addFull".equals(action) || "createFullVoucher".equals(action)) {
+            String code = RequestUtil.getString(req, "voucherCode", "");
+            String tenCT = RequestUtil.getString(req, "tenChuongTrinh", "");
+            String loaiGiam = RequestUtil.getString(req, "loaiGiam", "PERCENT");
+            double giamGia = RequestUtil.getDouble(req, "giamGia", 10);
+            String maxRaw = RequestUtil.getString(req, "giamToiDa", "");
+            Double giamToiDa = null;
+            if (!maxRaw.isEmpty()) {
+                try {
+                    double parsedMax = Double.parseDouble(maxRaw.replace(",", "").trim());
+                    if (parsedMax > 0) giamToiDa = parsedMax;
+                } catch (NumberFormatException ignored) {}
+            }
+            double donToiThieu = RequestUtil.getDouble(req, "donToiThieu", 0);
+            int soLuong = RequestUtil.getInt(req, "soLuong", 100);
+            String ngayBatDau = RequestUtil.getSafeDate(req, "ngayBatDau", "");
+            String ngayKetThuc = RequestUtil.getSafeDate(req, "ngayKetThuc", "");
+            int res = voucherDAO.createFullClassicVoucher(code, tenCT, loaiGiam, giamGia, giamToiDa, donToiThieu, soLuong, ngayBatDau, ngayKetThuc);
+            if (res > 0) {
+                resp.sendRedirect(req.getContextPath() + "/VoucherServlet?msg=created");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/VoucherServlet?view=add&error=" + (res == -1 ? "exist" : "invalid"));
+            }
+            return;
+        }
 
         if ("addCustom".equals(action)) {
             String vipNumber = RequestUtil.getString(req, "vipNumber", "");

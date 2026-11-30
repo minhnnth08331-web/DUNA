@@ -22,7 +22,12 @@ public class AuthAccountService {
     }
 
     public int createRole(String code, String name, String desc) {
-        return rolePermissionDAO.uc002_createRole(code.toUpperCase(), name, desc);
+        String normalized = code == null ? "" : code.trim().toUpperCase();
+        return rolePermissionDAO.uc002_createRole(normalized, name, desc);
+    }
+
+    public int createRoleWithPermissions(String code, String name, String desc, int[] permissionIds) {
+        return rolePermissionDAO.createRoleWithPermissions(code, name, desc, permissionIds);
     }
 
     public int updateRole(int roleId, String name, String desc) {
@@ -86,7 +91,11 @@ public class AuthAccountService {
     }
 
     public int updateProfileAndSync(int userId, String fullName, String phone, String email) {
-        return userDAO.uc016_updateProfileAndSync(userId, fullName, RequestUtil.normalizePhone(phone), email);
+        String normPhone = RequestUtil.normalizePhone(phone);
+        if (!normPhone.isEmpty() && !RequestUtil.isValidVnPhone(normPhone)) {
+            return -3;
+        }
+        return userDAO.uc016_updateProfileAndSync(userId, fullName, normPhone, email);
     }
 
     public int adminResetPassword(int userId, String newPassword, int actorUserId) {

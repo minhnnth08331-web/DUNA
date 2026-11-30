@@ -14,10 +14,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/reviews?uc=UC186" class="btn ${activeUc == 'UC186' ? 'btn-primary' : 'btn-outline'} btn-sm">Đánh giá chờ duyệt</a>
-        <a href="${pageContext.request.contextPath}/reviews?uc=UC184" class="btn ${activeUc == 'UC184' ? 'btn-primary' : 'btn-outline'} btn-sm">Đánh giá đã duyệt</a>
-        <a href="${pageContext.request.contextPath}/reviews?uc=UC189" class="btn ${activeUc == 'UC189' ? 'btn-primary' : 'btn-outline'} btn-sm">Thống kê Form &amp; Size</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/reviews?uc=UC186" class="duna-tab ${activeUc == 'UC186' ? 'active' : ''}">Đánh giá chờ duyệt</a>
+        <a href="${pageContext.request.contextPath}/reviews?uc=UC184" class="duna-tab ${activeUc == 'UC184' ? 'active' : ''}">Đánh giá đã duyệt</a>
+        <a href="${pageContext.request.contextPath}/reviews?uc=UC189" class="duna-tab ${activeUc == 'UC189' ? 'active' : ''}">Thống kê Form &amp; Size</a>
     </div>
 
     <%@ include file="/WEB-INF/views/common/result-table.jspf" %>

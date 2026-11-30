@@ -17,8 +17,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= isEdit ? "Sửa thông tin nhân viên" : "Chi tiết nhân viên" %> — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
         <!-- Profile Hero Card -->
         <div class="panel" style="margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
             <div style="display: flex; align-items: center; gap: 16px;">
-                <div style="width: 52px; height: 52px; border-radius: var(--radius-control); background: var(--raised); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: var(--text-primary); font-family: var(--font-brand);">
+                <div style="width: 52px; height: 52px; border-radius: var(--radius-control); background: var(--raised); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; color: var(--text-primary);">
                     ${not empty nv.hoVaTen ? nv.hoVaTen.substring(0, 1) : 'N'}
                 </div>
                 <div>
@@ -91,7 +91,7 @@
                             <span id="displayPassword" style="font-weight: 700; letter-spacing: 3px; color: var(--negative);">••••••••</span>
                             <button type="button" id="btnTogglePass" onclick="onTogglePasswordClick('${nv.id}')" 
                                     class="btn btn-ghost btn-sm"
-                                    title="Yêu cầu mật khẩu Admin để xem chi tiết mật khẩu">👁️ Hiện</button>
+                                    title="Yêu cầu mật khẩu Admin để xem chi tiết mật khẩu">Hiện</button>
                         </div>
                     </div>
                     <div class="info-item">
@@ -292,9 +292,9 @@
 
                         <!-- Tóm tắt nhân viên đang sửa -->
                         <div class="panel" style="padding: 16px;">
-                            <div style="font-size:11.5px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Hồ sơ đang sửa</div>
-                            <div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">${nv.hoVaTen}</div>
-                            <div style="font-size:12.5px; color:var(--muted); margin-bottom:6px;">Mã: <span style="font-family: var(--font-mono); font-weight: 600;">${nv.maNV}</span></div>
+                            <div style="font-size:12px; color:var(--muted); font-weight:500; margin-bottom:8px;">Hồ sơ đang sửa</div>
+                            <div style="font-size:15px; font-weight:500; color:var(--text-primary); margin-bottom:4px;">${nv.hoVaTen}</div>
+                            <div style="font-size:12.5px; color:var(--muted); margin-bottom:6px;">Mã: <span style="font-family: var(--font-mono); font-weight: 500;">${nv.maNV}</span></div>
                             <span class="badge ${nv.trangThai == 'Hoạt động' ? 'badge-success' : 'badge-danger'}">
                                 ${nv.trangThai}
                             </span>
@@ -668,7 +668,7 @@
                     disp.style.color = 'var(--negative)';
                 }
                 if(btn) {
-                    btn.innerHTML = '👁️ Hiện';
+                    btn.textContent = 'Hiện';
                     btn.title = 'Yêu cầu mật khẩu Admin để xem chi tiết mật khẩu';
                 }
                 isPasswordRevealed = false;

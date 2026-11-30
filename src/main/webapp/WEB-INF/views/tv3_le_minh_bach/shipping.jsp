@@ -14,12 +14,12 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/shipping?uc=UC142" class="btn ${activeUc == 'UC142' ? 'btn-primary' : 'btn-outline'} btn-sm">Tỉnh / Thành phố</a>
-        <a href="${pageContext.request.contextPath}/shipping?uc=UC144" class="btn ${activeUc == 'UC144' ? 'btn-primary' : 'btn-outline'} btn-sm">Xã / Phường</a>
-        <a href="${pageContext.request.contextPath}/shipping?uc=UC147" class="btn ${activeUc == 'UC147' ? 'btn-primary' : 'btn-outline'} btn-sm">Vùng giao hàng</a>
-        <a href="${pageContext.request.contextPath}/shipping?uc=UC148" class="btn ${activeUc == 'UC148' ? 'btn-primary' : 'btn-outline'} btn-sm">Đơn vị vận chuyển</a>
-        <a href="${pageContext.request.contextPath}/shipping?uc=UC151" class="btn ${activeUc == 'UC151' ? 'btn-primary' : 'btn-outline'} btn-sm">Bảng phí ship</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/shipping?uc=UC142" class="duna-tab ${activeUc == 'UC142' ? 'active' : ''}">Tỉnh / Thành phố</a>
+        <a href="${pageContext.request.contextPath}/shipping?uc=UC144" class="duna-tab ${activeUc == 'UC144' ? 'active' : ''}">Xã / Phường</a>
+        <a href="${pageContext.request.contextPath}/shipping?uc=UC147" class="duna-tab ${activeUc == 'UC147' ? 'active' : ''}">Vùng giao hàng</a>
+        <a href="${pageContext.request.contextPath}/shipping?uc=UC148" class="duna-tab ${activeUc == 'UC148' ? 'active' : ''}">Đơn vị vận chuyển</a>
+        <a href="${pageContext.request.contextPath}/shipping?uc=UC151" class="duna-tab ${activeUc == 'UC151' ? 'active' : ''}">Bảng phí ship</a>
     </div>
 
     <div class="toolbar-section">

@@ -21,10 +21,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/customers?uc=UC026" class="btn ${activeUc == 'UC026' || activeUc == 'UC027' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách Khách hàng</a>
-        <a href="${pageContext.request.contextPath}/customers?uc=UC031" class="btn ${activeUc == 'UC031' ? 'btn-primary' : 'btn-outline'} btn-sm">Hạng thẻ thành viên</a>
-        <a href="${pageContext.request.contextPath}/customers?uc=UC035" class="btn ${activeUc == 'UC035' ? 'btn-primary' : 'btn-outline'} btn-sm">Nhóm khách hàng</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/customers?uc=UC026" class="duna-tab ${activeUc == 'UC026' || activeUc == 'UC027' ? 'active' : ''}">Danh sách Khách hàng</a>
+        <a href="${pageContext.request.contextPath}/customers?uc=UC031" class="duna-tab ${activeUc == 'UC031' ? 'active' : ''}">Hạng thẻ thành viên</a>
+        <a href="${pageContext.request.contextPath}/customers?uc=UC035" class="duna-tab ${activeUc == 'UC035' ? 'active' : ''}">Nhóm khách hàng</a>
     </div>
 
     <div class="toolbar-section">

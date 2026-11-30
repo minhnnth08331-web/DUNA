@@ -157,7 +157,7 @@ public class HumanResourceDAO extends BaseDAO {
         } else if ("2".equals(sf)) {
             sql.append("AND (e.status <> 'WORKING' OR u.status = 'LOCKED') ");
         }
-        sql.append("ORDER BY e.employee_id ASC");
+        sql.append("ORDER BY e.employee_id DESC");
         return queryRows(sql.toString(), pat, pat);
     }
 

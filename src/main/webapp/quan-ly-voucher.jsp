@@ -10,9 +10,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Voucher & Khuyến mãi — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <title>Quản lý voucher và khuyến mãi — DUNA Men's Wear</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -46,52 +46,16 @@
                 <h1 class="page-title">Quản Lý Đợt Giảm Giá & Voucher DUNA</h1>
                 <p class="page-subtitle">Thiết lập chương trình khuyến mãi theo chiết khấu % và trợ giá tiền mặt trực tiếp</p>
             </div>
-            <div class="action-buttons">
-                <button type="button" class="btn btn-primary" onclick="openModal('addModal')">Tạo Mã VIP Lẻ</button>
-                <button type="button" class="btn btn-outline" onclick="openModal('batchModal')">Phát Hành Lô Mã</button>
-                <button type="button" class="btn btn-outline" onclick="exportVouchersExcel()">Xuất Excel</button>
-            </div>
-        </div>
-
-        <!-- 4 Thẻ Thống Kê Tổng Quan -->
-        <div class="overview-grid">
-            <div class="stat-card">
-                <div class="stat-label">Tổng Phát Hành</div>
-                <div class="stat-value">
-                    <fmt:formatNumber value="${not empty stat_total ? stat_total : 0}" type="number"/> <span style="font-size:14px; font-weight:600; color:var(--muted)">mã</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-label">Sẵn Sàng (Chưa Dùng)</div>
-                <div class="stat-value" style="color: var(--positive);">
-                    <fmt:formatNumber value="${not empty stat_available ? stat_available : 0}" type="number"/> <span style="font-size:14px; font-weight:600; color:var(--muted)">mã</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-label">Đã Sử Dụng (Tổng Lượt)</div>
-                <div class="stat-value" style="color: var(--warning);">
-                    <fmt:formatNumber value="${not empty stat_used ? stat_used : 0}" type="number"/> <span style="font-size:14px; font-weight:600; color:var(--muted)">lượt</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-label">Tổng Tiền Đã Trợ Giá</div>
-                <div class="stat-value" style="color: var(--brand-accent);">
-                    <fmt:formatNumber value="${not empty stat_discount ? stat_discount : 0}" type="number" pattern="#,##0"/> <span style="font-size:14px; font-weight:600; color:var(--muted)">VNĐ</span>
-                </div>
-            </div>
         </div>
 
         <!-- Thanh Toolbar: Bộ lọc & Hành động -->
         <div class="toolbar-section">
             <form id="voucherFilterForm" action="${pageContext.request.contextPath}/VoucherServlet" method="get" class="filter-form">
-                <div class="search-box-wrap">
+                <div class="search-box-wrap" style="min-width: 180px;">
                     <input type="text" name="search" class="search-box" value="${search}" placeholder="Tìm mã voucher, tên chương trình, đơn hàng...">
                 </div>
 
-                <select name="giamGia" class="form-control" style="width:auto; min-width: 180px;" onchange="this.form.submit()">
+                <select name="giamGia" class="form-control" style="width:auto; min-width: 145px;" onchange="this.form.submit()">
                     <option value="ALL" ${giamGia == 'ALL' or empty giamGia ? 'selected' : ''}>— Tất cả mệnh giá —</option>
                     <optgroup label="Giảm theo số tiền">
                         <option value="100000" ${giamGia == '100000' ? 'selected' : ''}>Giảm 100.000 VNĐ</option>
@@ -119,7 +83,7 @@
                     </optgroup>
                 </select>
 
-                <select name="trangThai" class="form-control" style="width:auto; min-width: 170px;" onchange="this.form.submit()">
+                <select name="trangThai" class="form-control" style="width:auto; min-width: 145px;" onchange="this.form.submit()">
                     <option value="" ${empty trangThai ? 'selected' : ''}>— Tất cả trạng thái —</option>
                     <option value="available" ${trangThai == 'available' ? 'selected' : ''}>Sẵn sàng (Áp dụng được)</option>
                     <option value="used" ${trangThai == 'used' ? 'selected' : ''}>Đã sử dụng (Hết lượt)</option>
@@ -128,29 +92,39 @@
                 </select>
 
                 <div class="action-buttons">
-                    <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                    <button type="submit" class="btn btn-outline btn-sm">Lọc</button>
                     <c:if test="${not empty search or not empty giamGia or not empty trangThai}">
                         <a href="${pageContext.request.contextPath}/VoucherServlet" class="btn btn-outline btn-sm">Xóa lọc</a>
                     </c:if>
                 </div>
             </form>
+
+            <div class="action-buttons" style="display:flex; gap:8px; align-items:center;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="exportVouchersExcel()" style="color: var(--positive-ink); border-color: var(--positive-border); background: var(--surface);">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l3 4"/><path d="M11 13l-3 4"/></svg>
+                    <span>Xuất Excel</span>
+                </button>
+                <a href="${pageContext.request.contextPath}/VoucherServlet?view=add" class="btn btn-primary btn-sm" style="text-decoration: none;">
+                    <span>+ Thêm mới</span>
+                </a>
+            </div>
         </div>
 
         <!-- Bảng Danh Sách Voucher -->
         <div class="table-wrap">
-            <table class="styled-table">
+            <table id="vouchersTable" class="styled-table duna-datatable">
                 <thead>
                     <tr>
-                        <th style="width: 50px; text-align: center;">STT</th>
-                        <th style="width: 14%;">Mã Voucher</th>
+                        <th style="width: 48px; text-align: center;">STT</th>
+                        <th style="width: 13%;">Mã Voucher</th>
                         <th style="width: 22%;">Tên Chương Trình</th>
-                        <th style="width: 14%;">Mệnh Giá Giảm</th>
-                        <th style="width: 16%;">Điều Kiện Áp Dụng</th>
-                        <th style="width: 8%; text-align: center;">Tối đa</th>
-                        <th style="width: 8%; text-align: center;">Đã dùng</th>
-                        <th style="width: 12%; text-align: center;">Đơn hàng</th>
-                        <th style="width: 10%;">Trạng Thái</th>
-                        <th style="width: 10%; text-align: center;">Thao Tác</th>
+                        <th style="width: 13%;">Giá Trị Giảm</th>
+                        <th style="width: 13%; text-align: right;">Đơn Tối Thiểu</th>
+                        <th style="width: 10%; text-align: center;">Số Lượng</th>
+                        <th style="width: 10%; text-align: center;">Ngày Bắt Đầu</th>
+                        <th style="width: 10%; text-align: center;">Ngày Kết Thúc</th>
+                        <th style="width: 9%; text-align: center;">Trạng Thái</th>
+                        <th style="width: 80px; text-align: center;">Thao Tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -165,7 +139,7 @@
                         <c:otherwise>
                             <c:forEach var="v" items="${vouchers}" varStatus="loop">
                                 <tr>
-                                    <td class="text-center" style="color:var(--muted); font-weight: 600;">${loop.index + 1}</td>
+                                    <td class="text-center" style="color:var(--muted); font-weight: 500; font-variant-numeric: tabular-nums;">${loop.index + 1}</td>
                                     <td>
                                         <span class="code-pill">${v.MaVoucher}</span>
                                     </td>
@@ -173,36 +147,27 @@
                                     <td>
                                         <c:choose>
                                             <c:when test="${v.LoaiGiam == 'PERCENT' or (not empty v.GiamGia and v.GiamGia <= 100)}">
-                                                <span class="badge badge-warning">
-                                                    Giảm ${v.GiamGia}%
-                                                </span>
+                                                <span class="badge badge-warning">Giảm ${v.GiamGia}%</span>
                                                 <c:if test="${not empty v.GiamToiDa and v.GiamToiDa > 0}">
                                                     <div style="font-size:11px; color:var(--muted); margin-top:2px;">Tối đa <fmt:formatNumber value="${v.GiamToiDa}" type="number" groupingUsed="true"/> đ</div>
                                                 </c:if>
                                             </c:when>
                                             <c:otherwise>
-                                                <span class="price text-right" style="font-weight: 700; color: var(--text-primary);">
+                                                <span class="price tabular" style="font-weight: 600; color: var(--text-primary);">
                                                     <fmt:formatNumber value="${not empty v.GiamGia ? v.GiamGia : 0}" type="number" groupingUsed="true"/> đ
                                                 </span>
                                             </c:otherwise>
                                         </c:choose>
                                     </td>
-                                    <td style="font-size: 13px; color: var(--muted);">
-                                        Đơn từ <strong style="color:var(--text-primary); font-variant-numeric: tabular-nums;"><fmt:formatNumber value="${not empty v.DonToiThieu ? v.DonToiThieu : 0}" type="number" groupingUsed="true"/> đ</strong>
-                                        <c:if test="${not empty v.NgayKetThuc}">
-                                            <div style="font-size:11px; color:var(--muted); margin-top:2px;">HSD: ${v.NgayKetThuc}</div>
-                                        </c:if>
+                                    <td class="text-right tabular" style="font-weight: 500; color: var(--text-primary);">
+                                        <fmt:formatNumber value="${not empty v.DonToiThieu ? v.DonToiThieu : 0}" type="number" groupingUsed="true"/> đ
                                     </td>
-                                    <td class="text-center" style="font-weight: 700; font-variant-numeric: tabular-nums;">${v.SoLuong > 0 ? v.SoLuong : '∞'}</td>
-                                    <td class="text-center" style="font-weight: 700; font-variant-numeric: tabular-nums; color: ${v.DaSuDung > 0 ? 'var(--warning)' : 'var(--muted)'};">${v.DaSuDung}</td>
+                                    <td class="text-center tabular" style="font-weight: 500;">
+                                        <span style="color: ${v.DaSuDung > 0 ? 'var(--warning)' : 'var(--muted)'};">${v.DaSuDung}</span> / ${v.SoLuong > 0 ? v.SoLuong : '∞'}
+                                    </td>
+                                    <td class="text-center tabular" style="font-size: 12.5px; color: var(--muted);">${not empty v.NgayBatDau ? v.NgayBatDau : '-'}</td>
+                                    <td class="text-center tabular" style="font-size: 12.5px; color: var(--muted);">${not empty v.NgayKetThuc ? v.NgayKetThuc : '-'}</td>
                                     <td class="text-center">
-                                        <c:if test="${not empty v.DonHangSuDung and v.DonHangSuDung != 'null'}">
-                                            <a href="${pageContext.request.contextPath}/OrderServlet?search=${fn:replace(v.DonHangSuDung, 'Đơn hàng #', '')}" style="color:var(--brand-accent); font-weight:600; font-family:var(--font-mono); font-size:12.5px;" title="Mở chi tiết hóa đơn">
-                                                ${v.DonHangSuDung}
-                                            </a>
-                                        </c:if>
-                                    </td>
-                                    <td>
                                         <c:choose>
                                             <c:when test="${v.TrangThaiCode == 'locked' or v.TrangThai == 0}">
                                                 <span class="badge badge-danger">Đã khóa</span>
@@ -219,10 +184,18 @@
                                         </c:choose>
                                     </td>
                                     <td class="text-center">
-                                        <a href="${pageContext.request.contextPath}/VoucherServlet?action=toggleStatus&id=${v.ID_Voucher}" 
+                                        <a href="${pageContext.request.contextPath}/VoucherServlet?action=toggleStatus&id=${v.ID_Voucher}"
                                            onclick="saveScrollPos(); return confirm('Bạn có chắc chắn muốn ${v.TrangThai == 1 ? 'Khóa' : 'Mở khóa'} voucher ${v.MaVoucher}?');"
-                                           class="btn ${v.TrangThai == 1 ? 'btn-outline' : 'btn-primary'} btn-sm" style="height: 28px; padding: 0 8px;">
-                                            ${v.TrangThai == 1 ? 'Khóa' : 'Mở'}
+                                           class="btn-icon-sm ${v.TrangThai == 1 ? '' : 'btn-icon-accent'}"
+                                           title="${v.TrangThai == 1 ? 'Khóa voucher' : 'Mở khóa voucher'}">
+                                            <c:choose>
+                                                <c:when test="${v.TrangThai == 1}">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </a>
                                     </td>
                                 </tr>
@@ -248,7 +221,7 @@
                     <div class="form-group">
                         <label>Cấu trúc mã VIP (Tiền tố VIP + tối đa 5 ký tự chữ/số):</label>
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <input type="text" value="VIP" readonly style="width: 65px; height: var(--control-h); background: var(--raised); color: var(--brand-accent); font-weight: 800; text-align: center; border: 1px solid var(--control-border); border-radius: var(--radius-control); cursor: not-allowed;">
+                            <input type="text" value="VIP" readonly style="width: 64px; height: var(--control-h); background: var(--raised); color: var(--brand-accent); font-weight: 600; text-align: center; border: 1px solid var(--control-border); border-radius: var(--radius-control); cursor: not-allowed;">
                             <input type="text" name="vipNumber" id="vipNumber" class="form-control" maxlength="5" pattern="[a-zA-Z0-9]{1,5}" placeholder="Tối đa 5 ký tự (VD: ATND, 88888)" title="Vui lòng nhập chữ hoặc số (từ 1 đến 5 ký tự, không dấu)" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')" required style="font-weight: 700; letter-spacing: 1px;">
                             <button type="button" class="btn btn-outline btn-sm" onclick="generateRandomVipNumber()">5 Ký tự ngẫu nhiên</button>
                         </div>

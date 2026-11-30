@@ -17,10 +17,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/procurement?uc=UC082" class="btn ${activeUc == 'UC082' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách Nhà cung cấp</a>
-        <a href="${pageContext.request.contextPath}/procurement?uc=UC086" class="btn ${activeUc == 'UC086' ? 'btn-primary' : 'btn-outline'} btn-sm">Đơn đặt hàng nhập (PO)</a>
-        <a href="${pageContext.request.contextPath}/procurement?uc=UC091" class="btn ${activeUc == 'UC091' ? 'btn-primary' : 'btn-outline'} btn-sm">Lịch sử kiểm kê kho</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/procurement?uc=UC082" class="duna-tab ${activeUc == 'UC082' ? 'active' : ''}">Danh sách Nhà cung cấp</a>
+        <a href="${pageContext.request.contextPath}/procurement?uc=UC086" class="duna-tab ${activeUc == 'UC086' ? 'active' : ''}">Đơn đặt hàng nhập (PO)</a>
+        <a href="${pageContext.request.contextPath}/procurement?uc=UC091" class="duna-tab ${activeUc == 'UC091' ? 'active' : ''}">Lịch sử kiểm kê kho</a>
     </div>
 
     <div class="toolbar-section">

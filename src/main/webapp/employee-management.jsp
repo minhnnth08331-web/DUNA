@@ -13,8 +13,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý nhân sự — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -64,7 +64,7 @@
             </div>
 
             <div class="table-wrap" style="margin-bottom: 28px;">
-                <table class="styled-table">
+                <table id="managersTable" class="styled-table duna-datatable">
                     <thead>
                         <tr>
                             <th style="width: 14%;">Mã QL</th>
@@ -125,7 +125,7 @@
             </div>
 
             <div class="table-wrap">
-                <table class="styled-table">
+                <table id="staffTable" class="styled-table duna-datatable">
                     <thead>
                         <tr>
                             <th style="width: 14%;">Mã NV</th>
@@ -175,37 +175,6 @@
                     </tbody>
                 </table>
             </div>
-
-            <%-- Thanh phân trang --%>
-            <c:if test="${totalPages > 1}">
-                <c:set var="urlParams" value="${not empty param.searchQuery ? '&searchQuery='.concat(param.searchQuery) : ''}${not empty param.statusFilter ? '&statusFilter='.concat(param.statusFilter) : ''}" />
-                <div class="pagination-bar">
-                    <c:choose>
-                        <c:when test="${currentPage > 1}">
-                            <a href="?page=${currentPage - 1}${urlParams}" title="Trang trước">&#10094;</a>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="page-arrow disabled">&#10094;</span>
-                        </c:otherwise>
-                    </c:choose>
-                    <c:forEach begin="1" end="${totalPages}" var="i">
-                        <a href="?page=${i}${urlParams}" class="${currentPage == i ? 'active' : ''}">${i}</a>
-                    </c:forEach>
-                    <c:choose>
-                        <c:when test="${currentPage < totalPages}">
-                            <a href="?page=${currentPage + 1}${urlParams}" title="Trang sau">&#10095;</a>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="page-arrow disabled">&#10095;</span>
-                        </c:otherwise>
-                    </c:choose>
-                    <div class="page-jump-box">
-                        <span>Đến trang:</span>
-                        <input type="number" min="1" max="${totalPages}" placeholder="Số" onkeydown="if(event.key==='Enter') jumpToPage(this, '${urlParams}', ${totalPages})">
-                        <button type="button" onclick="jumpToPage(this.previousElementSibling, '${urlParams}', ${totalPages})">Đi &#10140;</button>
-                    </div>
-                </div>
-            </c:if>
         </div>
     </div>
 

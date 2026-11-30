@@ -156,14 +156,42 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
+        if ("1".equals(req.getParameter("ajaxPendingPos"))) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("success", Boolean.TRUE);
+            out.put("orders", orderDAO.listActivePosPendingOrders());
+            writeJson(resp, 200, out);
+            return;
+        }
+
+        if ("1".equals(req.getParameter("ajaxPosState"))) {
+            long oid = RequestUtil.getLong(req, "orderId", RequestUtil.getLong(req, "id", 0L));
+            writeJson(resp, 200, orderDAO.getPosOrderState(oid));
+            return;
+        }
+
+        if ("detail".equalsIgnoreCase(view)) {
+            long oid = RequestUtil.getLong(req, "id", 0L);
+            Map<String, Object> orderDetail = oid > 0 ? orderDAO.getClassicOrderFullDetail(oid) : null;
+            if (orderDetail == null) {
+                resp.sendRedirect(req.getContextPath() + "/OrderServlet?error=not_found");
+                return;
+            }
+            req.setAttribute("order", orderDetail);
+            req.setAttribute("currentVat", orderDAO.getVatRate());
+            forwardView(req, resp, "/chi-tiet-hoa-don.jsp");
+            return;
+        }
+
         if ("sell".equalsIgnoreCase(view)) {
             req.setAttribute("listKH", orderDAO.listPosCustomers());
             req.setAttribute("listSP", orderDAO.listPosProducts());
+            req.setAttribute("pendingOrders", orderDAO.listActivePosPendingOrders());
             req.setAttribute("currentVat", orderDAO.getVatRate());
             long holdId = RequestUtil.getLong(req, "holdId", 0L);
             if (holdId > 0) {
                 req.setAttribute("holdId", holdId);
-                req.setAttribute("holdInfo", orderDAO.getHoldOrderInfo(holdId));
+                req.setAttribute("holdInfo", orderDAO.getPosOrderState(holdId));
             }
             forwardView(req, resp, "/ban-hang.jsp");
             return;
@@ -214,31 +242,29 @@ public class OrderServlet extends BaseServlet {
         }
         String trangThai = RequestUtil.getString(req, "status", RequestUtil.getString(req, "trangThai", ""));
         String payMethod = RequestUtil.getString(req, "pay", RequestUtil.getString(req, "paymentMethod", ""));
+        String custType = RequestUtil.getString(req, "custType", "");
         String fromDate = RequestUtil.getSafeDate(req, "fromDate", "");
         String toDate = RequestUtil.getSafeDate(req, "toDate", "");
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
-        int pageSize = 20;
+        int pageSize = 500;
 
-        List<Map<String, Object>> listDH = orderDAO.listClassicOrders(search, trangThai, payMethod, fromDate, toDate, (page - 1) * pageSize, pageSize);
-        int total = orderDAO.countClassicOrders(search, trangThai, payMethod, fromDate, toDate);
-        int totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
+        List<Map<String, Object>> listDH = orderDAO.listClassicOrderSummaries(search, trangThai, payMethod, custType, fromDate, toDate, (page - 1) * pageSize, pageSize);
+        int total = listDH.size();
+        int totalPages = 1;
 
         if (wantsJson(req)) {
             writeOkJson(resp, "UC104", "Thanh cong", listDH);
             return;
         }
-        Map<String, Object> kpi = orderDAO.getClassicOrderKpiCounts();
-        req.setAttribute("stat_totalOrders", kpi.get("stat_totalOrders"));
-        req.setAttribute("stat_completedOrders", kpi.get("stat_completedOrders"));
-        req.setAttribute("stat_cancelledOrders", kpi.get("stat_cancelledOrders"));
         req.setAttribute("listDH", listDH);
-        req.setAttribute("currentPage", page);
-        req.setAttribute("totalPages", totalPages);
+        req.setAttribute("currentPage", 1);
+        req.setAttribute("totalPages", 1);
         req.setAttribute("p_search", search);
         req.setAttribute("p_status", trangThai);
         req.setAttribute("p_trangThai", trangThai);
         req.setAttribute("p_pay", payMethod);
         req.setAttribute("p_paymentMethod", payMethod);
+        req.setAttribute("p_custType", custType);
         req.setAttribute("p_fromDate", fromDate);
         req.setAttribute("p_toDate", toDate);
         forwardView(req, resp, "/quan-ly-hoa-don.jsp");
@@ -316,17 +342,83 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
+        if ("createPendingPosOrder".equalsIgnoreCase(action)) {
+            Map<String, Object> created = orderDAO.createEmptyPosOrder(userId);
+            created.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+            writeJson(resp, 200, created);
+            return;
+        }
+
+        if ("addPosItem".equalsIgnoreCase(action) || "updatePosItemQty".equalsIgnoreCase(action) || "removePosItem".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "orderId", 0L);
+            int variantId = RequestUtil.getInt(req, "variantId", 0);
+            int qtyDelta = RequestUtil.getInt(req, "qtyDelta", 1);
+            Integer exactQty = null;
+            if ("removePosItem".equalsIgnoreCase(action)) {
+                exactQty = 0;
+            } else if (req.getParameter("exactQty") != null && !req.getParameter("exactQty").trim().isEmpty()) {
+                exactQty = RequestUtil.getInt(req, "exactQty", 0);
+            }
+            if (orderId <= 0 || variantId <= 0) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Thiếu thông tin hóa đơn hoặc biến thể sản phẩm.");
+                writeJson(resp, 400, err);
+                return;
+            }
+            Map<String, Object> state = orderDAO.addOrUpdatePosItem(orderId, variantId, qtyDelta, exactQty);
+            state.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+            writeJson(resp, 200, state);
+            return;
+        }
+
+        if ("cancelPosOrder".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "orderId", 0L);
+            int affected = orderService.cancelOrder(orderId, "POS_CANCEL", "Hủy hóa đơn chờ tại quầy POS", userId);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("success", affected > 0);
+            out.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+            out.put("message", affected > 0 ? "Đã hủy hóa đơn chờ và hoàn trả tồn kho." : "Không thể hủy hóa đơn này.");
+            writeJson(resp, 200, out);
+            return;
+        }
+
+        if ("finalizeDetail".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
+            String payMethod = RequestUtil.getString(req, "payMethod", "Tiền mặt");
+            int affected = orderDAO.finalizePendingOrderFromDetail(orderId, userId, payMethod);
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + orderId + (affected > 0 ? "&success=completed" : "&error=status_update_failed"));
+            return;
+        }
+
+        if ("addNote".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
+            String note = RequestUtil.getString(req, "note", "");
+            if (orderId > 0 && !note.isEmpty()) {
+                orderService.addNote(orderId, userId, note, true);
+                orderDAO.updateOrderNote(orderId, note);
+            }
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + orderId + "&success=updated");
+            return;
+        }
+
         if ("changeStatus".equalsIgnoreCase(action) || "cancel".equalsIgnoreCase(action)) {
             long id = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
             String st = RequestUtil.getString(req, "status", RequestUtil.getString(req, "trangThai", ""));
+            String returnTo = RequestUtil.getString(req, "returnTo", "");
             String stLower = st.toLowerCase();
             int affected;
             if ("cancel".equalsIgnoreCase(action) || stLower.contains("hủy") || stLower.contains("huy") || "CANCELLED".equalsIgnoreCase(st)) {
-                affected = orderService.cancelOrder(id, "STAFF_CANCEL", "Hóa đơn chờ bị hủy từ sổ hóa đơn", userId);
+                affected = orderService.cancelOrder(id, "STAFF_CANCEL", "Hóa đơn chờ bị hủy", userId);
             } else {
-                int delivered = orderService.deliverOrder(id, userId);
-                int completed = orderService.completeOrder(id);
-                affected = Math.max(delivered, completed);
+                int posDone = orderDAO.finalizePendingOrderFromDetail(id, userId, RequestUtil.getString(req, "payMethod", "Tiền mặt"));
+                if (posDone > 0) {
+                    affected = posDone;
+                } else {
+                    int delivered = orderService.deliverOrder(id, userId);
+                    int completed = orderService.completeOrder(id);
+                    affected = Math.max(delivered, completed);
+                }
             }
             if (wantsJson(req) || "1".equals(req.getParameter("ajax"))) {
                 Map<String, Object> out = new LinkedHashMap<>();
@@ -337,7 +429,11 @@ public class OrderServlet extends BaseServlet {
                 writeJson(resp, affected > 0 ? 200 : 400, out);
                 return;
             }
-            resp.sendRedirect(req.getContextPath() + "/OrderServlet?" + (affected > 0 ? "success=1" : "error=status_update_failed"));
+            if ("detail".equalsIgnoreCase(returnTo) && id > 0) {
+                resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + id + (affected > 0 ? "&success=updated" : "&error=status_update_failed"));
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/OrderServlet?" + (affected > 0 ? "success=1" : "error=status_update_failed"));
+            }
             return;
         }
 

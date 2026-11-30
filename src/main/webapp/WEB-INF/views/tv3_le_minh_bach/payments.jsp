@@ -14,10 +14,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/payments?uc=UC132" class="btn ${activeUc == 'UC132' ? 'btn-primary' : 'btn-outline'} btn-sm">Phương thức thanh toán</a>
-        <a href="${pageContext.request.contextPath}/payments?uc=UC138" class="btn ${activeUc == 'UC138' ? 'btn-primary' : 'btn-outline'} btn-sm">Lịch sử giao dịch</a>
-        <a href="${pageContext.request.contextPath}/payments?uc=UC130" class="btn ${activeUc == 'UC130' ? 'btn-primary' : 'btn-outline'} btn-sm">Thống kê doanh số đơn</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/payments?uc=UC132" class="duna-tab ${activeUc == 'UC132' ? 'active' : ''}">Phương thức thanh toán</a>
+        <a href="${pageContext.request.contextPath}/payments?uc=UC138" class="duna-tab ${activeUc == 'UC138' ? 'active' : ''}">Lịch sử giao dịch</a>
+        <a href="${pageContext.request.contextPath}/payments?uc=UC130" class="duna-tab ${activeUc == 'UC130' ? 'active' : ''}">Thống kê doanh số đơn</a>
     </div>
 
     <div class="toolbar-section">

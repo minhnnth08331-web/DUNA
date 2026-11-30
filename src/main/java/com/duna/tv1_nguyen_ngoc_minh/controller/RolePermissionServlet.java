@@ -22,6 +22,13 @@ public class RolePermissionServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String view = RequestUtil.getString(req, "view", "");
+        if ("add".equalsIgnoreCase(view)) {
+            req.setAttribute("roles", authService.listRoles(""));
+            req.setAttribute("permissions", authService.listPermissions(""));
+            forwardView(req, resp, "/WEB-INF/views/tv1_nguyen_ngoc_minh/them-vai-tro.jsp");
+            return;
+        }
         String uc = RequestUtil.getString(req, "uc", "UC001");
         String keyword = RequestUtil.getString(req, "keyword", "");
         int roleId = RequestUtil.getInt(req, "roleId", 1);
@@ -46,6 +53,25 @@ public class RolePermissionServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String action = RequestUtil.getString(req, "action", "");
+        if ("createRoleFull".equals(action)) {
+            String roleCode = RequestUtil.getString(req, "roleCode", "");
+            String roleName = RequestUtil.getString(req, "roleName", "");
+            String description = RequestUtil.getString(req, "description", "");
+            int[] permIds = parseIntArray(req.getParameterValues("permissionIds"));
+            int res = authService.createRoleWithPermissions(roleCode, roleName, description, permIds);
+            if (wantsJson(req)) {
+                writeOkJson(resp, action, res > 0 ? "Da tao vai tro" : "Khong hop le", Math.max(res, 0));
+                return;
+            }
+            if (res > 0) {
+                resp.sendRedirect(req.getContextPath() + "/roles?msg=role_created");
+            } else if (res == -1) {
+                resp.sendRedirect(req.getContextPath() + "/roles?view=add&error=duplicate");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/roles?view=add&error=invalid");
+            }
+            return;
+        }
         int affected = 0;
         if ("createRole".equals(action)) {
             affected = authService.createRole(RequestUtil.getString(req, "roleCode", ""),
@@ -70,5 +96,29 @@ public class RolePermissionServlet extends BaseServlet {
         } else {
             resp.sendRedirect(req.getContextPath() + "/roles?msg=" + (affected > 0 ? "ok" : "skip"));
         }
+    }
+
+    private int[] parseIntArray(String[] raw) {
+        if (raw == null || raw.length == 0) {
+            return new int[0];
+        }
+        int[] parsed = new int[raw.length];
+        int idx = 0;
+        for (String item : raw) {
+            if (item == null || item.trim().isEmpty()) {
+                continue;
+            }
+            try {
+                int val = Integer.parseInt(item.trim());
+                if (val > 0) {
+                    parsed[idx++] = val;
+                }
+            } catch (NumberFormatException ignored) {
+                // Bo qua gia tri id khong hop le
+            }
+        }
+        int[] result = new int[idx];
+        System.arraycopy(parsed, 0, result, 0, idx);
+        return result;
     }
 }

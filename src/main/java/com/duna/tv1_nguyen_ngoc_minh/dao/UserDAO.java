@@ -49,6 +49,7 @@ public class UserDAO extends BaseDAO {
 
     public List<Map<String, Object>> uc012_filterUsersByRoleAndStatusPaged(String roleCode, String status, String keyword, int offset, int limit) {
         String sql = "SELECT u.user_id, ISNULL(e.employee_code, ISNULL(c.customer_code, '-')) AS linked_code, "
+                + "ISNULL(e.employee_code, ISNULL(c.customer_code, 'TK' + RIGHT('0000' + CAST(u.user_id AS VARCHAR(10)), 4))) AS display_code, "
                 + "e.employee_id AS linked_emp_id, c.customer_id AS linked_cust_id, "
                 + "u.email, u.phone, u.full_name, r.role_code, ISNULL(mt.tier_name, r.role_name) AS linked_info, "
                 + "u.status, CONVERT(VARCHAR(16), u.last_login_at, 120) AS last_login_at "
@@ -97,10 +98,21 @@ public class UserDAO extends BaseDAO {
                 + "SELECT ?, ?, ?, ?, role_id, 'ACTIVE', 1 FROM roles WHERE role_code = 'CUSTOMER'";
         long newUserId = executeInsertGetId(insertUserSql, email, phone, passwordHash, fullName);
         if (newUserId > 0) {
-            String custCode = String.format("KH%06d", newUserId);
+            Integer nextNum = queryOne("SELECT ISNULL(MAX(customer_id), 0) + 1 FROM customers", rs -> rs.getInt(1));
+            int n = nextNum != null ? nextNum : 1;
+            String custCode = String.format("KH%06d", n);
+            while (queryInt("SELECT COUNT(*) FROM customers WHERE customer_code = ?", custCode) > 0) {
+                n++;
+                custCode = String.format("KH%06d", n);
+            }
             String insertCustSql = "INSERT INTO customers (user_id, customer_code, full_name, phone, email, gender, tier_id) "
                     + "VALUES (?, ?, ?, ?, ?, 'MALE', (SELECT TOP 1 tier_id FROM membership_tiers ORDER BY min_spend ASC))";
-            executeUpdate(insertCustSql, newUserId, custCode, fullName, phone, email);
+            long newCustId = executeInsertGetId(insertCustSql, newUserId, custCode, fullName, phone, email);
+            if (newCustId > 0) {
+                executeUpdate("IF NOT EXISTS (SELECT 1 FROM loyalty_accounts WHERE customer_id = ?) "
+                        + "INSERT INTO loyalty_accounts (customer_id, points_balance, lifetime_points) VALUES (?, 0, 0)",
+                        newCustId, newCustId);
+            }
         }
         return newUserId;
     }
@@ -316,5 +328,9 @@ public class UserDAO extends BaseDAO {
 
     public Integer findEmployeeIdByUserId(int userId) {
         return queryOne("SELECT TOP 1 employee_id FROM employees WHERE user_id = ?", rs -> rs.getInt(1), userId);
+    }
+
+    public Integer findCustomerIdByUserId(int userId) {
+        return queryOne("SELECT TOP 1 customer_id FROM customers WHERE user_id = ?", rs -> rs.getInt(1), userId);
     }
 }

@@ -17,6 +17,8 @@ D:\fpt\DUNA\src\main\java\com\duna\common\util\FileUploadUtil.java
 D:\fpt\DUNA\src\main\java\com\duna\common\util\JsonUtil.java
 D:\fpt\DUNA\src\main\java\com\duna\common\util\PasswordUtil.java
 D:\fpt\DUNA\src\main\java\com\duna\common\util\RequestUtil.java
+D:\fpt\DUNA\src\main\java\com\duna\storefront\controller\ShopServlet.java
+D:\fpt\DUNA\src\main\java\com\duna\storefront\dao\ShopDAO.java
 D:\fpt\DUNA\src\main\java\com\duna\tv1_nguyen_ngoc_minh\controller\AuthServlet.java
 D:\fpt\DUNA\src\main\java\com\duna\tv1_nguyen_ngoc_minh\controller\CategoryCatalogServlet.java
 D:\fpt\DUNA\src\main\java\com\duna\tv1_nguyen_ngoc_minh\controller\CustomerServlet.java

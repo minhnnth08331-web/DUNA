@@ -17,12 +17,12 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/categories?uc=UC039" class="btn ${activeUc == 'UC039' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh mục sản phẩm</a>
-        <a href="${pageContext.request.contextPath}/categories?uc=UC042" class="btn ${activeUc == 'UC042' ? 'btn-primary' : 'btn-outline'} btn-sm">Bộ sưu tập</a>
-        <a href="${pageContext.request.contextPath}/categories?uc=UC044" class="btn ${activeUc == 'UC044' ? 'btn-primary' : 'btn-outline'} btn-sm">Thương hiệu</a>
-        <a href="${pageContext.request.contextPath}/categories?uc=UC046" class="btn ${activeUc == 'UC046' ? 'btn-primary' : 'btn-outline'} btn-sm">Bảng màu sắc</a>
-        <a href="${pageContext.request.contextPath}/categories?uc=UC048" class="btn ${activeUc == 'UC048' ? 'btn-primary' : 'btn-outline'} btn-sm">Bảng kích cỡ (Size)</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/categories?uc=UC039" class="duna-tab ${activeUc == 'UC039' ? 'active' : ''}">Danh mục sản phẩm</a>
+        <a href="${pageContext.request.contextPath}/categories?uc=UC042" class="duna-tab ${activeUc == 'UC042' ? 'active' : ''}">Bộ sưu tập</a>
+        <a href="${pageContext.request.contextPath}/categories?uc=UC044" class="duna-tab ${activeUc == 'UC044' ? 'active' : ''}">Thương hiệu</a>
+        <a href="${pageContext.request.contextPath}/categories?uc=UC046" class="duna-tab ${activeUc == 'UC046' ? 'active' : ''}">Bảng màu sắc</a>
+        <a href="${pageContext.request.contextPath}/categories?uc=UC048" class="duna-tab ${activeUc == 'UC048' ? 'active' : ''}">Bảng kích cỡ (Size)</a>
     </div>
 
     <div class="toolbar-section">

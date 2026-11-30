@@ -14,10 +14,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/cart?uc=UC094" class="btn ${activeUc == 'UC094' ? 'btn-primary' : 'btn-outline'} btn-sm">Giỏ hàng đang hoạt động</a>
-        <a href="${pageContext.request.contextPath}/cart?uc=UC100" class="btn ${activeUc == 'UC100' ? 'btn-primary' : 'btn-outline'} btn-sm">Giỏ hàng bỏ quên</a>
-        <a href="${pageContext.request.contextPath}/cart?uc=UC101" class="btn ${activeUc == 'UC101' ? 'btn-primary' : 'btn-outline'} btn-sm">Sản phẩm yêu thích</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/cart?uc=UC094" class="duna-tab ${activeUc == 'UC094' ? 'active' : ''}">Giỏ hàng đang hoạt động</a>
+        <a href="${pageContext.request.contextPath}/cart?uc=UC100" class="duna-tab ${activeUc == 'UC100' ? 'active' : ''}">Giỏ hàng bỏ quên</a>
+        <a href="${pageContext.request.contextPath}/cart?uc=UC101" class="duna-tab ${activeUc == 'UC101' ? 'active' : ''}">Sản phẩm yêu thích</a>
     </div>
 
     <%@ include file="/WEB-INF/views/common/result-table.jspf" %>

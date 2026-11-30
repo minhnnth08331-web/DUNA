@@ -9,6 +9,7 @@
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
     <c:if test="${param.msg == 'created'}"><div class="alert alert-success">Đã tạo mới tài khoản &amp; hồ sơ khách hàng liên kết 1:1 thành công.</div></c:if>
     <c:if test="${param.msg == 'weak_password'}"><div class="alert alert-danger">Mật khẩu phải tối thiểu 6 ký tự và chứa cả chữ cái lẫn chữ số!</div></c:if>
+    <c:if test="${param.msg == 'invalid_phone'}"><div class="alert alert-danger">Số điện thoại không hợp lệ! Phải bắt đầu bằng số 0 và gồm đúng 10 chữ số (03, 05, 07, 08, 09).</div></c:if>
     <c:if test="${param.msg == 'duplicate_user'}"><div class="alert alert-danger">Email hoặc số điện thoại đã tồn tại trên hệ thống.</div></c:if>
     <c:if test="${param.msg == 'has_orders'}"><div class="alert alert-warning">Không thể xóa tài khoản đã phát sinh đơn hàng hoặc hồ sơ nhân sự. Hãy dùng nút Khóa TK để giữ toàn vẹn dữ liệu!</div></c:if>
     <c:if test="${param.msg == 'token'}"><div class="alert alert-success">Đã tạo Token đặt lại mật khẩu: <code>${param.token}</code> (hiệu lực 30 phút).</div></c:if>
@@ -50,25 +51,25 @@
     </div>
 
     <!-- Thanh chuyển Tab -->
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
+    <div class="duna-tabs">
         <a href="${pageContext.request.contextPath}/users?uc=UC010"
-           class="btn ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' ? 'btn-primary' : 'btn-outline'} btn-sm">
+           class="duna-tab ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' ? 'active' : ''}">
             Danh sách Tài khoản
         </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC021"
-           class="btn ${activeUc == 'UC021' ? 'btn-primary' : 'btn-outline'} btn-sm">
+           class="duna-tab ${activeUc == 'UC021' ? 'active' : ''}">
             Sổ địa chỉ nhận hàng
         </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC014"
-           class="btn ${activeUc == 'UC014' ? 'btn-primary' : 'btn-outline'} btn-sm">
+           class="duna-tab ${activeUc == 'UC014' ? 'active' : ''}">
             Lịch sử Đăng nhập
         </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC015&onlyFailed=1"
-           class="btn ${activeUc == 'UC015' ? 'btn-primary' : 'btn-outline'} btn-sm">
+           class="duna-tab ${activeUc == 'UC015' ? 'active' : ''}">
             Cảnh báo Đăng nhập sai
         </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC025"
-           class="btn ${activeUc == 'UC025' ? 'btn-primary' : 'btn-outline'} btn-sm">
+           class="duna-tab ${activeUc == 'UC025' ? 'active' : ''}">
             Nhật ký Kiểm toán (Audit Logs)
         </a>
     </div>
@@ -195,92 +196,101 @@
 
         <c:otherwise>
             <div class="table-wrap">
-                <table class="data-table">
+                <table id="usersTable" class="data-table duna-datatable">
                     <thead>
                     <tr>
-                        <th>Mã TK</th>
-                        <th>Hồ sơ liên kết</th>
-                        <th>Email đăng nhập</th>
-                        <th>SĐT</th>
-                        <th>Họ và tên</th>
-                        <th>Vai trò</th>
-                        <th>Hạng / Chức danh</th>
+                        <th style="width: 52px; text-align: center;">STT</th>
+                        <th style="width: 124px;">Mã liên kết</th>
+                        <th>Họ tên &amp; Liên hệ</th>
+                        <th>Vai trò &amp; Phân hạng</th>
                         <th>Đăng nhập cuối</th>
-                        <th>Trạng thái</th>
-                        <th style="text-align:center;">Thao tác</th>
+                        <th style="text-align: center;">Trạng thái</th>
+                        <th style="width: 164px; text-align:center;">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <c:forEach items="${resultRows}" var="u">
+                    <c:forEach items="${resultRows}" var="u" varStatus="loop">
                         <tr>
-                            <td style="font-weight:700;">#${u.user_id}</td>
-                            <td>
+                            <td class="text-center tabular" style="color:var(--muted); font-weight:500;">${loop.index + 1}</td>
+                            <td style="white-space:nowrap;">
                                 <c:choose>
                                     <c:when test="${u.role_code == 'CUSTOMER' && u.linked_code != '-'}">
-                                        <a href="${pageContext.request.contextPath}/CustomerServlet?search=${u.linked_code}" class="badge badge-neutral"><code>${u.linked_code}</code></a>
+                                        <a href="${pageContext.request.contextPath}/CustomerServlet?search=${u.linked_code}" class="code-pill" style="text-decoration:none;" title="Mở hồ sơ khách hàng ${u.linked_code}">${u.linked_code}</a>
                                     </c:when>
                                     <c:when test="${u.linked_code != '-' and not empty u.linked_emp_id}">
-                                        <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${u.linked_emp_id}&mode=view" class="badge badge-info" title="Mở hồ sơ nhân sự ${u.linked_code}"><code>${u.linked_code}</code></a>
+                                        <a href="${pageContext.request.contextPath}/EmployeeDetailServlet?id=${u.linked_emp_id}&mode=view" class="code-pill" style="text-decoration:none; color:var(--brand-accent); border-color:var(--brand-accent-tint); background:var(--brand-accent-tint);" title="Mở hồ sơ nhân sự ${u.linked_code}">${u.linked_code}</a>
                                     </c:when>
                                     <c:when test="${u.linked_code != '-'}">
-                                        <a href="${pageContext.request.contextPath}/EmployeeManagementServlet?searchQuery=${u.linked_code}" class="badge badge-info"><code>${u.linked_code}</code></a>
+                                        <a href="${pageContext.request.contextPath}/EmployeeManagementServlet?searchQuery=${u.linked_code}" class="code-pill" style="text-decoration:none;" title="Mở hồ sơ nhân sự ${u.linked_code}">${u.linked_code}</a>
                                     </c:when>
-                                    <c:otherwise>—</c:otherwise>
+                                    <c:otherwise>
+                                        <span class="code-pill">${u.display_code}</span>
+                                    </c:otherwise>
                                 </c:choose>
                             </td>
-                            <td>${u.email}</td>
-                            <td>${not empty u.phone ? u.phone : '—'}</td>
-                            <td style="font-weight:600;">${u.full_name}</td>
-                            <td><span class="badge ${u.role_code == 'ADMIN' || u.role_code == 'MANAGER' ? 'badge-warning' : 'badge-neutral'}">${u.role_code}</span></td>
-                            <td>${u.linked_info}</td>
-                            <td style="font-size:12px;color:var(--muted);">${not empty u.last_login_at ? u.last_login_at : 'Chưa đăng nhập'}</td>
                             <td>
-                                <span class="badge ${u.status == 'ACTIVE' ? 'badge-success' : 'badge-danger'}">${u.status}</span>
+                                <div style="font-weight:600;color:var(--text-primary);">${u.full_name}</div>
+                                <div style="font-size:12px;color:var(--muted);">${u.email}${not empty u.phone ? ' • '.concat(u.phone) : ''}</div>
+                            </td>
+                            <td>
+                                <span class="badge ${u.role_code == 'ADMIN' || u.role_code == 'MANAGER' ? 'badge-warning' : 'badge-neutral'}">
+                                    <c:choose>
+                                        <c:when test="${u.role_code == 'ADMIN'}">Quản trị</c:when>
+                                        <c:when test="${u.role_code == 'MANAGER'}">Quản lý</c:when>
+                                        <c:when test="${u.role_code == 'STAFF'}">Nhân viên</c:when>
+                                        <c:when test="${u.role_code == 'CUSTOMER'}">Khách hàng</c:when>
+                                        <c:otherwise>${u.role_code}</c:otherwise>
+                                    </c:choose>
+                                </span>
+                                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${u.linked_info}</div>
+                            </td>
+                            <td style="font-size:12px;color:var(--muted);white-space:nowrap;">${not empty u.last_login_at ? u.last_login_at : 'Chưa đăng nhập'}</td>
+                            <td class="text-center" style="white-space:nowrap;">
+                                <span class="badge ${u.status == 'ACTIVE' ? 'badge-success' : 'badge-danger'}">${u.status == 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'}</span>
                             </td>
                             <td style="text-align:center; white-space:nowrap;">
-                                <div style="display:inline-flex; gap:4px; flex-wrap:nowrap;">
-                                    <button type="button" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;"
-                                            onclick="openEditUser('${u.user_id}','${u.full_name}','${u.phone}','${u.email}')">Sửa / MK</button>
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC021&userId=${u.user_id}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Địa chỉ</a>
-                                    <a href="${pageContext.request.contextPath}/users?uc=UC014&keyword=${u.email}" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">Log ĐN</a>
+                                <div style="display:inline-flex; gap:4px; flex-wrap:nowrap; align-items:center;">
+                                    <button type="button" class="btn-icon-sm" title="Sửa hồ sơ &amp; mật khẩu"
+                                            onclick="openEditUser('${u.user_id}','${u.full_name}','${u.phone}','${u.email}')">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    </button>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC021&userId=${u.user_id}" class="btn-icon-sm" title="Xem sổ địa chỉ">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </a>
+                                    <a href="${pageContext.request.contextPath}/users?uc=UC014&keyword=${u.email}" class="btn-icon-sm" title="Lịch sử đăng nhập">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    </a>
                                     <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;margin:0;">
                                         <input type="hidden" name="action" value="toggleStatus">
                                         <input type="hidden" name="userId" value="${u.user_id}">
-                                        <button type="submit" class="btn btn-outline btn-sm" style="height:26px;padding:0 7px;">
-                                            ${u.status == 'ACTIVE' ? 'Khóa' : 'Mở'}
+                                        <button type="submit" class="btn-icon-sm ${u.status == 'ACTIVE' ? '' : 'btn-icon-accent'}" title="${u.status == 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}">
+                                            <c:choose>
+                                                <c:when test="${u.status == 'ACTIVE'}">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </button>
                                     </form>
-                                    <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;margin:0;" onsubmit="return confirm('Xóa tài khoản #${u.user_id} (chỉ xóa được khi chưa có đơn hàng)?');">
+                                    <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;margin:0;" onsubmit="return confirm('Xóa tài khoản ${u.display_code} (chỉ xóa được khi chưa có đơn hàng)?');">
                                         <input type="hidden" name="action" value="deleteUser">
                                         <input type="hidden" name="userId" value="${u.user_id}">
-                                        <button type="submit" class="btn btn-ghost btn-sm" style="height:26px;padding:0 6px;color:var(--negative)!important;">Xóa</button>
+                                        <button type="submit" class="btn-icon-sm btn-icon-danger" title="Xóa tài khoản">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty resultRows}">
-                        <tr><td colspan="10" style="text-align:center;padding:28px;color:var(--muted);">Chưa có tài khoản phù hợp bộ lọc.</td></tr>
+                        <tr><td colspan="7" style="text-align:center;padding:28px;color:var(--muted);">Chưa có tài khoản phù hợp bộ lọc.</td></tr>
                     </c:if>
                     </tbody>
                 </table>
             </div>
-
-            <c:if test="${totalPages > 1}">
-                <c:set var="uParams" value="&uc=UC012${not empty roleCode ? '&roleCode='.concat(roleCode) : ''}${not empty statusFilter ? '&status='.concat(statusFilter) : ''}${not empty keyword ? '&keyword='.concat(keyword) : ''}" />
-                <div class="pagination-bar" style="margin-top:16px;">
-                    <c:if test="${currentPage > 1}">
-                        <a href="?page=${currentPage - 1}${uParams}">&#10094;</a>
-                    </c:if>
-                    <c:forEach begin="${currentPage - 3 > 1 ? currentPage - 3 : 1}" end="${currentPage + 3 < totalPages ? currentPage + 3 : totalPages}" var="i">
-                        <a href="?page=${i}${uParams}" class="${currentPage == i ? 'active' : ''}">${i}</a>
-                    </c:forEach>
-                    <c:if test="${currentPage < totalPages}">
-                        <a href="?page=${currentPage + 1}${uParams}">&#10095;</a>
-                    </c:if>
-                    <span style="margin-left:10px; font-size:12.5px; color:var(--muted);">Trang ${currentPage} / ${totalPages}</span>
-                </div>
-            </c:if>
         </c:otherwise>
     </c:choose>
 </div>

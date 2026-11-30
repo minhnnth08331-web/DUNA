@@ -14,10 +14,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/loyalty?uc=UC175" class="btn ${activeUc == 'UC175' || activeUc == 'UC176' ? 'btn-primary' : 'btn-outline'} btn-sm">Ví điểm khách hàng</a>
-        <a href="${pageContext.request.contextPath}/loyalty?uc=UC180" class="btn ${activeUc == 'UC180' ? 'btn-primary' : 'btn-outline'} btn-sm">Lịch sử giao dịch điểm</a>
-        <a href="${pageContext.request.contextPath}/loyalty?uc=UC181" class="btn ${activeUc == 'UC181' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh mục quà đổi điểm</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/loyalty?uc=UC175" class="duna-tab ${activeUc == 'UC175' || activeUc == 'UC176' ? 'active' : ''}">Ví điểm khách hàng</a>
+        <a href="${pageContext.request.contextPath}/loyalty?uc=UC180" class="duna-tab ${activeUc == 'UC180' ? 'active' : ''}">Lịch sử giao dịch điểm</a>
+        <a href="${pageContext.request.contextPath}/loyalty?uc=UC181" class="duna-tab ${activeUc == 'UC181' ? 'active' : ''}">Danh mục quà đổi điểm</a>
     </div>
 
     <div class="toolbar-section">

@@ -405,4 +405,58 @@ public class PromotionVoucherDAO extends BaseDAO {
         }
         return inserted;
     }
+
+    public int createFullClassicVoucher(String voucherCode, String tenChuongTrinh, String loaiGiam, double giamGia,
+                                        Double giamToiDa, double donToiThieu, int soLuong, String ngayBatDau, String ngayKetThuc) {
+        String name = (tenChuongTrinh == null || tenChuongTrinh.trim().isEmpty())
+                ? "Chương trình ưu đãi DUNA" : tenChuongTrinh.trim();
+        String type = "FIXED".equalsIgnoreCase(loaiGiam) ? "FIXED" : "PERCENT";
+        double val = giamGia;
+        if ("PERCENT".equals(type)) {
+            if (val < 1 || val > 100) return -2;
+        } else {
+            if (val <= 0) return -2;
+        }
+        String code = (voucherCode == null) ? "" : voucherCode.trim().toUpperCase().replaceAll("[^A-Z0-9_-]", "");
+        if (code.isEmpty()) {
+            String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            java.util.Random rnd = new java.util.Random();
+            for (int attempt = 0; attempt < 10; attempt++) {
+                StringBuilder sb = new StringBuilder("DUNA");
+                for (int i = 0; i < 6; i++) sb.append(chars.charAt(rnd.nextInt(chars.length())));
+                String candidate = sb.toString();
+                if (queryInt("SELECT COUNT(*) FROM vouchers WHERE voucher_code = ?", candidate) == 0) {
+                    code = candidate;
+                    break;
+                }
+            }
+        } else if (queryInt("SELECT COUNT(*) FROM vouchers WHERE voucher_code = ?", code) > 0) {
+            return -1;
+        }
+        Double maxD = "PERCENT".equals(type)
+                ? ((giamToiDa != null && giamToiDa > 0) ? giamToiDa : null)
+                : val;
+        double minOrder = Math.max(0, donToiThieu);
+        int limit = Math.max(1, soLuong);
+        String sd = (ngayBatDau != null && ngayBatDau.matches("\\d{4}-\\d{2}-\\d{2}"))
+                ? ngayBatDau + " 00:00:00" : null;
+        String ed = (ngayKetThuc != null && ngayKetThuc.matches("\\d{4}-\\d{2}-\\d{2}"))
+                ? ngayKetThuc + " 23:59:59" : null;
+        String sql = "INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, "
+                + "min_order_value, usage_limit, per_user_limit, start_date, end_date, is_active) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, 1, "
+                + (sd != null ? "CAST(? AS DATETIME2)" : "GETDATE()") + ", "
+                + (ed != null ? "CAST(? AS DATETIME2)" : "DATEADD(DAY, 30, GETDATE())") + ", 1)";
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        params.add(code);
+        params.add(name);
+        params.add(type);
+        params.add(val);
+        params.add(maxD);
+        params.add(minOrder);
+        params.add(limit);
+        if (sd != null) params.add(sd);
+        if (ed != null) params.add(ed);
+        return executeUpdate(sql, params.toArray());
+    }
 }

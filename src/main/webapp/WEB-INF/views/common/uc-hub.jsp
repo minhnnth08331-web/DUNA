@@ -86,11 +86,11 @@
         </table>
     </div>
 
-    <div id="explorer" style="margin-top:26px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+    <div id="explorer" style="margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:20px 24px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
             <div>
-                <h2 style="font-size:17px;font-weight:700;margin:0;color:#0f172a;">Danh Sách &amp; Thực Thi Đầy Đủ 250 Use Case (${ucList.size()} / ${totalUcCount} UC)</h2>
-                <p style="font-size:12.5px;color:#64748b;margin:3px 0 0;">Lọc theo phân hệ, thành viên hoặc từ khóa rồi nhấn Xem / Chạy để kiểm thử trực tiếp trên CSDL.</p>
+                <h2 style="font-size:16px;font-weight:500;margin:0;color:var(--text-primary);">Danh sách và thực thi 250 Use Case (${ucList.size()} / ${totalUcCount} UC)</h2>
+                <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">Lọc theo phân hệ, thành viên hoặc từ khóa rồi nhấn Xem hoặc Chạy để kiểm thử trên CSDL</p>
             </div>
         </div>
 
@@ -127,20 +127,20 @@
                 <tbody>
                 <c:forEach var="u" items="${ucList}">
                     <tr>
-                        <td><strong>${u.code}</strong><br><span style="font-size:10.5px;color:${u.mode eq 'READ' ? '#0369a1' : '#b45309'};font-weight:700;">${u.mode}</span></td>
+                        <td><strong class="font-mono" style="font-weight: 500;">${u.code}</strong><br><span style="font-size:11px;color:${u.mode eq 'READ' ? 'var(--brand-accent)' : 'var(--warning)'};font-weight:500;">${u.mode}</span></td>
                         <td><a href="${pageContext.request.contextPath}/uc-hub?module=${u.module}#explorer">${u.module}</a></td>
                         <td style="font-size:12.5px;"><c:out value="${u.owner}"/></td>
                         <td>
-                            <div style="font-weight:600;color:#0f172a;margin-bottom:6px;"><c:out value="${u.title}"/></div>
-                            <form method="${u.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                            <div style="font-weight:500;color:var(--text-primary);margin-bottom:8px;"><c:out value="${u.title}"/></div>
+                            <form method="${u.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                                 <input type="hidden" name="uc" value="${u.code}">
                                 <input type="hidden" name="from" value="hub">
                                 <c:forEach var="p" items="${u.params}">
                                     <input type="${p.type}" name="${p.name}" value="<c:out value='${p.defaultValue}'/>"
                                            title="<c:out value='${p.label}'/>" placeholder="<c:out value='${p.label}'/>"
-                                           style="height:28px;padding:2px 7px;font-size:12px;border:1px solid #cbd5e1;border-radius:5px;width:130px;">
+                                           style="height:32px;padding:0 8px;font-size:12px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);width:132px;">
                                 </c:forEach>
-                                <button type="submit" class="btn ${u.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm" style="height:28px;padding:0 10px;">
+                                <button type="submit" class="btn ${u.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm">
                                     ${u.mode eq 'READ' ? 'Xem' : 'Chạy'}
                                 </button>
                             </form>

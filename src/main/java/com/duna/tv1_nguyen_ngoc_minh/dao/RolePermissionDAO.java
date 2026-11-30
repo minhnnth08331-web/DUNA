@@ -26,6 +26,37 @@ public class RolePermissionDAO extends BaseDAO {
         return executeUpdate(sql, roleCode, roleCode, roleName, description);
     }
 
+    /**
+     * Tao vai tro moi va gan danh sach quyen han ban dau (UC002 + UC006).
+     * @return > 0 (role_id moi), -1 (trung ma role_code), -2 (du lieu khong hop le)
+     */
+    public int createRoleWithPermissions(String roleCode, String roleName, String description, int[] permissionIds) {
+        String code = roleCode == null ? "" : roleCode.trim().toUpperCase();
+        String name = roleName == null ? "" : roleName.trim();
+        String desc = description == null ? "" : description.trim();
+        if (!code.matches("^[A-Z0-9_]{2,50}$") || name.isEmpty()) {
+            return -2;
+        }
+        int exists = queryInt("SELECT COUNT(*) FROM roles WHERE UPPER(role_code) = ?", code);
+        if (exists > 0) {
+            return -1;
+        }
+        long newRoleId = executeInsertGetId(
+                "INSERT INTO roles (role_code, role_name, description) VALUES (?, ?, ?)",
+                code, name, desc);
+        if (newRoleId <= 0) {
+            return 0;
+        }
+        if (permissionIds != null) {
+            for (int pid : permissionIds) {
+                if (pid > 0) {
+                    uc006_grantPermissionToRole((int) newRoleId, pid);
+                }
+            }
+        }
+        return (int) newRoleId;
+    }
+
     // UC003: Cap nhat ten hien thi va mo ta vai tro
     public int uc003_updateRole(int roleId, String roleName, String description) {
         String sql = "UPDATE roles SET role_name = ?, description = ? WHERE role_id = ?";

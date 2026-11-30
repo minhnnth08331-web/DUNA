@@ -37,7 +37,7 @@ public class UserServlet extends BaseServlet {
         String toDate = RequestUtil.getSafeDate(req, "toDate", "2027-12-31");
         int userId = RequestUtil.getInt(req, "userId", 0);
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
-        int pageSize = 20;
+        int pageSize = 1000;
 
         List<Map<String, Object>> rows;
         int totalPages = 1;
@@ -49,10 +49,7 @@ public class UserServlet extends BaseServlet {
         } else if ("UC025".equals(uc)) {
             rows = authService.listAuditLogs(fromDate, toDate, keyword);
         } else {
-            int total = authService.countUsersFiltered(roleCode, status, keyword);
-            totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
-            page = Math.min(page, totalPages);
-            rows = authService.filterUsersPaged(roleCode, status, keyword, (page - 1) * pageSize, pageSize);
+            rows = authService.filterUsersPaged(roleCode, status, keyword, 0, pageSize);
         }
 
         if (wantsJson(req)) {
@@ -91,13 +88,15 @@ public class UserServlet extends BaseServlet {
                     RequestUtil.getString(req, "password", "Duna123"),
                     RequestUtil.getString(req, "fullName", ""));
             affected = id > 0 ? 1 : 0;
-            extra = id == -2L ? "&msg=weak_password" : (id <= 0 ? "&msg=duplicate_user" : "&msg=created");
+            extra = id == -2L ? "&msg=weak_password" : (id == -3L ? "&msg=invalid_phone" : (id <= 0 ? "&msg=duplicate_user" : "&msg=created"));
         } else if ("updateProfile".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
-            affected = authService.updateProfileAndSync(uid,
+            int upRes = authService.updateProfileAndSync(uid,
                     RequestUtil.getString(req, "fullName", ""),
                     RequestUtil.getString(req, "phone", ""),
                     RequestUtil.getString(req, "email", ""));
+            if (upRes == -3) extra = "&msg=invalid_phone";
+            affected = upRes > 0 ? 1 : 0;
             String newPw = RequestUtil.getString(req, "newPassword", "");
             if (!newPw.trim().isEmpty()) {
                 int pwRes = authService.adminResetPassword(uid, newPw.trim(), actorId);

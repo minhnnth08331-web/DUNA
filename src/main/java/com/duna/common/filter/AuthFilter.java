@@ -32,7 +32,7 @@ public class AuthFilter implements Filter {
             "/order-export", "/loyalty", "/payments", "/refunds", "/returns", "/reviews",
             "/support", "/shipping",
             "/bao-cao-thong-ke.jsp", "/add-employee.jsp", "/employee-detail.jsp",
-            "/employee-management.jsp", "/quan-ly-voucher.jsp", "/quan-ly-san-pham.jsp",
+            "/employee-management.jsp", "/quan-ly-voucher.jsp", "/them-voucher.jsp", "/quan-ly-san-pham.jsp",
             "/quan-ly-khach-hang.jsp", "/quan-ly-hoa-don.jsp", "/ban-hang.jsp"
     ));
 
@@ -50,6 +50,12 @@ public class AuthFilter implements Filter {
         String rawPath = uri.startsWith(ctx) ? uri.substring(ctx.length()) : uri;
         // Chuan hoa duong dan, loai bo matrix param (;jsessionid=..., ;x=.css) chong bypass RBAC
         String path = rawPath.replaceAll(";[^/]*", "").replaceAll("/+", "/");
+
+        // Ho tro tach 2 Subdomain tren VPS (admin.tenmien.vn / pos.tenmien.vn vs tenmien.vn)
+        if (isAdminSubdomain(request) && (path.isEmpty() || "/".equals(path) || "/index.jsp".equals(path))) {
+            response.sendRedirect(ctx + "/admin");
+            return;
+        }
 
         if (isPublicResource(path)) {
             chain.doFilter(req, res);
@@ -74,8 +80,23 @@ public class AuthFilter implements Filter {
 
         boolean isAdminOrManager = "ADMIN".equals(role) || "MANAGER".equals(role);
         boolean isStaff = "STAFF".equals(role) || "EMPLOYEE".equals(role);
+        boolean isCustomer = "CUSTOMER".equals(role);
 
-        // He thong POS noi bo: chan moi phien dang nhap khong thuoc vai tro noi bo (vd: CUSTOMER)
+        if (isCustomer) {
+            if (isCustomerAllowedPath(path)) {
+                chain.doFilter(req, res);
+                return;
+            }
+            if (isJsonRequest(request)) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json; charset=UTF-8");
+                response.getWriter().write("{\"ok\":false,\"message\":\"Tai khoan khach hang khong co quyen truy cap khu vuc noi bo POS/Admin\"}");
+                return;
+            }
+            response.sendRedirect(ctx + "/shop?error=access_denied");
+            return;
+        }
+
         if (!isAdminOrManager && !isStaff) {
             if (session != null) {
                 session.invalidate();
@@ -83,7 +104,7 @@ public class AuthFilter implements Filter {
             if (isJsonRequest(request)) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.setContentType("application/json; charset=UTF-8");
-                response.getWriter().write("{\"ok\":false,\"message\":\"He thong POS noi bo chi danh cho Nhan vien va Quan ly DUNA\"}");
+                response.getWriter().write("{\"ok\":false,\"message\":\"Vai tro khong hop le trong he thong DUNA\"}");
                 return;
             }
             response.sendRedirect(ctx + "/login.jsp?error=internal_only");
@@ -97,7 +118,7 @@ public class AuthFilter implements Filter {
                 response.getWriter().write("{\"ok\":false,\"message\":\"Tu choi truy cap: Tai khoan khong du quyen quan tri (RBAC)\"}");
                 return;
             }
-            String fallback = isStaff ? "/OrderServlet?view=sell&error=access_denied" : "/products?error=access_denied";
+            String fallback = isStaff ? "/OrderServlet?view=sell&error=access_denied" : "/shop?error=access_denied";
             response.sendRedirect(ctx + fallback);
             return;
         }
@@ -105,8 +126,19 @@ public class AuthFilter implements Filter {
         chain.doFilter(req, res);
     }
 
+    private boolean isCustomerAllowedPath(String path) {
+        return "/shop".equals(path) || "/san-pham".equals(path) || "/chi-tiet-san-pham".equals(path)
+                || "/gio-hang".equals(path) || "/thanh-toan".equals(path) || "/don-mua".equals(path)
+                || "/auth".equals(path) || "/LoginServlet".equals(path) || "/LogoutServlet".equals(path)
+                || "/QRConfirmServlet".equals(path);
+    }
+
     private boolean isPublicResource(String path) {
         if (path.isEmpty() || "/".equals(path) || "/index.jsp".equals(path) || "/login.jsp".equals(path)) {
+            return true;
+        }
+        if ("/shop".equals(path) || "/san-pham".equals(path) || "/chi-tiet-san-pham".equals(path)
+                || "/gio-hang".equals(path) || "/thanh-toan".equals(path) || "/don-mua".equals(path)) {
             return true;
         }
         if ("/auth".equals(path) || "/LoginServlet".equals(path) || "/LogoutServlet".equals(path)
@@ -114,8 +146,29 @@ public class AuthFilter implements Filter {
             return true;
         }
         return path.endsWith(".css") || path.endsWith(".js") || path.endsWith(".png")
-                || path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".ico")
-                || path.endsWith(".svg") || path.startsWith("/img/");
+                || path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".webp")
+                || path.endsWith(".ico") || path.endsWith(".svg") || path.endsWith(".woff2")
+                || path.startsWith("/img/") || path.startsWith("/css/");
+    }
+
+    private boolean isAdminSubdomain(HttpServletRequest request) {
+        String host = request.getHeader("X-Forwarded-Host");
+        if (host == null || host.trim().isEmpty()) {
+            host = request.getHeader("Host");
+        }
+        if (host == null) {
+            return false;
+        }
+        String cleanHost = host.trim().toLowerCase();
+        int comma = cleanHost.indexOf(',');
+        if (comma > 0) {
+            cleanHost = cleanHost.substring(0, comma).trim();
+        }
+        int colon = cleanHost.indexOf(':');
+        if (colon > 0) {
+            cleanHost = cleanHost.substring(0, colon);
+        }
+        return cleanHost.startsWith("admin.") || cleanHost.startsWith("pos.");
     }
 
     private boolean isRestrictedForNonAdmin(String path, HttpServletRequest request, HttpSession session, boolean isStaff) {

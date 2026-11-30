@@ -200,7 +200,7 @@ public class OrderDAO extends BaseDAO {
         }
     }
 
-    // UC116: Huy don hang, ghi ly do va hoan tra ton kho giu cho
+    // UC116: Huy don hang, ghi ly do va hoan tra ton kho (bao gom ton da tru truc tiep o POS)
     public int uc116_cancelOrder(long orderId, String reasonCode, String reasonDetail, int userId) {
         String safeDetail = (reasonDetail == null || reasonDetail.trim().isEmpty()) ? "Hủy đơn hàng" : reasonDetail.trim();
         int updated = executeUpdate(
@@ -216,14 +216,42 @@ public class OrderDAO extends BaseDAO {
             executeUpdate("UPDATE inv SET reserved_quantity = CASE WHEN inv.reserved_quantity >= oi.quantity THEN inv.reserved_quantity - oi.quantity ELSE 0 END "
                     + "FROM inventories inv JOIN order_items oi ON inv.variant_id = oi.variant_id WHERE oi.order_id = ?",
                     orderId);
+            restoreDeductedPosStockForOrder(orderId);
         }
         return updated;
+    }
+
+    private void restoreDeductedPosStockForOrder(long orderId) {
+        List<Map<String, Object>> netMoves = queryRows(
+                "SELECT variant_id, ISNULL(SUM(quantity_changed), 0) AS net_change "
+                        + "FROM inventory_logs WHERE reference_type = 'ORDER' AND reference_id = ? "
+                        + "GROUP BY variant_id HAVING ISNULL(SUM(quantity_changed), 0) < 0",
+                orderId);
+        Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+        if (whId == null) return;
+        for (Map<String, Object> m : netMoves) {
+            int variantId = ((Number) m.get("variant_id")).intValue();
+            int restoreQty = -((Number) m.get("net_change")).intValue();
+            if (restoreQty > 0) {
+                executeUpdate("IF EXISTS (SELECT 1 FROM inventories WHERE variant_id = ? AND warehouse_id = ?) "
+                                + "UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ? "
+                                + "ELSE INSERT INTO inventories (variant_id, warehouse_id, stock_quantity) VALUES (?, ?, ?)",
+                        variantId, whId, restoreQty, variantId, whId, variantId, whId, restoreQty);
+                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
+                        variantId, whId, restoreQty, orderId);
+            }
+        }
     }
 
     // UC117: Them ghi chu noi bo cho don hang
     public int uc117_addOrderNote(long orderId, int userId, String content, boolean internal) {
         return executeUpdate("INSERT INTO order_notes (order_id, user_id, note_content, is_internal) VALUES (?, ?, ?, ?)",
                 orderId, userId, content, internal ? 1 : 0);
+    }
+
+    public int updateOrderNote(long orderId, String note) {
+        String safe = note == null ? "" : (note.length() > 500 ? note.substring(0, 500) : note);
+        return executeUpdate("UPDATE orders SET note = ?, updated_at = GETDATE() WHERE order_id = ?", safe, orderId);
     }
 
     // Helper: Xem danh sach ghi chu cua don hang kem nguoi ghi
@@ -468,13 +496,14 @@ public class OrderDAO extends BaseDAO {
         }
 
         String custName = "Khách vãng lai";
-        String custPhone = "0000000000";
+        String custPhone = "";
         Integer customerUserId = null;
         if (customerId != null && customerId > 0) {
             Map<String, Object> cRow = queryFirstRow("SELECT user_id, full_name, ISNULL(phone, '') AS phone FROM customers WHERE customer_id = ?", customerId);
             if (cRow != null) {
                 custName = String.valueOf(cRow.get("full_name"));
-                custPhone = String.valueOf(cRow.get("phone"));
+                String rawP = String.valueOf(cRow.get("phone")).trim();
+                custPhone = "0000000000".equals(rawP) ? "" : rawP;
                 if (cRow.get("user_id") instanceof Number) {
                     customerUserId = ((Number) cRow.get("user_id")).intValue();
                 }
@@ -538,33 +567,70 @@ public class OrderDAO extends BaseDAO {
         if (holdId > 0) {
             executeUpdate("DELETE FROM order_items WHERE order_id = ?", holdId);
             executeUpdate(
-                    "UPDATE orders SET customer_id = ?, status = ?, payment_status = ?, subtotal = ?, discount_amount = ?, "
+                    "UPDATE orders SET customer_id = ?, receiver_name = ?, receiver_phone = NULLIF(?, ''), "
+                            + "status = ?, payment_status = ?, subtotal = ?, discount_amount = ?, "
                             + "tax_amount = ?, total_amount = ?, voucher_id = ?, note = ?, updated_at = GETDATE() WHERE order_id = ?",
-                    customerId, isPaid ? "COMPLETED" : "PENDING", isPaid ? "PAID" : "UNPAID",
+                    customerId, custName, custPhone, isPaid ? "COMPLETED" : "PENDING", isPaid ? "PAID" : "UNPAID",
                     subtotal, totalDiscount, finalTax, totalAmount, validVoucherId, finalNote, holdId);
         } else {
             String orderCode = "POS" + uc109_generateNextOrderCode().substring(2);
             holdId = executeInsertGetId(
                     "INSERT INTO orders (order_code, customer_id, store_id, channel, status, payment_status, handled_by, "
                             + "receiver_name, receiver_phone, shipping_address, subtotal, discount_amount, tax_amount, total_amount, voucher_id, note) "
-                            + "VALUES (?, ?, (SELECT TOP 1 store_id FROM stores ORDER BY store_id), 'POS', ?, ?, ?, ?, ?, N'Tại cửa hàng DUNA', ?, ?, ?, ?, ?, ?)",
+                            + "VALUES (?, ?, (SELECT TOP 1 store_id FROM stores ORDER BY store_id), 'POS', ?, ?, ?, ?, NULLIF(?, ''), N'Tại cửa hàng DUNA', ?, ?, ?, ?, ?, ?)",
                     orderCode, customerId, isPaid ? "COMPLETED" : "PENDING", isPaid ? "PAID" : "UNPAID",
                     staffUserId, custName, custPhone, subtotal, totalDiscount, finalTax, totalAmount, validVoucherId, finalNote);
         }
 
         Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+        // Tinh luong da tru kho truoc do (neu la don cho POS) de tranh tru trung hoac hoan chenh lech
+        Map<Integer, Integer> alreadyDeductedMap = new LinkedHashMap<>();
+        if (holdId > 0) {
+            List<Map<String, Object>> netMoves = queryRows(
+                    "SELECT variant_id, ISNULL(SUM(quantity_changed), 0) AS net_change "
+                            + "FROM inventory_logs WHERE reference_type = 'ORDER' AND reference_id = ? GROUP BY variant_id",
+                    holdId);
+            for (Map<String, Object> m : netMoves) {
+                int vid = ((Number) m.get("variant_id")).intValue();
+                int net = ((Number) m.get("net_change")).intValue();
+                if (net < 0) {
+                    alreadyDeductedMap.put(vid, -net);
+                }
+            }
+        }
+        Set<Integer> nextVariantSet = new LinkedHashSet<>();
         for (int i = 0; i < itemVars.size(); i++) {
             int variantId = itemVars.get(i)[1];
             int qty = itemQtys.get(i);
             double price = itemPrices.get(i);
+            nextVariantSet.add(variantId);
             executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     holdId, variantId, itemMeta.get(i)[0], itemMeta.get(i)[1], qty, price, qty * price);
             if (isPaid && whId != null) {
-                executeUpdate("UPDATE inventories SET stock_quantity = CASE WHEN stock_quantity >= ? THEN stock_quantity - ? ELSE 0 END, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
-                        qty, qty, variantId, whId);
-                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'SALE', ?, 'ORDER', ?)",
-                        variantId, whId, -qty, holdId);
+                int already = alreadyDeductedMap.getOrDefault(variantId, 0);
+                int diff = qty - already;
+                if (diff > 0) {
+                    deductVariantStockAcrossWarehouses(variantId, diff, "SALE", holdId);
+                } else if (diff < 0) {
+                    executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
+                            -diff, variantId, whId);
+                    executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
+                            variantId, whId, -diff, holdId);
+                }
                 executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, itemVars.get(i)[0]);
+            }
+        }
+        // Hoan tra neu co san pham da tru kho trong don cho nhung khong con trong gio cuoi
+        if (whId != null) {
+            for (Map.Entry<Integer, Integer> prevEntry : alreadyDeductedMap.entrySet()) {
+                if (!nextVariantSet.contains(prevEntry.getKey()) && prevEntry.getValue() > 0) {
+                    int vid = prevEntry.getKey();
+                    int restore = prevEntry.getValue();
+                    executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
+                            restore, vid, whId);
+                    executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
+                            vid, whId, restore, holdId);
+                }
             }
         }
         if (isPaid) {
@@ -645,17 +711,24 @@ public class OrderDAO extends BaseDAO {
     public Map<String, Object> getClassicOrderDetailJson(long orderId) {
         Map<String, Object> row = queryFirstRow(
                 "SELECT o.order_code AS maDH, CONVERT(VARCHAR(16), o.ordered_at, 120) AS ngayTao, "
-                        + "ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, ISNULL(o.receiver_phone, '-') AS sdtKH, "
+                        + "ISNULL(o.customer_id, 0) AS customerId, "
+                        + "CASE WHEN o.customer_id IS NULL THEN 1 ELSE 0 END AS isWalkIn, "
+                        + "ISNULL(t.tier_name, N'') AS hangKH, "
+                        + "ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, "
+                        + "CASE WHEN o.receiver_phone IS NULL OR LTRIM(RTRIM(o.receiver_phone)) = '' OR o.receiver_phone = '0000000000' THEN N'' ELSE LTRIM(RTRIM(o.receiver_phone)) END AS sdtKH, "
                         + "ISNULL(o.shipping_address, N'Tại cửa hàng DUNA') AS diaChiKH, "
                         + "CASE WHEN EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1) THEN N'Chuyển khoản' ELSE N'Tiền mặt' END AS thanhToan, "
                         + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' WHEN o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED') THEN N'Đã thanh toán' ELSE N'Chưa thanh toán' END AS trangThai, "
                         + "ISNULL(u.full_name, N'Thu ngân DUNA') AS tenNV, ISNULL(o.note, '') AS ghiChu, "
                         + "ISNULL(v.voucher_code, '') AS voucherCode, ISNULL(v.voucher_name, '') AS voucherName, "
                         + "ISNULL((SELECT TOP 1 CAST(vu.discount_amount AS BIGINT) FROM voucher_usages vu WHERE vu.order_id = o.order_id), 0) AS voucherDiscount, "
+                        + "CAST(o.subtotal AS BIGINT) AS subtotal, "
                         + "CAST(o.discount_amount AS BIGINT) AS tongGiamGia, "
                         + "CAST(o.tax_amount AS BIGINT) AS tienVAT, "
                         + "CAST(o.total_amount AS BIGINT) AS tongTien "
                         + "FROM orders o LEFT JOIN users u ON o.handled_by = u.user_id "
+                        + "LEFT JOIN customers cust ON o.customer_id = cust.customer_id "
+                        + "LEFT JOIN membership_tiers t ON cust.tier_id = t.tier_id "
                         + "LEFT JOIN vouchers v ON o.voucher_id = v.voucher_id WHERE o.order_id = ?", orderId);
         if (row != null) {
             long tongTien = row.get("tongTien") instanceof Number ? ((Number) row.get("tongTien")).longValue() : 0L;
@@ -681,7 +754,9 @@ public class OrderDAO extends BaseDAO {
             row.put("khachDua", khachDua);
             row.put("tienThua", tienThua);
             List<Map<String, Object>> itemRows = queryRows(
-                    "SELECT CASE WHEN oi.product_name LIKE '%(%' THEN oi.product_name "
+                    "SELECT ISNULL(pv.sku, oi.sku) AS sku, "
+                            + "ISNULL(c.color_name, N'Tiêu chuẩn') AS mauSac, ISNULL(s.size_code, 'L') AS size, "
+                            + "CASE WHEN oi.product_name LIKE '%(%' THEN oi.product_name "
                             + "ELSE oi.product_name + N' (' + ISNULL(c.color_name, N'Tiêu chuẩn') + N' / ' + ISNULL(s.size_code, 'L') + N')' END AS tenSP, "
                             + "oi.quantity AS soLuong, CAST(oi.unit_price AS BIGINT) AS donGia, CAST(oi.line_total AS BIGINT) AS thanhTien "
                             + "FROM order_items oi "
@@ -873,5 +948,325 @@ public class OrderDAO extends BaseDAO {
                         + "ORDER BY SUM(oi.quantity) DESC, MAX(o.ordered_at) DESC",
                 soldMonth, soldYear, soldMonth, soldYear));
         return out;
+    }
+
+    // ==================== POS 3 BUOC & SO HOA DON CHI TIET (THEO GOP Y GIANG VIEN) ====================
+
+    private static final Object POS_STOCK_LOCK = new Object();
+
+    private void deductVariantStockAcrossWarehouses(int variantId, int qtyToDeduct, String changeType, long orderId) {
+        if (qtyToDeduct <= 0) return;
+        List<Map<String, Object>> whRows = queryRows(
+                "SELECT inventory_id, warehouse_id, stock_quantity FROM inventories WHERE variant_id = ? AND stock_quantity > 0 ORDER BY stock_quantity DESC",
+                variantId);
+        int remaining = qtyToDeduct;
+        for (Map<String, Object> wr : whRows) {
+            if (remaining <= 0) break;
+            int invId = ((Number) wr.get("inventory_id")).intValue();
+            int whId = ((Number) wr.get("warehouse_id")).intValue();
+            int avail = ((Number) wr.get("stock_quantity")).intValue();
+            int take = Math.min(remaining, avail);
+            if (take > 0) {
+                executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity - ?, updated_at = GETDATE() WHERE inventory_id = ? AND stock_quantity >= ?",
+                        take, invId, take);
+                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, ?, ?, 'ORDER', ?)",
+                        variantId, whId, changeType, -take, orderId);
+                remaining -= take;
+            }
+        }
+    }
+
+    public List<Map<String, Object>> listClassicOrderSummaries(String search, String trangThai, String payMethod,
+                                                              String fromDate, String toDate, int offset, int limit) {
+        return listClassicOrderSummaries(search, trangThai, payMethod, "", fromDate, toDate, offset, limit);
+    }
+
+    public List<Map<String, Object>> listClassicOrderSummaries(String search, String trangThai, String payMethod, String custType,
+                                                              String fromDate, String toDate, int offset, int limit) {
+        String kw = likePattern(search);
+        String st = trangThai == null ? "" : trangThai.trim();
+        String pm = payMethod == null ? "" : payMethod.trim();
+        String ct = custType == null ? "" : custType.trim().toLowerCase();
+        String fd = RequestUtil.sanitizeDate(fromDate, "2000-01-01");
+        String td = RequestUtil.sanitizeDate(toDate, "2099-12-31") + " 23:59:59";
+        String sql = "SELECT o.order_id AS id, o.order_code AS maDH, "
+                + "CONVERT(VARCHAR(16), o.ordered_at, 120) AS ngayTao, "
+                + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.paid_at DESC), "
+                + "       CASE WHEN o.payment_status = 'PAID' OR o.status IN ('COMPLETED','DELIVERED') THEN CONVERT(VARCHAR(16), o.ordered_at, 120) ELSE '' END) AS ngayThanhToan, "
+                + "ISNULL(o.customer_id, 0) AS customerId, "
+                + "CASE WHEN o.customer_id IS NULL THEN 1 ELSE 0 END AS isWalkIn, "
+                + "ISNULL(t.tier_name, N'Thành Viên') AS hangKH, "
+                + "ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, "
+                + "CASE WHEN o.receiver_phone IS NULL OR LTRIM(RTRIM(o.receiver_phone)) = '' OR o.receiver_phone = '0000000000' THEN N'' ELSE LTRIM(RTRIM(o.receiver_phone)) END AS sdtKH, "
+                + "ISNULL(u.full_name, N'Admin') AS tenNV, "
+                + "ISNULL(e.employee_code, 'NV00' + CAST(ISNULL(u.user_id, 1) AS VARCHAR(10))) AS maNV, "
+                + "CASE WHEN EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1) THEN N'Chuyển khoản' ELSE N'Tiền mặt' END AS thanhToan, "
+                + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' WHEN o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED') THEN N'Đã thanh toán' ELSE N'Chưa thanh toán' END AS trangThai, "
+                + "CAST(o.total_amount AS BIGINT) AS tongTien "
+                + "FROM orders o LEFT JOIN users u ON o.handled_by = u.user_id "
+                + "LEFT JOIN employees e ON u.user_id = e.user_id "
+                + "LEFT JOIN customers cust ON o.customer_id = cust.customer_id "
+                + "LEFT JOIN membership_tiers t ON cust.tier_id = t.tier_id "
+                + "WHERE (o.order_code LIKE ? OR ISNULL(o.receiver_name, '') LIKE ? OR ISNULL(o.receiver_phone, '') LIKE ?) "
+                + "AND o.ordered_at BETWEEN ? AND ? "
+                + "AND (? = '' OR ? = 'ALL' "
+                + "  OR (? = N'Đã thanh toán' AND (o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED')) AND o.status <> 'CANCELLED') "
+                + "  OR ((? = N'Chưa thanh toán' OR ? = N'Đang chờ') AND o.payment_status = 'UNPAID' AND o.status <> 'CANCELLED') "
+                + "  OR (? = N'Đã hủy' AND o.status = 'CANCELLED')) "
+                + "AND (? = '' OR ? = 'ALL' "
+                + "  OR (? = N'Chuyển khoản' AND EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1)) "
+                + "  OR (? = N'Tiền mặt' AND NOT EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1))) "
+                + "AND (? = '' OR ? = 'all' "
+                + "  OR (? = 'walkin' AND o.customer_id IS NULL) "
+                + "  OR (? = 'member' AND o.customer_id IS NOT NULL)) "
+                + "ORDER BY o.order_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+        return queryRows(sql, kw, kw, kw, fd, td, st, st, st, st, st, st, pm, pm, pm, pm, ct, ct, ct, ct, Math.max(0, offset), Math.max(1, limit));
+    }
+
+    public Map<String, Object> getClassicOrderFullDetail(long orderId) {
+        Map<String, Object> row = queryFirstRow(
+                "SELECT o.order_id AS id, o.order_code AS maDH, o.status AS status, o.payment_status AS paymentStatus, "
+                        + "CONVERT(VARCHAR(16), o.ordered_at, 120) AS ngayTao, "
+                        + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.paid_at DESC), '') AS ngayThanhToan, "
+                        + "ISNULL(o.customer_id, 0) AS customerId, "
+                        + "CASE WHEN o.customer_id IS NULL THEN 1 ELSE 0 END AS isWalkIn, "
+                        + "ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, "
+                        + "CASE WHEN o.receiver_phone IS NULL OR LTRIM(RTRIM(o.receiver_phone)) = '' OR o.receiver_phone = '0000000000' THEN N'' ELSE LTRIM(RTRIM(o.receiver_phone)) END AS sdtKH, "
+                        + "ISNULL(c.email, '') AS emailKH, ISNULL(t.tier_name, N'Thành Viên') AS hangKH, "
+                        + "ISNULL(o.shipping_address, N'Tại cửa hàng DUNA') AS diaChiKH, "
+                        + "CASE WHEN EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1) THEN N'Chuyển khoản' ELSE N'Tiền mặt' END AS thanhToan, "
+                        + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' WHEN o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED') THEN N'Đã thanh toán' ELSE N'Đang chờ' END AS trangThai, "
+                        + "ISNULL(u.full_name, N'Thu ngân DUNA') AS tenNV, "
+                        + "ISNULL(e.employee_code, 'NV00' + CAST(ISNULL(u.user_id, 1) AS VARCHAR(10))) AS maNV, "
+                        + "ISNULL(o.note, '') AS ghiChu, "
+                        + "ISNULL(v.voucher_code, '') AS voucherCode, ISNULL(v.voucher_name, '') AS voucherName, "
+                        + "ISNULL((SELECT TOP 1 CAST(vu.discount_amount AS BIGINT) FROM voucher_usages vu WHERE vu.order_id = o.order_id), 0) AS voucherDiscount, "
+                        + "CAST(o.subtotal AS BIGINT) AS subtotal, "
+                        + "CAST(o.discount_amount AS BIGINT) AS tongGiamGia, "
+                        + "CAST(o.tax_amount AS BIGINT) AS tienVAT, "
+                        + "CAST(o.total_amount AS BIGINT) AS tongTien "
+                        + "FROM orders o "
+                        + "LEFT JOIN users u ON o.handled_by = u.user_id "
+                        + "LEFT JOIN employees e ON u.user_id = e.user_id "
+                        + "LEFT JOIN customers cust ON o.customer_id = cust.customer_id "
+                        + "LEFT JOIN users c ON cust.user_id = c.user_id "
+                        + "LEFT JOIN membership_tiers t ON cust.tier_id = t.tier_id "
+                        + "LEFT JOIN vouchers v ON o.voucher_id = v.voucher_id "
+                        + "WHERE o.order_id = ?", orderId);
+        if (row == null) return null;
+        List<Map<String, Object>> items = queryRows(
+                "SELECT oi.order_item_id AS idChiTiet, ISNULL(pv.product_id, 0) AS idSP, oi.variant_id AS variantId, "
+                        + "ISNULL(pv.sku, oi.sku) AS sku, oi.product_name AS tenSP, "
+                        + "ISNULL(col.color_name, N'Tiêu chuẩn') AS mauSac, ISNULL(sz.size_code, 'L') AS size, "
+                        + "oi.quantity AS soLuong, CAST(oi.unit_price AS BIGINT) AS donGia, CAST(oi.line_total AS BIGINT) AS thanhTien "
+                        + "FROM order_items oi "
+                        + "LEFT JOIN product_variants pv ON oi.variant_id = pv.variant_id "
+                        + "LEFT JOIN colors col ON pv.color_id = col.color_id "
+                        + "LEFT JOIN sizes sz ON pv.size_id = sz.size_id "
+                        + "WHERE oi.order_id = ? ORDER BY oi.order_item_id ASC", orderId);
+        row.put("items", items);
+        List<Map<String, Object>> payments = queryRows(
+                "SELECT TOP 10 ISNULL(pm.method_name, N'Tiền mặt') AS methodName, p.status AS payStatus, "
+                        + "CAST(p.amount AS BIGINT) AS amount, "
+                        + "CONVERT(VARCHAR(16), ISNULL(p.paid_at, p.created_at), 120) AS paidAt "
+                        + "FROM payments p LEFT JOIN payment_methods pm ON p.method_id = pm.method_id "
+                        + "WHERE p.order_id = ? ORDER BY p.payment_id DESC", orderId);
+        row.put("payments", payments);
+        List<Map<String, Object>> histories = queryRows(
+                "SELECT TOP 30 osh.old_status AS oldStatus, osh.new_status AS newStatus, "
+                        + "CONVERT(VARCHAR(16), osh.changed_at, 120) AS changedAt, "
+                        + "ISNULL(u.full_name, N'Hệ thống') AS actorName, ISNULL(osh.note, '') AS note "
+                        + "FROM order_status_histories osh LEFT JOIN users u ON osh.changed_by = u.user_id "
+                        + "WHERE osh.order_id = ? ORDER BY osh.history_id DESC", orderId);
+        row.put("histories", histories);
+        return row;
+    }
+
+    public List<Map<String, Object>> listActivePosPendingOrders() {
+        return queryRows(
+                "SELECT TOP 20 o.order_id AS id, o.order_code AS maDH, "
+                        + "ISNULL(o.customer_id, 0) AS customerId, "
+                        + "ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, "
+                        + "ISNULL(NULLIF(o.receiver_phone, '0000000000'), '') AS sdtKH, "
+                        + "CAST(o.total_amount AS BIGINT) AS tongTien, "
+                        + "(SELECT ISNULL(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.order_id) AS itemCount, "
+                        + "CONVERT(VARCHAR(16), o.ordered_at, 120) AS ngayTao "
+                        + "FROM orders o WHERE o.channel = 'POS' AND o.status = 'PENDING' AND o.payment_status = 'UNPAID' "
+                        + "ORDER BY o.order_id DESC");
+    }
+
+    public Map<String, Object> createEmptyPosOrder(int staffUserId) {
+        synchronized (POS_STOCK_LOCK) {
+            String orderCode = "POS" + uc109_generateNextOrderCode().substring(2);
+            long oid = executeInsertGetId(
+                    "INSERT INTO orders (order_code, customer_id, store_id, channel, status, payment_status, handled_by, "
+                            + "receiver_name, receiver_phone, shipping_address, subtotal, discount_amount, tax_amount, total_amount, note) "
+                            + "VALUES (?, NULL, (SELECT TOP 1 store_id FROM stores ORDER BY store_id), 'POS', 'PENDING', 'UNPAID', ?, "
+                            + "N'Khách vãng lai', NULL, N'Tại cửa hàng DUNA', 0, 0, 0, 0, N'Hóa đơn chờ tại quầy')",
+                    orderCode, staffUserId);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("success", oid > 0);
+            out.put("orderId", oid);
+            out.put("orderCode", orderCode);
+            return out;
+        }
+    }
+
+    public Map<String, Object> getPosOrderState(long orderId) {
+        Map<String, Object> header = queryFirstRow(
+                "SELECT o.order_id AS id, o.order_code AS maDH, o.status AS status, o.payment_status AS paymentStatus, "
+                        + "ISNULL(o.customer_id, 0) AS customerId, ISNULL(o.receiver_name, N'Khách vãng lai') AS tenKH, "
+                        + "ISNULL(NULLIF(o.receiver_phone, '0000000000'), '') AS sdtKH, "
+                        + "ISNULL(t.tier_name, N'Thành Viên') AS hangKH, CAST(ISNULL(t.discount_percent, 0) AS INT) AS discountPct, "
+                        + "CAST(o.subtotal AS BIGINT) AS subtotal, CAST(o.discount_amount AS BIGINT) AS discountAmount, "
+                        + "CAST(o.tax_amount AS BIGINT) AS taxAmount, CAST(o.total_amount AS BIGINT) AS totalAmount, "
+                        + "ISNULL(o.note, '') AS note "
+                        + "FROM orders o LEFT JOIN customers c ON o.customer_id = c.customer_id "
+                        + "LEFT JOIN membership_tiers t ON c.tier_id = t.tier_id WHERE o.order_id = ?",
+                orderId);
+        if (header == null) {
+            Map<String, Object> err = new LinkedHashMap<>();
+            err.put("success", Boolean.FALSE);
+            err.put("message", "Không tìm thấy hóa đơn #" + orderId);
+            return err;
+        }
+        List<Map<String, Object>> items = queryRows(
+                "SELECT oi.order_item_id AS orderItemId, pv.product_id AS idSP, pv.variant_id AS idBT, p.product_code AS maSP, "
+                        + "p.product_name AS tenSP, col.color_name AS mauSac, sz.size_code AS trongLuong, pv.sku AS sku, "
+                        + "CAST(oi.unit_price AS BIGINT) AS donGia, oi.quantity AS soLuong, "
+                        + "ISNULL((SELECT SUM(inv.stock_quantity) FROM inventories inv WHERE inv.variant_id = pv.variant_id), 0) AS tonKho "
+                        + "FROM order_items oi JOIN product_variants pv ON oi.variant_id = pv.variant_id "
+                        + "JOIN products p ON pv.product_id = p.product_id "
+                        + "JOIN colors col ON pv.color_id = col.color_id "
+                        + "JOIN sizes sz ON pv.size_id = sz.size_id "
+                        + "WHERE oi.order_id = ? ORDER BY oi.order_item_id ASC",
+                orderId);
+        header.put("success", Boolean.TRUE);
+        header.put("items", items);
+        return header;
+    }
+
+    public Map<String, Object> addOrUpdatePosItem(long orderId, int variantId, int qtyDelta, Integer setExactQty) {
+        synchronized (POS_STOCK_LOCK) {
+            Map<String, Object> order = queryFirstRow("SELECT order_id, status, payment_status, discount_amount FROM orders WHERE order_id = ?", orderId);
+            if (order == null || !"PENDING".equalsIgnoreCase(String.valueOf(order.get("status")))) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Hóa đơn không ở trạng thái Đang chờ để chỉnh sửa sản phẩm.");
+                return err;
+            }
+            Map<String, Object> vInfo = queryFirstRow(
+                    "SELECT pv.variant_id, pv.sku, p.product_name, col.color_name, sz.size_code, "
+                            + "CAST(ISNULL(pv.price, p.base_price) AS BIGINT) AS unit_price, "
+                            + "ISNULL((SELECT SUM(inv.stock_quantity) FROM inventories inv WHERE inv.variant_id = pv.variant_id), 0) AS avail_stock "
+                            + "FROM product_variants pv JOIN products p ON pv.product_id = p.product_id "
+                            + "JOIN colors col ON pv.color_id = col.color_id JOIN sizes sz ON pv.size_id = sz.size_id "
+                            + "WHERE pv.variant_id = ?",
+                    variantId);
+            if (vInfo == null) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Không tìm thấy biến thể sản phẩm.");
+                return err;
+            }
+            Map<String, Object> existingItem = queryFirstRow(
+                    "SELECT order_item_id, quantity, CAST(unit_price AS BIGINT) AS unit_price FROM order_items WHERE order_id = ? AND variant_id = ?",
+                    orderId, variantId);
+            int curQty = existingItem != null ? ((Number) existingItem.get("quantity")).intValue() : 0;
+            int targetQty = setExactQty != null ? Math.max(0, setExactQty) : Math.max(0, curQty + qtyDelta);
+            int diff = targetQty - curQty;
+            int availStock = ((Number) vInfo.get("avail_stock")).intValue();
+            if (diff > availStock) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Kho chỉ còn " + availStock + " sản phẩm, không thể vượt quá tồn kho!");
+                err.put("availableStock", availStock);
+                return err;
+            }
+            Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+            if (diff > 0) {
+                deductVariantStockAcrossWarehouses(variantId, diff, "SALE", orderId);
+            } else if (diff < 0 && whId != null) {
+                int restore = -diff;
+                executeUpdate("IF EXISTS (SELECT 1 FROM inventories WHERE variant_id = ? AND warehouse_id = ?) "
+                                + "UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ? "
+                                + "ELSE INSERT INTO inventories (variant_id, warehouse_id, stock_quantity) VALUES (?, ?, ?)",
+                        variantId, whId, restore, variantId, whId, variantId, whId, restore);
+                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
+                        variantId, whId, restore, orderId);
+            }
+            long unitPrice = ((Number) vInfo.get("unit_price")).longValue();
+            String label = String.valueOf(vInfo.get("product_name")) + " (" + vInfo.get("color_name") + " - " + vInfo.get("size_code") + ")";
+            String sku = String.valueOf(vInfo.get("sku"));
+            if (targetQty <= 0) {
+                if (existingItem != null) {
+                    executeUpdate("DELETE FROM order_items WHERE order_id = ? AND variant_id = ?", orderId, variantId);
+                }
+            } else if (existingItem != null) {
+                executeUpdate("UPDATE order_items SET quantity = ?, line_total = ? * CAST(unit_price AS DECIMAL(18,2)) WHERE order_id = ? AND variant_id = ?",
+                        targetQty, targetQty, orderId, variantId);
+            } else {
+                executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        orderId, variantId, label, sku, targetQty, unitPrice, targetQty * unitPrice);
+            }
+            double subtotal = queryDouble("SELECT ISNULL(SUM(line_total), 0) FROM order_items WHERE order_id = ?", orderId);
+            double vatPct = getVatRate();
+            double tax = Math.round(subtotal * vatPct / 100.0);
+            double total = subtotal + tax;
+            executeUpdate("UPDATE orders SET subtotal = ?, tax_amount = ?, total_amount = ?, updated_at = GETDATE() WHERE order_id = ?",
+                    subtotal, tax, total, orderId);
+            int remainingAfter = queryInt("SELECT ISNULL(SUM(stock_quantity), 0) FROM inventories WHERE variant_id = ?", variantId);
+            Map<String, Object> state = getPosOrderState(orderId);
+            state.put("updatedVariantId", variantId);
+            state.put("remainingVariantStock", remainingAfter);
+            return state;
+        }
+    }
+
+    public int finalizePendingOrderFromDetail(long orderId, int staffUserId, String payMethod) {
+        synchronized (POS_STOCK_LOCK) {
+            Map<String, Object> o = queryFirstRow("SELECT order_id, status, customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
+            if (o == null || !"PENDING".equalsIgnoreCase(String.valueOf(o.get("status")))) {
+                return 0;
+            }
+            int itemCount = queryInt("SELECT COUNT(*) FROM order_items WHERE order_id = ?", orderId);
+            if (itemCount <= 0) {
+                return 0;
+            }
+            int updated = executeUpdate(
+                    "UPDATE orders SET status = 'COMPLETED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ? AND status = 'PENDING'",
+                    orderId);
+            if (updated > 0) {
+                // Neu don nay chua duoc tru kho (vd don online/cu), tru not cho du
+                List<Map<String, Object>> items = queryRows(
+                        "SELECT oi.variant_id, pv.product_id, oi.quantity, "
+                                + "ISNULL((SELECT -SUM(l.quantity_changed) FROM inventory_logs l WHERE l.reference_type = 'ORDER' AND l.reference_id = oi.order_id AND l.variant_id = oi.variant_id), 0) AS deducted "
+                                + "FROM order_items oi JOIN product_variants pv ON oi.variant_id = pv.variant_id WHERE oi.order_id = ?",
+                        orderId);
+                for (Map<String, Object> it : items) {
+                    int vid = ((Number) it.get("variant_id")).intValue();
+                    int pid = ((Number) it.get("product_id")).intValue();
+                    int qty = ((Number) it.get("quantity")).intValue();
+                    int deducted = Math.max(0, ((Number) it.get("deducted")).intValue());
+                    if (qty > deducted) {
+                        deductVariantStockAcrossWarehouses(vid, qty - deducted, "SALE", orderId);
+                    }
+                    executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, pid);
+                }
+                double totalAmount = ((Number) o.get("total_amount")).doubleValue();
+                if (o.get("customer_id") != null) {
+                    int cid = ((Number) o.get("customer_id")).intValue();
+                    syncCustomerSpendTierAndLoyalty(orderId, cid, totalAmount, String.valueOf(o.get("order_code")));
+                }
+                String methodCode = (payMethod != null && payMethod.toLowerCase().contains("chuyển")) ? "VNPAY" : "COD";
+                executeUpdate("IF NOT EXISTS (SELECT 1 FROM payments WHERE order_id = ? AND status = 'SUCCESS') "
+                                + "INSERT INTO payments (order_id, method_id, amount, status, paid_at) "
+                                + "SELECT ?, method_id, ?, 'SUCCESS', GETDATE() FROM payment_methods WHERE method_code = ?",
+                        orderId, orderId, totalAmount, methodCode);
+                executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, 'PENDING', 'COMPLETED', ?, N'Hoàn thành thanh toán hóa đơn')",
+                        orderId, staffUserId);
+            }
+            return updated;
+        }
     }
 }

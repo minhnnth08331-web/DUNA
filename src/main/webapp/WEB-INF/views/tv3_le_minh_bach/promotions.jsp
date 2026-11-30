@@ -17,11 +17,11 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/promotions?uc=UC158" class="btn ${activeUc == 'UC158' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách Voucher</a>
-        <a href="${pageContext.request.contextPath}/promotions?uc=UC164" class="btn ${activeUc == 'UC164' ? 'btn-primary' : 'btn-outline'} btn-sm">Thống kê hiệu quả</a>
-        <a href="${pageContext.request.contextPath}/promotions?uc=UC165" class="btn ${activeUc == 'UC165' ? 'btn-primary' : 'btn-outline'} btn-sm">Chương trình khuyến mãi</a>
-        <a href="${pageContext.request.contextPath}/promotions?uc=UC169" class="btn ${activeUc == 'UC169' ? 'btn-primary' : 'btn-outline'} btn-sm">Đợt Flash Sale</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/promotions?uc=UC158" class="duna-tab ${activeUc == 'UC158' ? 'active' : ''}">Danh sách Voucher</a>
+        <a href="${pageContext.request.contextPath}/promotions?uc=UC164" class="duna-tab ${activeUc == 'UC164' ? 'active' : ''}">Thống kê hiệu quả</a>
+        <a href="${pageContext.request.contextPath}/promotions?uc=UC165" class="duna-tab ${activeUc == 'UC165' ? 'active' : ''}">Chương trình khuyến mãi</a>
+        <a href="${pageContext.request.contextPath}/promotions?uc=UC169" class="duna-tab ${activeUc == 'UC169' ? 'active' : ''}">Đợt Flash Sale</a>
     </div>
 
     <div class="toolbar-section">

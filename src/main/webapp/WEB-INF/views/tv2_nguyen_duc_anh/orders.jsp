@@ -19,9 +19,9 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/orders?uc=UC104" class="btn ${activeUc == 'UC104' || activeUc == 'UC105' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách đơn hàng</a>
-        <a href="${pageContext.request.contextPath}/orders?uc=UC120" class="btn ${activeUc == 'UC120' ? 'btn-primary' : 'btn-outline'} btn-sm">Hóa đơn GTGT (VAT)</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/orders?uc=UC104" class="duna-tab ${activeUc == 'UC104' || activeUc == 'UC105' ? 'active' : ''}">Danh sách đơn hàng</a>
+        <a href="${pageContext.request.contextPath}/orders?uc=UC120" class="duna-tab ${activeUc == 'UC120' ? 'active' : ''}">Hóa đơn GTGT (VAT)</a>
     </div>
 
     <div class="toolbar-section">

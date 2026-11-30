@@ -11,9 +11,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý sản phẩm thời trang — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <title>Quản lý sản phẩm — DUNA Men's Wear</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -36,18 +36,19 @@
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">Quản Lý Sản Phẩm Thời Trang DUNA</h1>
-            <p class="page-subtitle">Danh mục áo sơ mi, polo, quần âu, blazer, biến thể màu sắc & size, in tem mác barcode chuẩn xuất xưởng</p>
+            <h1 class="page-title">Quản lý sản phẩm thời trang</h1>
+            <p class="page-subtitle">Danh mục sơ mi, polo, quần âu, blazer, biến thể màu sắc, size và tem barcode</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/categories" class="btn btn-outline">
-                Danh mục &amp; Thuộc tính
+                Danh mục và thuộc tính
             </a>
-            <button type="button" class="btn btn-secondary" onclick="openProductMatrixModal('${not empty listSP[0] ? listSP[0].id : 1}', '${not empty listSP[0] ? fn:escapeXml(listSP[0].tenSP) : 'Sản phẩm DUNA'}', '${not empty listSP[0] ? listSP[0].maSP : 'SP001'}')" style="display: inline-flex; align-items: center; gap: 8px;">
-                🔲 Ma Trận Size & Màu (Smart Inventory)
+            <button type="button" class="btn btn-secondary" onclick="openProductMatrixModal('${not empty listSP[0] ? listSP[0].id : 1}', '${not empty listSP[0] ? fn:escapeXml(listSP[0].tenSP) : 'Sản phẩm DUNA'}', '${not empty listSP[0] ? listSP[0].maSP : 'SP001'}')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                <span>Ma trận size và màu</span>
             </button>
             <button type="button" class="btn btn-primary" onclick="openAdd()">
-                + Thêm Sản Phẩm Mới
+                + Thêm sản phẩm
             </button>
         </div>
     </div>
@@ -81,40 +82,38 @@
 
     <%-- Bảng sản phẩm --%>
     <div class="table-wrap">
-        <table class="styled-table">
+        <table id="productsTable" class="styled-table duna-datatable">
             <thead>
                 <tr>
-                    <th style="width: 10%;">Mã SP</th>
-                    <th style="width: 20%;">Tên Sản Phẩm</th>
-                    <th style="width: 12%;">Danh Mục</th>
-                    <th style="width: 16%;">Chất Liệu & Form</th>
-                    <th style="width: 8%; text-align: right;">Tổng Tồn</th>
-                    <th style="width: 10%; text-align: right;">Giá Vốn</th>
-                    <th style="width: 11%; text-align: right;">Giá Niêm Yết</th>
-                    <th style="width: 9%; text-align: center;">Ngày Tạo</th>
-                    <th style="width: 9%; text-align: center;">Trạng Thái</th>
-                    <th style="width: 15%; text-align: center;">Thao Tác</th>
+                    <th style="width: 48px; text-align: center;">STT</th>
+                    <th style="width: 96px;">Mã SP</th>
+                    <th>Tên Sản Phẩm</th>
+                    <th style="width: 14%;">Danh Mục</th>
+                    <th style="width: 17%;">Chất Liệu &amp; Form</th>
+                    <th style="width: 90px; text-align: right;">Tồn Kho</th>
+                    <th style="width: 120px; text-align: right;">Giá Bán</th>
+                    <th style="width: 108px; text-align: center;">Trạng Thái</th>
+                    <th style="width: 168px; text-align: center;">Thao Tác</th>
                 </tr>
             </thead>
             <tbody>
-                <c:forEach items="${listSP}" var="sp">
+                <c:forEach items="${listSP}" var="sp" varStatus="loop">
                     <tr>
-                        <td style="font-family: var(--font-mono); font-weight: 700; color: var(--text-primary);">${sp.maSP}</td>
+                        <td class="text-center" style="color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums;">${loop.index + 1}</td>
+                        <td style="font-family: var(--font-mono); font-weight: 600; color: var(--text-primary);">${sp.maSP}</td>
                         <td>
-                            <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">${sp.tenSP}</div>
-                            <div style="font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;">${sp.thuongHieu}</div>
+                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 2px;">${sp.tenSP}</div>
+                            <div style="font-size: 12px; color: var(--muted);">${sp.thuongHieu}</div>
                         </td>
                         <td><span class="badge badge-neutral">${sp.danhMuc}</span></td>
                         <td style="font-size: 12.5px; color: var(--muted); line-height: 1.4;">
-                            <c:if test="${not empty sp.chatLieu}"><div>Vải: <strong style="color:var(--text-primary);">${sp.chatLieu}</strong></div></c:if>
-                            <c:if test="${not empty sp.formDang}"><div>Form: <strong style="color:var(--text-primary);"><c:choose><c:when test="${sp.formDang == 'SLIM_FIT'}">Dáng ôm</c:when><c:when test="${sp.formDang == 'OVERSIZE'}">Form rộng</c:when><c:when test="${sp.formDang == 'REGULAR_FIT'}">Dáng suông</c:when><c:otherwise>${sp.formDang}</c:otherwise></c:choose></strong></div></c:if>
+                            <c:if test="${not empty sp.chatLieu}"><div>Vải: <strong style="color:var(--text-primary); font-weight: 500;">${sp.chatLieu}</strong></div></c:if>
+                            <c:if test="${not empty sp.formDang}"><div>Form: <strong style="color:var(--text-primary); font-weight: 500;"><c:choose><c:when test="${sp.formDang == 'SLIM_FIT'}">Dáng ôm</c:when><c:when test="${sp.formDang == 'OVERSIZE'}">Form rộng</c:when><c:when test="${sp.formDang == 'REGULAR_FIT'}">Dáng suông</c:when><c:otherwise>${sp.formDang}</c:otherwise></c:choose></strong></div></c:if>
                         </td>
-                        <td class="text-right" style="font-weight: 800; font-variant-numeric: tabular-nums; color: ${sp.soLuong > 5 ? 'var(--text-primary)' : (sp.soLuong > 0 ? 'var(--warning)' : 'var(--negative)')};">
+                        <td class="text-right tabular" style="font-weight: 600; color: ${sp.soLuong > 5 ? 'var(--text-primary)' : (sp.soLuong > 0 ? 'var(--warning)' : 'var(--negative)')};">
                             ${sp.soLuong}
                         </td>
-                        <td class="text-right" style="color: var(--muted);"><fmt:formatNumber value="${sp.giaNhap}" type="number" groupingUsed="true"/> đ</td>
-                        <td class="text-right" style="font-weight: 800; color: var(--text-primary);"><fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ</td>
-                        <td class="text-center" style="font-size: 12px; color: var(--muted);">${sp.ngayTao}</td>
+                        <td class="text-right tabular" style="font-weight: 600; color: var(--text-primary);"><fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ</td>
                         <td class="text-center">
                             <c:choose>
                                 <c:when test="${sp.trangThai == 'Còn hàng'}">
@@ -130,67 +129,46 @@
                         </td>
                         <td class="text-center">
                             <div style="display:inline-flex; gap:4px; align-items:center;">
-                                <button type="button" class="btn btn-outline btn-sm" style="height: 28px; padding: 0 8px; font-weight: 600; color: #c5a059; border-color: #c5a059;"
+                                <button type="button" class="btn-icon-sm btn-icon-accent"
                                         data-id="${sp.id}" data-ten="${fn:escapeXml(sp.tenSP)}" data-masp="${fn:escapeXml(sp.maSP)}"
-                                        onclick="openProductMatrixModal(this.dataset.id, this.dataset.ten, this.dataset.masp)" title="Xem ma trận tồn kho Size & Màu">Ma trận</button>
-                                <button type="button" class="btn btn-outline btn-sm" style="height: 28px; padding: 0 8px;"
+                                        onclick="openProductMatrixModal(this.dataset.id, this.dataset.ten, this.dataset.masp)" title="Ma trận tồn kho Size &amp; Màu">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                </button>
+                                <button type="button" class="btn-icon-sm"
                                         data-id="${sp.id}" data-ten="${fn:escapeXml(sp.tenSP)}"
-                                        onclick="openVariants(this.dataset.id, this.dataset.ten)" title="Quản lý biến thể size/màu">Biến thể</button>
-                                <button type="button" class="btn btn-outline btn-sm" style="height: 28px; padding: 0 8px;"
+                                        onclick="openVariants(this.dataset.id, this.dataset.ten)" title="Quản lý biến thể size/màu">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                                </button>
+                                <button type="button" class="btn-icon-sm"
                                         data-id="${sp.id}" data-masp="${fn:escapeXml(sp.maSP)}" data-ten="${fn:escapeXml(sp.tenSP)}" data-gia="${sp.giaBan}"
-                                        onclick="openPrintTagModal(this.dataset.id, this.dataset.masp, this.dataset.ten, this.dataset.gia)" title="In tem mác barcode">In tem</button>
-                                <button type="button" class="btn btn-outline btn-sm" style="height: 28px; padding: 0 8px;"
+                                        onclick="openPrintTagModal(this.dataset.id, this.dataset.masp, this.dataset.ten, this.dataset.gia)" title="In tem mác barcode">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                </button>
+                                <button type="button" class="btn-icon-sm"
                                         data-id="${sp.id}" data-ten="${fn:escapeXml(sp.tenSP)}" data-cat="${fn:escapeXml(sp.danhMuc)}"
                                         data-brand="${fn:escapeXml(sp.thuongHieu)}" data-giaban="${sp.giaBan}" data-gianhap="${sp.giaNhap}"
                                         data-sl="${sp.soLuong}" data-tt="${fn:escapeXml(sp.trangThai)}" data-chatlieu="${fn:escapeXml(sp.chatLieu)}"
                                         data-form="${fn:escapeXml(sp.formDang)}" data-img="${fn:escapeXml(sp.hinhAnh)}" data-mota="${fn:escapeXml(sp.moTa)}"
-                                        onclick="openEditFromBtn(this)" title="Sửa thông tin">Sửa</button>
+                                        onclick="openEditFromBtn(this)" title="Sửa thông tin sản phẩm">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                </button>
                                 <form method="post" action="${pageContext.request.contextPath}/ProductServlet" style="display:inline; margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn ngừng bán / xóa sản phẩm này?');">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="${sp.id}">
-                                    <button type="submit" class="btn btn-ghost btn-sm" style="height: 28px; padding: 0 6px; color: var(--negative) !important;" title="Ngừng bán hoặc xóa">&times;</button>
+                                    <button type="submit" class="btn-icon-sm btn-icon-danger" title="Ngừng bán / Xóa sản phẩm">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
                                 </form>
                             </div>
                         </td>
                     </tr>
                 </c:forEach>
                 <c:if test="${empty listSP}">
-                    <tr><td colspan="10" style="text-align:center; color:var(--muted); padding:32px">Không tìm thấy sản phẩm thời trang nào phù hợp bộ lọc.</td></tr>
+                    <tr><td colspan="9" style="text-align:center; color:var(--muted); padding:32px">Không tìm thấy sản phẩm thời trang nào phù hợp bộ lọc.</td></tr>
                 </c:if>
             </tbody>
         </table>
     </div>
-
-    <%-- Phân trang --%>
-    <c:if test="${totalPages > 1}">
-        <c:set var="urlParams" value="${not empty p_search ? '&search='.concat(p_search) : ''}${not empty p_cat ? '&cat='.concat(p_cat) : ''}${not empty p_status ? '&status='.concat(p_status) : ''}" />
-        <div class="pagination-bar">
-            <c:choose>
-                <c:when test="${currentPage > 1}">
-                    <a href="?page=${currentPage - 1}${urlParams}" title="Trang trước">&#10094;</a>
-                </c:when>
-                <c:otherwise>
-                    <span class="page-arrow disabled">&#10094;</span>
-                </c:otherwise>
-            </c:choose>
-            <c:forEach begin="1" end="${totalPages}" var="i">
-                <a href="?page=${i}${urlParams}" class="${currentPage == i ? 'active' : ''}">${i}</a>
-            </c:forEach>
-            <c:choose>
-                <c:when test="${currentPage < totalPages}">
-                    <a href="?page=${currentPage + 1}${urlParams}" title="Trang sau">&#10095;</a>
-                </c:when>
-                <c:otherwise>
-                    <span class="page-arrow disabled">&#10095;</span>
-                </c:otherwise>
-            </c:choose>
-            <div class="page-jump-box">
-                <span>Đến trang:</span>
-                <input type="number" min="1" max="${totalPages}" placeholder="Số" onkeydown="if(event.key==='Enter') jumpToPage(this, '${urlParams}', ${totalPages})">
-                <button type="button" onclick="jumpToPage(this.previousElementSibling, '${urlParams}', ${totalPages})">Đi &#10140;</button>
-            </div>
-        </div>
-    </c:if>
 </div>
 
 <%-- MODAL THÊM / SỬA SẢN PHẨM --%>
@@ -260,8 +238,8 @@
 
                     <%-- Biến thể ban đầu khi tạo mới --%>
                     <div id="defVarBox" class="panel full" style="background:var(--raised); padding:16px;">
-                        <div style="font-size:12.5px; font-weight:700; color:var(--text-primary); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.04em;">
-                            Khởi tạo biến thể đầu tiên (Màu sắc & Size)
+                        <div style="font-size:13px; font-weight:500; color:var(--text-primary); margin-bottom:12px;">
+                            Khởi tạo biến thể đầu tiên (Màu sắc và size)
                         </div>
                         <div class="form-grid">
                             <div>
@@ -428,62 +406,62 @@
         </div>
 
         <%-- KHU VỰC THẺ BÀI XEM TRƯỚC VÀ IN --%>
-        <div id="printableTagArea" style="display:flex; justify-content:center; margin: 10px 0;">
+        <div id="printableTagArea" style="display:flex; justify-content:center; margin: 12px 0;">
             <div class="tag-preview-card">
                 <div class="tag-brand">DUNA</div>
-                <div class="tag-sub">MEN'S WEAR &bull; SMART CASUAL & ELEGANT</div>
+                <div class="tag-sub">Thời trang nam tầm trung</div>
                 <div class="tag-name" id="tagPrevName">Áo Sơ Mi Nam Oxford DUNA</div>
-                <div style="background: #f1f5f9; padding: 6px 10px; border-radius: 4px; font-size: 12.5px; margin-bottom: 12px;">
-                    MÀU: <strong id="tagPrevColor">Trắng</strong> &nbsp;|&nbsp; SIZE: <strong id="tagPrevSize" style="color:var(--brand-navy); font-size:14px;">L</strong>
+                <div style="background: #f0eee8; padding: 6px 12px; border-radius: 4px; font-size: 12.5px; margin-bottom: 12px; color: #1c1b18;">
+                    Màu: <strong id="tagPrevColor" style="font-weight: 600;">Trắng</strong> &middot; Size: <strong id="tagPrevSize" style="font-weight: 600; font-size:13.5px;">L</strong>
                 </div>
-                <div class="tag-barcode" style="margin: 10px 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;">
+                <div class="tag-barcode" style="margin: 12px 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;">
                     <svg id="tagBarcodeSvg" style="max-width:100%; height:44px; display:block; margin:0 auto;"></svg>
                     <div id="tagBarcodeText" class="tag-sku" style="margin-top: 4px;">SP001BT01</div>
                 </div>
-                <div class="tag-price" id="tagPrevPrice">450.000 VNĐ</div>
-                <div style="font-size: 11px; color: #64748b;">(Đã bao gồm thuế GTGT)</div>
+                <div class="tag-price" id="tagPrevPrice">450.000 đ</div>
+                <div style="font-size: 11px; color: #5c5952;">Đã bao gồm thuế GTGT</div>
             </div>
         </div>
 
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeModal('modalPrintTag')">Đóng</button>
-            <button type="button" class="btn btn-primary" onclick="window.print()">In Tem Mác Ngay</button>
+            <button type="button" class="btn btn-primary" onclick="window.print()">In tem mác</button>
         </div>
     </div>
 </div>
 
-<!-- MODAL LƯỚI MA TRẬN SIZE & MÀU (SMART INVENTORY MATRIX GRID) -->
+<!-- MODAL LƯỚI MA TRẬN SIZE & MÀU -->
 <div class="modal-bg" id="modalMatrixGrid">
-    <div class="modal-box wide" style="max-width: 980px;">
+    <div class="modal-box wide" style="max-width: 960px;">
         <button class="close-btn" type="button" onclick="closeModal('modalMatrixGrid')">&times;</button>
         <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
-            <div class="page-title-eyebrow">DUNA Smart Inventory Matrix</div>
-            <h3 id="matrixTitle" style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text-primary);">Ma Trận Quản Trị Tồn Kho: Màu Sắc & Kích Cỡ</h3>
-            <div id="matrixSub" style="font-size: 13px; color: var(--muted); margin-top: 4px;">Kiểm soát phân bố tồn kho theo 2 chiều và cảnh báo điểm đặt hàng lại (Reorder Point)</div>
+            <div class="page-title-eyebrow">Ma trận tồn kho</div>
+            <h3 id="matrixTitle" style="margin: 0; font-size: 16px; font-weight: 500; color: var(--text-primary);">Ma trận quản trị tồn kho theo màu sắc và kích cỡ</h3>
+            <div id="matrixSub" style="font-size: 13px; color: var(--muted); margin-top: 4px;">Kiểm soát phân bố tồn kho theo 2 chiều và cảnh báo điểm đặt hàng lại</div>
         </div>
 
-        <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px 16px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;">
-                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #ef4444;"></span>
-                <b>Size Vàng &le; 3 SP:</b> <span style="color: var(--negative); font-weight: 600;">Cháy hàng chủ lực, cần nhập gấp!</span>
+                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--negative);"></span>
+                <span>Size phổ biến &le; 3 SP: Cần nhập bổ sung</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;">
-                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #f59e0b;"></span>
-                <b>Sắp hết &le; 1 SP:</b> <span style="color: #d97706; font-weight: 600;">Cảnh báo bổ sung</span>
+                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--warning);"></span>
+                <span>Sắp hết &le; 1 SP</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;">
-                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #10b981;"></span>
-                <b>Tồn an toàn &gt; 3 SP</b>
+                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--positive);"></span>
+                <span>Tồn an toàn &gt; 3 SP</span>
             </div>
         </div>
 
-        <div id="matrixContainer" style="overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 8px;">
-            <div style="text-align: center; padding: 40px; color: var(--muted);">Đang tải cấu trúc ma trận biến thể...</div>
+        <div id="matrixContainer" style="overflow-x: auto; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius-control);">
+            <div style="text-align: center; padding: 32px; color: var(--muted);">Đang tải cấu trúc ma trận biến thể...</div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="font-size: 12px; color: var(--muted);">💡 <b>Ghi chú nghiệp vụ:</b> Size M và L (hoặc 30, 31, 39, 40) là các "Size Vàng" chiếm hơn 65% doanh số chuỗi thời trang nam DUNA.</div>
-            <button type="button" class="btn btn-outline" onclick="closeModal('modalMatrixGrid')">Đóng lại</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="font-size: 12px; color: var(--muted);">Ghi chú: Size M, L (hoặc 30, 31, 39, 40) là các cỡ phổ thông cần theo dõi sát tồn kho.</div>
+            <button type="button" class="btn btn-outline" onclick="closeModal('modalMatrixGrid')">Đóng</button>
         </div>
     </div>
 </div>
@@ -834,10 +812,10 @@ function promptRefillStock(idBT, currentSL, idSP, encodedTenSP) {
             .catch(function() { return { ok: false, data: null }; });
     }).then(function(res) {
         if (res.ok) {
-            alert('✅ Đã cập nhật tồn kho biến thể thành công (' + currentSL + ' -> ' + newSL + ' SP)!');
+            alert('Đã cập nhật tồn kho biến thể (' + currentSL + ' -> ' + newSL + ' SP).');
             openProductMatrixModal(idSP, decodeURIComponent(encodedTenSP), '');
         } else {
-            alert('❌ Không thể cập nhật tồn kho biến thể!' + (res.data && res.data.message ? ' ' + res.data.message : ''));
+            alert('Không thể cập nhật tồn kho biến thể.' + (res.data && res.data.message ? ' ' + res.data.message : ''));
         }
     }).catch(function(e) {
         alert('Lỗi cập nhật kho: ' + e.message);

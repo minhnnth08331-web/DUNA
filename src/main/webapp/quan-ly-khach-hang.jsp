@@ -11,8 +11,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý khách hàng — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -80,8 +80,8 @@
                 </select>
                 <select name="expiring" class="form-control" style="width:auto; min-width: 180px;">
                     <option value="">Tất cả chu kỳ 3 tháng</option>
-                    <option value="14" <c:if test="${p_expiring == '14'}">selected</c:if>>⏰ Sắp hết hạn (&le; 14 ngày)</option>
-                    <option value="7"  <c:if test="${p_expiring == '7'}">selected</c:if>>🚨 Khẩn cấp (&le; 7 ngày)</option>
+                    <option value="14" <c:if test="${p_expiring == '14'}">selected</c:if>>Sắp hết hạn (&le; 14 ngày)</option>
+                    <option value="7"  <c:if test="${p_expiring == '7'}">selected</c:if>>Khẩn cấp (&le; 7 ngày)</option>
                 </select>
                 <div class="action-buttons">
                     <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
@@ -93,7 +93,7 @@
 
     <div id="ajax-content-area" style="transition: opacity 0.2s ease;">
         <div class="table-wrap">
-            <table class="styled-table">
+            <table id="customersTable" class="styled-table duna-datatable">
                 <thead>
                     <tr>
                         <th style="width: 9%;">Mã KH</th>
@@ -144,8 +144,8 @@
                             <td class="text-center" style="font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;">
                                 <div>${kh.hanReset}</div>
                                 <c:if test="${not empty kh.daysLeft and kh.daysLeft >= 0 and kh.daysLeft <= 14 and kh.hang != 'Thành Viên' and kh.hang != 'Thường'}">
-                                    <button type="button" class="btn btn-outline" style="padding: 2px 8px; font-size: 11px; color: #d97706; border-color: #d97706; margin-top: 4px; display: inline-flex; align-items: center; gap: 4px;" onclick="openOfflineReminderModal('${fn:escapeXml(kh.hoTen)}', '${kh.sdt}', '${kh.hang}', '${kh.daysLeft}')">
-                                        ⚠️ Nhắc tại quầy
+                                    <button type="button" class="btn btn-outline btn-sm" style="height: 24px; padding: 0 8px; font-size: 11.5px; color: var(--warning-ink); border-color: var(--warning-border); margin-top: 4px;" onclick="openOfflineReminderModal('${fn:escapeXml(kh.hoTen)}', '${kh.sdt}', '${kh.hang}', '${kh.daysLeft}')">
+                                        Nhắc tại quầy
                                     </button>
                                 </c:if>
                             </td>
@@ -189,37 +189,6 @@
                 </tbody>
             </table>
         </div>
-
-        <%-- Thanh phân trang --%>
-        <c:if test="${totalPages > 1}">
-            <c:set var="urlParams" value="${not empty p_search ? '&search='.concat(p_search) : ''}${not empty p_searchType ? '&searchType='.concat(p_searchType) : ''}${not empty p_rank ? '&rank='.concat(p_rank) : ''}${not empty p_status ? '&status='.concat(p_status) : ''}${not empty p_expiring ? '&expiring='.concat(p_expiring) : ''}" />
-            <div class="pagination-bar">
-                <c:choose>
-                    <c:when test="${currentPage > 1}">
-                        <a href="?page=${currentPage - 1}${urlParams}" title="Trang trước">&#10094;</a>
-                    </c:when>
-                    <c:otherwise>
-                        <span class="page-arrow disabled">&#10094;</span>
-                    </c:otherwise>
-                </c:choose>
-                <c:forEach begin="1" end="${totalPages}" var="i">
-                    <a href="?page=${i}${urlParams}" class="${currentPage == i ? 'active' : ''}">${i}</a>
-                </c:forEach>
-                <c:choose>
-                    <c:when test="${currentPage < totalPages}">
-                        <a href="?page=${currentPage + 1}${urlParams}" title="Trang sau">&#10095;</a>
-                    </c:when>
-                    <c:otherwise>
-                        <span class="page-arrow disabled">&#10095;</span>
-                    </c:otherwise>
-                </c:choose>
-                <div class="page-jump-box">
-                    <span>Đến trang:</span>
-                    <input type="number" min="1" max="${totalPages}" placeholder="Số" onkeydown="if(event.key==='Enter') jumpToPage(this, '${urlParams}', ${totalPages})">
-                    <button type="button" onclick="jumpToPage(this.previousElementSibling, '${urlParams}', ${totalPages})">Đi &#10140;</button>
-                </div>
-            </div>
-        </c:if>
     </div>
 
     <%-- Quyền lợi Hội viên DUNA Club --%>
@@ -268,11 +237,11 @@
                 </div>
             </div>
         </div>
-        <div style="font-size: 12.5px; color: var(--text); background: var(--surface); border: 1px dashed var(--border); border-radius: 6px; padding: 12px 14px; line-height: 1.6;">
-            <strong>💡 Quy tắc gia hạn cuốn chiếu & tự động reset:</strong>
-            <ul style="margin: 6px 0 0 18px; padding: 0;">
-                <li><strong>Gia hạn thêm 3 tháng:</strong> Khi khách hàng tiếp tục mua sắm trong thời hạn 3 tháng, hạn giữ hạng sẽ <strong>tự động gia hạn thêm 3 tháng</strong> kể từ ngày mua đơn hàng mới nhất và số lượng sản phẩm được cộng dồn tích lũy để thăng hạng (ví dụ: Khách đang hạng Bạc tiếp tục mua đơn mới sẽ được gia hạn thêm 3 tháng).</li>
-                <li><strong>Tự động Reset về Thường:</strong> Nếu quá 3 tháng (90 ngày) kể từ lần mua gần nhất mà khách hàng không phát sinh bất kỳ đơn hàng nào, hệ thống sẽ <strong>tự động hạ về hạng Thường (0%)</strong> và bắt đầu lại chu kỳ tích lũy mới cho lần mua kế tiếp.</li>
+        <div style="font-size: 12.5px; color: var(--text); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius-control); padding: 12px 16px; line-height: 1.6;">
+            <strong style="font-weight: 500;">Quy tắc gia hạn cuốn chiếu và tự động đặt lại:</strong>
+            <ul style="margin: 8px 0 0 16px; padding: 0;">
+                <li><strong>Gia hạn thêm 3 tháng:</strong> Khi khách hàng tiếp tục mua sắm trong thời hạn 3 tháng, hạn giữ hạng tự động gia hạn thêm 3 tháng kể từ đơn mới nhất và cộng dồn chi tiêu để thăng hạng.</li>
+                <li><strong>Tự động đặt lại về Thường:</strong> Nếu quá 3 tháng (90 ngày) kể từ lần mua gần nhất không phát sinh đơn mới, hệ thống tự động hạ về hạng Thường (0%) cho chu kỳ kế tiếp.</li>
             </ul>
         </div>
     </div>
@@ -320,8 +289,8 @@
                         <input type="date" name="ngaySinh" id="fDob" class="form-control">
                     </div>
                     <div style="display:flex; flex-direction:column; justify-content:center;">
-                        <span style="font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase;">Cơ chế phân hạng</span>
-                        <span style="font-size: 13px; color: var(--text); font-weight: 600; margin-top: 4px;">Tự động tính theo đơn hàng</span>
+                        <span style="font-size: 12px; color: var(--muted); font-weight: 500;">Cơ chế phân hạng</span>
+                        <span style="font-size: 13px; color: var(--text); font-weight: 500; margin-top: 4px;">Tự động tính theo đơn hàng</span>
                     </div>
                     <div class="full">
                         <label for="fAddr">Địa chỉ nhận hàng</label>
@@ -352,11 +321,11 @@
             <label class="form-label" style="font-size: 12.5px; font-weight: 600;">Lời thoại nhân viên tư vấn trực tiếp:</label>
             <textarea id="offlineReminderText" class="form-control" rows="5" readonly style="font-size: 13.5px; line-height: 1.6; background: var(--surface);"></textarea>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <span id="copyToast" style="font-size: 12.5px; color: var(--positive); font-weight: 600; display: none;">✅ Đã sao chép kịch bản vào Clipboard!</span>
-            <div style="display: flex; gap: 10px; margin-left: auto;">
-                <button type="button" class="btn btn-outline" onclick="copyOfflineReminder()">📋 Sao Chép Kịch Bản</button>
-                <button type="button" class="btn btn-primary" onclick="closeModal('modalOfflineReminder')">Đã Nhắc Khách</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <span id="copyToast" style="font-size: 12.5px; color: var(--positive); font-weight: 500; display: none;">Đã sao chép kịch bản vào bộ nhớ tạm</span>
+            <div style="display: flex; gap: 8px; margin-left: auto;">
+                <button type="button" class="btn btn-outline" onclick="copyOfflineReminder()">Sao chép kịch bản</button>
+                <button type="button" class="btn btn-primary" onclick="closeModal('modalOfflineReminder')">Đã nhắc khách</button>
             </div>
         </div>
     </div>

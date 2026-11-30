@@ -17,11 +17,11 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/hr?uc=UC221" class="btn ${activeUc == 'UC221' || activeUc == 'UC222' ? 'btn-primary' : 'btn-outline'} btn-sm">Nhân viên</a>
-        <a href="${pageContext.request.contextPath}/hr?uc=UC224" class="btn ${activeUc == 'UC224' ? 'btn-primary' : 'btn-outline'} btn-sm">Phòng ban &amp; Chức vụ</a>
-        <a href="${pageContext.request.contextPath}/hr?uc=UC227" class="btn ${activeUc == 'UC227' ? 'btn-primary' : 'btn-outline'} btn-sm">Lịch phân ca</a>
-        <a href="${pageContext.request.contextPath}/hr?uc=UC230" class="btn ${activeUc == 'UC230' ? 'btn-primary' : 'btn-outline'} btn-sm">Bảng chấm công</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/hr?uc=UC221" class="duna-tab ${activeUc == 'UC221' || activeUc == 'UC222' ? 'active' : ''}">Nhân viên</a>
+        <a href="${pageContext.request.contextPath}/hr?uc=UC224" class="duna-tab ${activeUc == 'UC224' ? 'active' : ''}">Phòng ban &amp; Chức vụ</a>
+        <a href="${pageContext.request.contextPath}/hr?uc=UC227" class="duna-tab ${activeUc == 'UC227' ? 'active' : ''}">Lịch phân ca</a>
+        <a href="${pageContext.request.contextPath}/hr?uc=UC230" class="duna-tab ${activeUc == 'UC230' ? 'active' : ''}">Bảng chấm công</a>
     </div>
 
     <div class="toolbar-section">

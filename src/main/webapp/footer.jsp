@@ -4,24 +4,24 @@
     <footer class="custom-footer">
         <div class="footer-container">
             <div class="footer-brand-box">
-                <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="footer-brand-logo" width="32" height="32" style="width: 32px !important; height: 32px !important; max-width: 32px !important; max-height: 32px !important; border-radius: 6px; object-fit: contain; flex-shrink: 0;">
+                <img src="${pageContext.request.contextPath}/img/duna-logo.png" alt="DUNA" class="footer-brand-logo" width="28" height="28">
                 <div class="footer-brand-info">
-                    <span class="footer-brand-title">DU<span>NA</span> MEN'S WEAR</span>
+                    <span class="footer-brand-title">DU<span>NA</span> Men's Wear</span>
                 </div>
             </div>
             <div class="footer-links-box">
                 <div class="footer-item">
                     <span>Hotline:</span>
-                    <a href="tel:0378885173">037 888 5173</a>
+                    <a href="tel:0378885173" class="tabular">037 888 5173</a>
                 </div>
-                <span class="footer-divider">•</span>
+                <span class="footer-divider">&bull;</span>
                 <div class="footer-item">
                     <span>Email:</span>
                     <a href="mailto:contact@duna.vn">contact@duna.vn</a>
                 </div>
             </div>
             <div class="footer-copyright">
-                &copy; 2026 DUNA Men's Wear &mdash; Hệ Thống Quản Lý Bán Lẻ Thời Trang Nam Tầm Trung
+                &copy; 2026 DUNA Men's Wear &mdash; Hệ thống quản lý bán lẻ thời trang nam tầm trung
             </div>
         </div>
     </footer>
@@ -29,7 +29,6 @@
 
 <script>
 (function() {
-    // 0. Tự động gắn Favicon DUNA Men's Wear nếu trang chưa có
     if (!document.querySelector('link[rel*="icon"]')) {
         var iconLink = document.createElement('link');
         iconLink.type = 'image/png';
@@ -38,13 +37,14 @@
         document.head.appendChild(iconLink);
     }
 
-    // 1. Khôi phục theme lưu trong localStorage
     var savedTheme = localStorage.getItem('duna_theme') || 'light';
     if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark-mode');
     }
 
-    // 2. Tự động gắn nút chuyển Light / Dark Mode trên thanh điều hướng
+    var ICON_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+    var ICON_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
     function setupThemeToggle() {
         if (document.getElementById('ynThemeBtn')) return;
 
@@ -52,11 +52,11 @@
         btn.id = 'ynThemeBtn';
         btn.className = 'theme-toggle-btn no-print no-invert';
         btn.setAttribute('type', 'button');
-        btn.title = 'Chuyển đổi giao diện Sáng / Tối';
+        btn.title = 'Chuyển giao diện Sáng / Tối';
 
         function updateStyle() {
             var isDark = document.documentElement.classList.contains('dark-mode');
-            btn.innerHTML = isDark ? '🌙 <span>Dark</span>' : '☀️ <span>Light</span>';
+            btn.innerHTML = isDark ? (ICON_MOON + '<span>Tối</span>') : (ICON_SUN + '<span>Sáng</span>');
         }
 
         btn.onclick = function(e) {
@@ -65,6 +65,7 @@
             var isDark = document.documentElement.classList.contains('dark-mode');
             localStorage.setItem('duna_theme', isDark ? 'dark' : 'light');
             updateStyle();
+            window.dispatchEvent(new CustomEvent('duna:themechange', { detail: { dark: isDark } }));
         };
 
         var navbar = document.querySelector('.navbar');
@@ -73,19 +74,7 @@
             if (rightCluster) {
                 rightCluster.insertBefore(btn, rightCluster.firstChild);
             } else {
-                var userInfo = null;
-                for (var i = 0; i < navbar.children.length; i++) {
-                    var ch = navbar.children[i];
-                    if (ch.tagName.toLowerCase() === 'span' || ch.classList.contains('nav-user')) {
-                        userInfo = ch;
-                        break;
-                    }
-                }
-                if (userInfo && userInfo.parentNode === navbar) {
-                    navbar.insertBefore(btn, userInfo);
-                } else {
-                    navbar.appendChild(btn);
-                }
+                navbar.appendChild(btn);
             }
         } else {
             btn.style.position = 'fixed';
@@ -104,9 +93,6 @@
     }
 })();
 
-/* ========================================================
-   TÍNH NĂNG CHUYỂN TRANG KHÔNG TẢI LẠI TRANG (AJAX/PJAX) & TÌM KIẾM TRANG
-   ======================================================== */
 function doAjaxPageLoad(targetUrl, isPopState) {
     var area = document.getElementById('ajax-content-area');
     if (!area) {
@@ -115,7 +101,7 @@ function doAjaxPageLoad(targetUrl, isPopState) {
     }
     area.style.opacity = '0.4';
     area.style.pointerEvents = 'none';
-    
+
     fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(function(res) { return res.text(); })
         .then(function(html) {
@@ -167,9 +153,44 @@ document.addEventListener('click', function(e) {
     }
 });
 
-window.addEventListener('popstate', function(e) {
+window.addEventListener('popstate', function() {
     if (document.getElementById('ajax-content-area')) {
         doAjaxPageLoad(window.location.href, true);
     }
+});
+</script>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+window.initDunaDataTables = function(scope) {
+    if (!window.jQuery || !jQuery.fn || !jQuery.fn.DataTable) return;
+    var root = scope || document;
+    var tables = root.querySelectorAll('table.duna-datatable');
+    for (var i = 0; i < tables.length; i++) {
+        var tbl = tables[i];
+        var hasDataRows = tbl.querySelector('tbody tr') && !tbl.querySelector('tbody tr td[colspan]');
+        if (!hasDataRows) continue;
+        if (jQuery.fn.DataTable.isDataTable(tbl)) continue;
+        jQuery(tbl).DataTable({
+            searching: false,
+            order: [],
+            pageLength: 10,
+            lengthMenu: [[10, 20, 50, 100], [10, 20, 50, 100]],
+            dom: '<"duna-dt-top"l>rt<"duna-dt-bottom"ip>',
+            language: {
+                lengthMenu: 'Hiển thị _MENU_ dòng',
+                zeroRecords: 'Không có dữ liệu phù hợp',
+                info: 'Hiển thị _START_ – _END_ / _TOTAL_ bản ghi',
+                infoEmpty: 'Không có bản ghi nào',
+                infoFiltered: '(lọc từ _MAX_ bản ghi)',
+                paginate: { first: 'Đầu', last: 'Cuối', next: 'Sau', previous: 'Trước' }
+            }
+        });
+    }
+};
+document.addEventListener('DOMContentLoaded', function() {
+    window.initDunaDataTables(document);
 });
 </script>

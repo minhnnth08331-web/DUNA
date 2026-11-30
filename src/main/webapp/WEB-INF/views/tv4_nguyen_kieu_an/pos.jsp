@@ -17,11 +17,11 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/pos?uc=UC216" class="btn ${activeUc == 'UC216' ? 'btn-primary' : 'btn-outline'} btn-sm">Tra cứu SKU / Barcode</a>
-        <a href="${pageContext.request.contextPath}/pos?uc=UC213" class="btn ${activeUc == 'UC213' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách cửa hàng</a>
-        <a href="${pageContext.request.contextPath}/pos?uc=UC219" class="btn ${activeUc == 'UC219' ? 'btn-primary' : 'btn-outline'} btn-sm">Doanh thu ca hiện tại</a>
-        <a href="${pageContext.request.contextPath}/pos?uc=UC220" class="btn ${activeUc == 'UC220' ? 'btn-primary' : 'btn-outline'} btn-sm">Lịch sử đóng mở ca</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/pos?uc=UC216" class="duna-tab ${activeUc == 'UC216' ? 'active' : ''}">Tra cứu SKU / Barcode</a>
+        <a href="${pageContext.request.contextPath}/pos?uc=UC213" class="duna-tab ${activeUc == 'UC213' ? 'active' : ''}">Danh sách cửa hàng</a>
+        <a href="${pageContext.request.contextPath}/pos?uc=UC219" class="duna-tab ${activeUc == 'UC219' ? 'active' : ''}">Doanh thu ca hiện tại</a>
+        <a href="${pageContext.request.contextPath}/pos?uc=UC220" class="duna-tab ${activeUc == 'UC220' ? 'active' : ''}">Lịch sử đóng mở ca</a>
     </div>
 
     <div class="toolbar-section">

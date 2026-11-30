@@ -33,7 +33,7 @@ public class CustomerServlet extends BaseServlet {
         String rank = RequestUtil.getString(req, "rank", "");
         String status = RequestUtil.getString(req, "status", "");
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
-        int pageSize = 20;
+        int pageSize = 1000;
 
         if ("/customers".equals(req.getServletPath())) {
             String activeUc = uc.isEmpty() ? "UC026" : uc.toUpperCase();

@@ -11,11 +11,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bán hàng POS — DUNA Men's Wear</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body>
@@ -73,130 +70,239 @@
         <input type="hidden" name="voucherAmount" id="voucherAmountPost" value="0">
 
         <div class="sell-layout">
-            <!-- CỘT BÊN TRÁI: THANH TOÁN & THÔNG TIN KHÁCH HÀNG -->
-            <aside class="side-col">
-                <section class="panel summary card" style="position: sticky; top: 16px; padding: 20px;">
-                    <!-- HEADER TÍNH TIỀN -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 12px; margin-bottom: 16px;">
-                        <div>
-                            <div class="page-title-eyebrow">POS Terminal</div>
-                            <h2 style="margin: 0; font-size: 17px; font-weight: 700; color: var(--color-text);">Thông Tin Thanh Toán</h2>
+            <!-- CỘT BÊN TRÁI (2/3): ĐƠN HÀNG ĐANG CHỜ & CHI TIẾT SẢN PHẨM TRONG ĐƠN -->
+            <div class="main-col">
+                <!-- BANNER CHẾ ĐỘ BÁN HÀNG NGOẠI TUYẾN -->
+                <div id="networkStatusBanner" style="display: none; padding: 12px 16px; border-radius: var(--radius-control); font-size: 13px; font-weight: 500; justify-content: space-between; align-items: center;">
+                    <div id="networkStatusText" style="display: flex; align-items: center; gap: 8px;"></div>
+                    <div id="networkStatusActions" style="display: flex; gap: 8px;"></div>
+                </div>
+
+                <!-- 1. ĐƠN HÀNG ĐANG GIAO DỊCH TẠI QUẦY -->
+                <section class="panel card" style="padding: 16px 20px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-primary); text-transform: uppercase;">Đơn hàng đang giao dịch tại quầy</span>
+                            <span class="badge badge-warning" style="font-size: 11px;">Tất cả nhân viên</span>
+                            <span id="pendingCountBadge" class="badge badge-neutral font-mono" style="font-size: 11px;">Đang chờ: ${fn:length(pendingOrders)}/20</span>
                         </div>
-                        <span class="badge badge-neutral" style="font-size: 11.5px;">Thu ngân: ${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()" style="white-space: nowrap;">
+                            + Tạo hóa đơn mới
+                        </button>
                     </div>
+                    <div id="posPendingTabs" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <c:forEach items="${pendingOrders}" var="po">
+                            <div class="pos-tab-pill ${holdId == po.id ? 'active' : ''}" data-oid="${po.id}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-control);border:1px solid ${holdId == po.id ? 'var(--brand-accent)' : 'var(--border)'};background:${holdId == po.id ? 'var(--brand-accent-tint)' : 'var(--raised)'};font-size:12.5px;">
+                                <a href="javascript:void(0)" onclick="switchPosOrder(${po.id})" style="text-decoration:none;color:var(--text-primary);font-weight:500;">
+                                    <span class="font-mono">${po.maDH}</span>
+                                    <span style="color:var(--muted);font-size:11.5px;">(${po.itemCount} SP)</span>
+                                </a>
+                                <button type="button" onclick="cancelPosOrderById(${po.id}, '${fn:escapeXml(po.maDH)}')" title="Hủy hóa đơn chờ &amp; hoàn kho" style="border:none;background:transparent;color:var(--negative);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;">&times;</button>
+                            </div>
+                        </c:forEach>
+                        <c:if test="${empty pendingOrders}">
+                            <span id="noPendingHint" style="font-size: 13px; color: var(--muted);">Chưa có hóa đơn nào đang chờ. Nhấn "<strong>Tạo hóa đơn mới</strong>" để bắt đầu.</span>
+                        </c:if>
+                    </div>
+                </section>
+
+                <!-- 2. CHI TIẾT SẢN PHẨM TRONG ĐƠN -->
+                <section class="card cart-panel" style="min-height: 480px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; flex-shrink: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-primary); text-transform: uppercase;">Chi tiết sản phẩm trong đơn:</span>
+                            <span id="activeOrderCodeLabel" class="font-mono" style="font-size: 13.5px; font-weight: 700; color: ${not empty holdInfo ? 'var(--brand-accent)' : 'var(--negative)'};">${not empty holdInfo ? holdInfo.maDH : 'Chưa chọn'}</span>
+                        </div>
+                        <span id="cartCountBadge" class="badge badge-primary font-mono" style="${not empty holdInfo ? '' : 'display:none;'}">0 sản phẩm</span>
+                    </div>
+
+                    <!-- MÀN HÌNH CHỜ KHI CHƯA CHỌN / CHƯA TẠO HÓA ĐƠN -->
+                    <div id="posEmptyInvoiceGate" style="${not empty holdInfo ? 'display:none;' : 'display:flex;'} flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 72px 24px; margin: auto;">
+                        <div style="width: 56px; height: 56px; border-radius: 12px; background: var(--raised); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: var(--faint);">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        </div>
+                        <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Chưa chọn Hóa Đơn</div>
+                        <div style="font-size: 13px; color: var(--muted); max-width: 440px; line-height: 1.5;">
+                            Vui lòng chọn 1 hóa đơn đang chờ ở phía trên, hoặc nhấn <button type="button" onclick="createNewPosInvoice()" style="border:none;background:transparent;padding:0;color:var(--brand-accent);font-weight:700;cursor:pointer;text-decoration:underline;">Tạo hóa đơn mới</button> để bắt đầu bán hàng.
+                        </div>
+                    </div>
+
+                    <!-- KHU VỰC CHỌN SẢN PHẨM & GIỎ HÀNG (CHỈ HIỆN SAU KHI TẠO / CHỌN HÓA ĐƠN) -->
+                    <div id="posActiveWorkspaceLeft" style="${not empty holdInfo ? 'display:flex;' : 'display:none;'} flex-direction: column; flex: 1; gap: 14px;">
+                        <div style="background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px;">
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 220px; position: relative;">
+                                    <input type="text" id="posBarcodeInput" class="form-control font-mono" placeholder="Quét mã vạch hoặc nhập SKU (Enter)" autocomplete="off" onkeydown="handlePosBarcodeInput(event)" style="height: 38px; font-size: 13.5px; font-weight: 500; background: var(--surface);">
+                                </div>
+                                <button type="button" class="btn btn-secondary no-print" onclick="openBarcodeScanner()" style="height: 38px;" title="Mở camera quét mã trực tiếp">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                                    <span>Quét camera</span>
+                                </button>
+                                <button type="button" class="btn btn-outline no-print" onclick="openSizeConsultModal()" style="height: 38px;" title="Tư vấn chọn size chuẩn DUNA cho khách hàng">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/></svg>
+                                    <span>Tư vấn size</span>
+                                </button>
+                                <button type="button" class="btn btn-primary no-print" onclick="openManualProductModal()" style="height: 38px;" title="Tra cứu và chọn sản phẩm từ danh mục">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                                    <span>Chọn sản phẩm</span>
+                                </button>
+                            </div>
+                            <div id="posInputStatus" style="display: none; margin-top: 8px; font-size: 13px; font-weight: 500; padding: 8px 12px; border-radius: var(--radius-control);"></div>
+                        </div>
+                        <div id="cartContainer"></div>
+                        <div id="cartDisplay" style="flex: 1; overflow-y: auto;">
+                            <div class="cart-empty">
+                                <div style="font-size: 15px; font-weight: 500; color: var(--text-primary);">Hóa đơn chưa có sản phẩm</div>
+                                <div style="font-size: 13px; margin-top: 4px; color: var(--muted);">Quét mã vạch hoặc bấm "Chọn sản phẩm" để thêm vào đơn và trừ kho tức thì</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- CỘT BÊN PHẢI (1/3): THANH TOÁN ĐƠN HÀNG -->
+            <aside class="side-col">
+                <section class="panel summary card" style="position: sticky; top: 76px; padding: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-primary); text-transform: uppercase;">Thanh toán đơn hàng</h2>
+                        </div>
+                        <span class="badge badge-neutral" style="font-size: 11px;">${not empty sessionScope.tenNV ? sessionScope.tenNV : 'Admin'}</span>
+                    </div>
+
+                    <!-- MÀN HÌNH CHỜ KHI CHƯA CHỌN HÓA ĐƠN -->
+                    <div id="posEmptyCheckoutGate" style="${not empty holdInfo ? 'display:none;' : 'display:block;'} text-align: center; padding: 36px 12px; color: var(--muted); font-size: 13.5px;">
+                        Chưa có hóa đơn nào được chọn.
+                    </div>
+
+                    <!-- NỘI DUNG THANH TOÁN (CHỈ HIỆN KHI ĐÃ TẠO / CHỌN HÓA ĐƠN) -->
+                    <div id="posActiveCheckoutBody" style="${not empty holdInfo ? 'display:block;' : 'display:none;'}">
 
                     <!-- 1. KHÁCH HÀNG & THÀNH VIÊN -->
                     <div style="margin-bottom: 16px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="margin: 0;">Khách hàng / Thành viên</label>
-                            <span style="font-size: 11.5px; color: var(--color-text-muted);">(Trống = Khách vãng lai)</span>
-                        </div>
-                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                            <div class="kh-search-wrap" style="flex: 1; position: relative;">
-                                <input type="text" class="form-control" id="khSearchInput"
-                                       placeholder="Tìm SĐT, họ tên, mã..."
-                                       autocomplete="off"
-                                       oninput="searchCustomer(this.value);filterSelectBox(this.value)"
-                                       onfocus="if(document.getElementById('khResults').childElementCount)document.getElementById('khDropdown').classList.add('open')">
-                                <div class="kh-dropdown" id="khDropdown">
-                                    <div id="khResults"></div>
-                                </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+                            <label class="form-label" style="margin: 0;">Loại khách hàng</label>
+                            <div style="display: inline-flex; gap: 4px; background: var(--raised); padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                                <button type="button" id="btnModeWalkin" class="btn btn-primary btn-sm" style="height: 24px; padding: 0 10px; font-size: 11.5px;" onclick="setPosCustomerMode('walkin')">Khách vãng lai</button>
+                                <button type="button" id="btnModeMember" class="btn btn-outline btn-sm" style="height: 24px; padding: 0 10px; font-size: 11.5px; border: none;" onclick="setPosCustomerMode('member')">Khách thành viên</button>
                             </div>
-                            <button type="button" class="btn btn-secondary" style="white-space: nowrap; padding: 0 14px;" onclick="openModal('modalAddKH')">+ Thêm KH</button>
                         </div>
-                        <select id="customerSelectBox" class="form-select" onchange="onSelectBoxChange(this)">
-                            <option value="">-- Chọn khách hàng thành viên --</option>
-                            <c:forEach items="${listKH}" var="kh">
-                                <option value="${kh.id}"
-                                        data-ten="${fn:escapeXml(kh.ten)}"
-                                        data-sdt="${fn:escapeXml(kh.sdt)}"
-                                        data-hang="${fn:escapeXml(kh.hang)}"
-                                        data-discount="${kh.discountPct}">
-                                    ${kh.ten} (${kh.sdt})${not empty kh.hang && kh.hang != 'Thường' && kh.hang != 'Thành Viên' ? ' — '.concat(kh.hang) : ''}
-                                </option>
-                            </c:forEach>
-                        </select>
-                        <div id="khSelectedInfo" class="kh-selected-info" style="display: none; margin-top: 8px; background: var(--color-bg-subtle); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-subtle); font-size: 13px;"></div>
+                        <div id="posWalkinBox" style="padding: 8px 12px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 12.5px; color: var(--muted);">
+                            Khách vãng lai (tính giá niêm yết, không ghi SĐT).
+                        </div>
+                        <div id="posMemberBox" style="display: none;">
+                            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                <div class="kh-search-wrap" style="flex: 1; position: relative;">
+                                    <input type="text" class="form-control" id="khSearchInput"
+                                           placeholder="Tìm SĐT, tên, mã khách"
+                                           autocomplete="off"
+                                           oninput="searchCustomer(this.value);filterSelectBox(this.value)"
+                                           onfocus="if(document.getElementById('khResults').childElementCount)document.getElementById('khDropdown').classList.add('open')">
+                                    <div class="kh-dropdown" id="khDropdown">
+                                        <div id="khResults"></div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-secondary" style="white-space: nowrap; padding: 0 12px;" onclick="openModal('modalAddKH')">+ Thêm khách</button>
+                            </div>
+                            <select id="customerSelectBox" class="form-select" onchange="onSelectBoxChange(this)">
+                                <option value="">Chọn khách hàng thành viên</option>
+                                <c:forEach items="${listKH}" var="kh">
+                                    <option value="${kh.id}"
+                                            data-ten="${fn:escapeXml(kh.ten)}"
+                                            data-sdt="${fn:escapeXml(kh.sdt)}"
+                                            data-hang="${fn:escapeXml(kh.hang)}"
+                                            data-discount="${kh.discountPct}">
+                                        ${kh.ten} (${kh.sdt})${not empty kh.hang && kh.hang != 'Thường' && kh.hang != 'Thành Viên' ? ' — '.concat(kh.hang) : ''}
+                                    </option>
+                                </c:forEach>
+                            </select>
+                            <div id="khSelectedInfo" class="kh-selected-info" style="display: none;"></div>
+                        </div>
                     </div>
 
                     <!-- 2. VOUCHER & KHUYẾN MÃI -->
-                    <div style="margin-bottom: 16px; padding-top: 14px; border-top: 1px dashed var(--color-border-subtle);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="margin: 0;">Mã giảm giá (Voucher)</label>
-                            <button type="button" class="btn btn-outline" style="padding: 2px 8px; font-size: 11px; height: 24px;" onclick="openVoucherLookupModal()" title="Tra cứu danh sách voucher khả dụng">Tra cứu Voucher</button>
+                    <div style="margin-bottom: 16px; padding-top: 16px; border-top: 1px dashed var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <label class="form-label" style="margin: 0;">Mã giảm giá</label>
+                            <button type="button" class="btn btn-outline btn-sm" style="height: 24px; padding: 0 8px; font-size: 12px;" onclick="openVoucherLookupModal()" title="Tra cứu danh sách voucher khả dụng">Tra cứu mã</button>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <input type="text" id="voucherInput" class="form-control font-mono" placeholder="Nhập mã voucher (Ví dụ: DUNA100, VIP15P...)" autocomplete="off" style="text-transform: uppercase;">
+                            <input type="text" id="voucherInput" class="form-control font-mono" placeholder="Nhập mã voucher" autocomplete="off" style="text-transform: uppercase;">
                             <button type="button" class="btn btn-secondary" onclick="applyVoucher()" style="white-space: nowrap; padding: 0 16px;">Áp dụng</button>
-                            <button type="button" id="btnCancelVoucher" onclick="cancelVoucher()" class="btn btn-outline" style="color: var(--color-danger); border-color: var(--color-danger); display: none;" title="Hủy mã voucher">Hủy</button>
+                            <button type="button" id="btnCancelVoucher" onclick="cancelVoucher()" class="btn btn-outline" style="color: var(--negative); border-color: var(--negative-border); display: none;" title="Hủy mã voucher">Hủy</button>
                         </div>
-                        <div id="voucherResult" class="voucher-result" style="margin-top: 6px;"></div>
+                        <div id="voucherResult" class="voucher-result" style="margin-top: 8px;"></div>
                     </div>
 
                     <!-- 3. TÍNH TOÁN & HÓA ĐƠN -->
-                    <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px dashed var(--color-border-subtle);">
+                    <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px dashed var(--border);">
                         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13.5px;">
-                            <span style="color: var(--color-text-muted);">Tổng tiền hàng:</span>
-                            <span id="subtotalText" class="font-mono" style="font-weight: 600; color: var(--color-text);">0 đ</span>
+                            <span style="color: var(--muted);">Tổng tiền hàng</span>
+                            <span id="subtotalText" class="font-mono tabular" style="font-weight: 500; color: var(--text-primary);">0 đ</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13.5px;">
-                            <span style="color: var(--color-text-muted);">Ưu đãi VIP (<span id="discountPctLabel">0</span>%):</span>
-                            <span id="discountAmountText" class="font-mono" style="font-weight: 600; color: var(--color-danger);">- 0 đ</span>
+                            <span style="color: var(--muted);">Ưu đãi VIP (<span id="discountPctLabel">0</span>%)</span>
+                            <span id="discountAmountText" class="font-mono tabular" style="font-weight: 500; color: var(--negative);">- 0 đ</span>
                         </div>
                         <div id="voucherSummaryRow" style="display: none; justify-content: space-between; align-items: center; font-size: 13.5px;">
-                            <span id="voucherSummaryLabel" style="color: var(--color-text-muted);">Mã Voucher:</span>
-                            <span id="voucherAmountText" class="font-mono" style="font-weight: 600; color: var(--color-accent);">- 0 đ</span>
+                            <span id="voucherSummaryLabel" style="color: var(--muted);">Mã voucher</span>
+                            <span id="voucherAmountText" class="font-mono tabular" style="font-weight: 500; color: var(--brand-accent);">- 0 đ</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13.5px;">
-                            <span style="color: var(--color-text-muted); display: inline-flex; align-items: center; gap: 6px;">
-                                <span>Thuế GTGT (<span id="vatPctLabel">${not empty currentVat ? currentVat : 8}</span>%):</span>
+                            <span style="color: var(--muted); display: inline-flex; align-items: center; gap: 8px;">
+                                <span>Thuế GTGT (<span id="vatPctLabel">${not empty currentVat ? currentVat : 8}</span>%)</span>
                                 <c:if test="${sessionScope.role == 'MANAGER' or sessionScope.role == 'ADMIN' or sessionScope.roleID == 1 or sessionScope.username == 'admin'}">
-                                    <button type="button" onclick="openVatConfigModal()" title="Chỉnh sửa thuế suất VAT" class="btn btn-outline" style="padding: 1px 6px; font-size: 10px; height: 20px;">Sửa</button>
+                                    <button type="button" onclick="openVatConfigModal()" title="Chỉnh sửa thuế suất VAT" class="btn btn-outline" style="padding: 0 8px; font-size: 11px; height: 22px; border-radius: 4px;">Sửa</button>
                                 </c:if>
                             </span>
-                            <span id="vatAmountText" class="font-mono" style="font-weight: 600; color: var(--color-text);">+ 0 đ</span>
+                            <span id="vatAmountText" class="font-mono tabular" style="font-weight: 500; color: var(--text-primary);">+ 0 đ</span>
                         </div>
                     </div>
 
                     <!-- TỔNG THANH TOÁN (GRAND TOTAL) -->
-                    <div style="background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: var(--radius-sm); padding: 12px 16px; margin: 16px 0 14px; display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-primary);">Tổng Thanh Toán:</span>
-                        <strong class="grand-total font-mono" id="grandTotalText" style="font-size: 22px; font-weight: 800; color: var(--color-accent);">0 đ</strong>
+                    <div style="background: var(--raised); border: 1px solid var(--border); border-left: 2px solid var(--brand-accent); border-radius: var(--radius-control); padding: 12px 16px; margin: 16px 0; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 14px; font-weight: 500; color: var(--text-primary);">Tổng thanh toán</span>
+                        <strong class="grand-total font-mono tabular" id="grandTotalText">0 đ</strong>
                     </div>
 
                     <!-- 4. PHƯƠNG THỨC THANH TOÁN -->
                     <div style="margin-bottom: 12px;">
-                        <label class="form-label">Phương thức thanh toán:</label>
-                        <div class="pay-method-row" style="display: flex; gap: 8px;">
+                        <label class="form-label">Phương thức thanh toán</label>
+                        <div class="pay-method-row">
                             <button type="button" class="pay-method-btn active" id="btnCash" onclick="selectPayMethod('cash')">
-                                💵 Tiền mặt
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                                <span>Tiền mặt</span>
                             </button>
                             <button type="button" class="pay-method-btn" id="btnBank" onclick="selectPayMethod('bank')">
-                                🏦 Chuyển khoản QR
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+                                <span>Chuyển khoản QR</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Tiền mặt Section -->
-                    <div id="cashSection" style="background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
-                            <label class="form-label" style="margin: 0; white-space: nowrap;">Khách đưa (VNĐ):</label>
-                            <input class="form-control font-mono money-input" id="customerPaidInput" type="text" value="0" placeholder="0" oninput="handlePaidInput(this)" onfocus="if(this.value === '0') this.value = '';" onblur="if(this.value.trim() === '') { this.value = '0'; calculateTotals(); }" style="width: 160px; height: 36px; text-align: right; font-weight: 700; font-size: 15px;">
+                    <div id="cashSection" style="background: var(--raised); border: 1px solid var(--border); padding: 12px 16px; border-radius: var(--radius-control); margin-bottom: 16px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+                            <label class="form-label" style="margin: 0; white-space: nowrap;">Khách đưa</label>
+                            <input class="form-control font-mono money-input" id="customerPaidInput" type="text" value="0" placeholder="0" oninput="handlePaidInput(this)" onfocus="if(this.value === '0') this.value = '';" onblur="if(this.value.trim() === '') { this.value = '0'; calculateTotals(); }" style="width: 160px; height: 36px; text-align: right; font-weight: 500; font-size: 15px;">
                         </div>
-                        <div class="paid-warn" id="paidWarn" style="color: var(--color-danger); font-size: 12px; font-weight: 600; display: none; margin-bottom: 6px;">Chưa đủ số tiền thanh toán</div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px dashed var(--color-border); padding-top: 8px;">
-                            <span style="font-size: 13px; font-weight: 600; color: var(--color-text-muted);">Tiền thừa hoàn lại:</span>
-                            <span class="change-money font-mono" id="changeText" style="font-size: 16px; font-weight: 700; color: var(--color-success);">0 đ</span>
+                        <div class="paid-warn" id="paidWarn" style="margin-bottom: 8px;">Chưa đủ số tiền thanh toán</div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px dashed var(--border); padding-top: 8px;">
+                            <span style="font-size: 13px; color: var(--muted);">Tiền thừa hoàn lại</span>
+                            <span class="change-money font-mono tabular" id="changeText">0 đ</span>
                         </div>
                     </div>
 
                     <!-- Chuyển khoản Section (QR Code) -->
                     <div id="bankSection" class="qr-section" style="margin-bottom: 16px;">
-                        <div style="font-weight: 600; font-size: 12px; color: var(--color-text-muted); margin-bottom: 8px; display: flex; justify-content: space-between;">
-                            <span>Chọn Ngân hàng thụ hưởng:</span>
+                        <div style="font-weight: 500; font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between;">
+                            <span>Ngân hàng thụ hưởng</span>
                             <span>Quét QR DUNA</span>
                         </div>
-                        <div class="qr-bank-list" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;">
+                        <div class="qr-bank-list">
                             <button type="button" class="qr-bank-btn active" onclick="selectBank(this,'VCB','Vietcombank')" data-bank="VCB">VCB</button>
                             <button type="button" class="qr-bank-btn" onclick="selectBank(this,'TCB','Techcombank')" data-bank="TCB">TCB</button>
                             <button type="button" class="qr-bank-btn" onclick="selectBank(this,'MB','MB Bank')" data-bank="MB">MB</button>
@@ -207,175 +313,130 @@
                             <button type="button" class="qr-bank-btn" onclick="selectBank(this,'ZALOPAY','ZaloPay')" data-bank="ZALOPAY">ZaloPay</button>
                         </div>
                         <div style="display: flex; gap: 12px; align-items: stretch;">
-                            <div class="qr-img-wrap" id="qrImgWrap" style="width: 160px; height: 160px; flex-shrink: 0; border: 1px solid var(--color-border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: #fff;">
+                            <div class="qr-img-wrap" id="qrImgWrap">
                                 <img id="qrCodeImg" src="" alt="QR Code" style="display: none; width: 100%; height: 100%; object-fit: contain;">
-                                <div id="qrPlaceholder" style="color: var(--color-text-muted); font-size: 11.5px; padding: 12px; text-align: center; line-height: 1.4;">
-                                    Mã QR sẽ hiển thị khi có sản phẩm.
+                                <div id="qrPlaceholder" style="color: var(--muted); font-size: 12px; padding: 12px; text-align: center; line-height: 1.4;">
+                                    Mã QR sẽ hiển thị khi có sản phẩm
                                 </div>
                             </div>
                             <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
-                                <div id="qrStatusContainer" style="padding: 8px 12px; background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;">
-                                    <span id="qrStatusText">Chờ khách quét & xác nhận...</span>
+                                <div id="qrStatusContainer" style="padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 12px; font-weight: 500;">
+                                    <span id="qrStatusText">Chờ khách quét và xác nhận</span>
                                 </div>
-                                <div style="flex: 1; background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 11.5px; line-height: 1.5; overflow-y: auto; max-height: 105px;">
-                                    <div style="font-weight: 700; color: var(--color-primary); margin-bottom: 2px;">Hướng dẫn chuyển khoản:</div>
-                                    <div id="bankGuide" style="color: var(--color-text-muted);">Chọn ngân hàng để xem thông tin.</div>
+                                <div style="flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 8px 12px; font-size: 12px; line-height: 1.5; overflow-y: auto; max-height: 104px;">
+                                    <div style="font-weight: 500; color: var(--text-primary); margin-bottom: 2px;">Thông tin chuyển khoản</div>
+                                    <div id="bankGuide" style="color: var(--muted);">Chọn ngân hàng để xem thông tin</div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- BUTTONS CHỐT ĐƠN -->
-                    <div class="pay-btn-group" style="display: flex; gap: 10px;">
-                        <c:if test="${empty holdInfo}">
-                            <button type="button" class="btn btn-outline pay-btn-hold" onclick="submitInvoice('hold')" style="flex: 0 0 140px; height: 44px; font-weight: 700;" title="Lưu lại đơn hàng này để khách thanh toán sau">
-                                Tạo Đơn Chờ
-                            </button>
-                        </c:if>
-                        <button type="button" class="btn btn-primary pay-btn-main" onclick="submitInvoice('paid')" style="flex: 1; height: 44px; font-size: 14px; font-weight: 700; letter-spacing: 0.05em;">
-                            THANH TOÁN NGAY
+                    <div class="pay-btn-group">
+                        <button type="button" id="btnCancelActivePos" class="btn btn-outline pay-btn-hold" onclick="cancelCurrentPosOrder()" title="Hủy hóa đơn đang mở và hoàn trả tồn kho" style="color: var(--negative); border-color: var(--negative-border);">
+                            Hủy hóa đơn
+                        </button>
+                        <button type="button" class="btn btn-primary pay-btn-main" onclick="submitInvoice('paid')">
+                            Thanh toán
                         </button>
                     </div>
+                    </div> <!-- end #posActiveCheckoutBody -->
                 </section>
             </aside>
-
-            <!-- CỘT BÊN PHẢI: BARCODE INPUT & BẢNG GIỎ HÀNG -->
-            <div class="main-col">
-                <!-- BANNER CHẾ ĐỘ BÁN HÀNG NGOẠI TUYẾN (OFFLINE FALLBACK) -->
-                <div id="networkStatusBanner" style="display: none; padding: 10px 16px; margin-bottom: 14px; border-radius: 8px; font-size: 13px; font-weight: 600; justify-content: space-between; align-items: center;">
-                    <div id="networkStatusText" style="display: flex; align-items: center; gap: 8px;"></div>
-                    <div id="networkStatusActions" style="display: flex; gap: 8px;"></div>
-                </div>
-
-                <!-- THANH BẮN MÃ VẠCH & PHÍM TẮT -->
-                <section class="card" style="padding: 14px 18px;">
-                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 260px; position: relative;">
-                            <input type="text" id="posBarcodeInput" class="form-control font-mono" placeholder="Bắn mã vạch sản phẩm hoặc gõ SKU... (Nhấn Enter)" autocomplete="off" autofocus onkeydown="handlePosBarcodeInput(event)" style="height: 42px; font-size: 14px; font-weight: 600; padding-left: 14px;">
-                        </div>
-                        <button type="button" class="btn btn-secondary no-print" onclick="openBarcodeScanner()" style="height: 42px; padding: 0 16px; white-space: nowrap;" title="Mở camera quét mã trực tiếp">Camera Barcode</button>
-                        <button type="button" class="btn btn-outline no-print" onclick="openSizeConsultModal()" style="height: 42px; padding: 0 16px; white-space: nowrap;" title="Tư vấn chọn size chuẩn DUNA cho khách hàng">Tư Vấn Size</button>
-                        <button type="button" class="btn btn-outline no-print" onclick="openManualProductModal()" style="height: 42px; padding: 0 16px; white-space: nowrap;" title="Tra cứu & chọn sản phẩm từ danh mục thủ công">Chọn Thủ Công</button>
-                    </div>
-                    <div id="posInputStatus" style="display: none; margin-top: 8px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: var(--radius-sm);"></div>
-                </section>
-
-                <!-- BẢNG GIỎ HÀNG CHÍNH -->
-                <section class="card cart-panel" style="padding: 20px; min-height: 520px; display: flex; flex-direction: column;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 14px; margin-bottom: 14px; flex-shrink: 0;">
-                        <div>
-                            <div class="page-title-eyebrow">Giỏ hàng hiện thời</div>
-                            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--color-text);">Danh Sách Mặt Hàng Trong Hóa Đơn</h2>
-                        </div>
-                        <span id="cartCountBadge" class="badge badge-primary font-mono" style="font-size: 12px;">0 sản phẩm</span>
-                    </div>
-                    <div id="cartContainer"></div>
-                    <div id="cartDisplay" style="flex: 1; overflow-y: auto;">
-                        <div class="cart-empty" style="text-align: center; padding: 90px 16px; color: var(--color-text-muted);">
-                            <div style="font-size: 16px; font-weight: 600; color: var(--color-text);">Giỏ hàng đang trống</div>
-                            <div style="font-size: 13.5px; margin-top: 4px;">Dùng súng quét mã vạch hoặc bấm "Chọn Thủ Công" để nạp sản phẩm vào đơn.</div>
-                        </div>
-                    </div>
-                </section>
-            </div>
         </div>
     </form>
 </div>
 
 <jsp:include page="footer.jsp" />
 
-<!-- MODAL TRA CỨU & CHỌN HÀNG THỦ CÔNG -->
+<!-- MODAL TRA CỨU & CHỌN HÀNG THỦ CÔNG (BẢNG GỌN) -->
 <div class="modal-bg" id="modalManualProducts">
-    <div class="modal-box wide" style="max-width: 1200px;">
-        <button class="close-btn" type="button" onclick="closeModal('modalManualProducts')">×</button>
-        <div style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 14px; margin-bottom: 16px;">
-            <div class="page-title-eyebrow">Dự phòng thủ công</div>
-            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text);">Danh Mục Sản Phẩm & Chọn Hàng DUNA</h3>
+    <div class="modal-box wide" style="max-width: 1120px;">
+        <button class="close-btn" type="button" onclick="closeModal('modalManualProducts')">&times;</button>
+        <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px;">
+            <div class="page-title-eyebrow">Chọn sản phẩm bán tại quầy</div>
+            <h3 style="margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary);">Danh Mục Sản Phẩm DUNA</h3>
         </div>
-        <div class="alert alert-info" style="margin-bottom: 16px; font-size: 13px;">
-            Dùng khi tem mã vạch bị mờ hoặc súng quét không nhận. Gõ mã hoặc tên để lọc, chọn Màu/Size rồi bấm <b>+ Thêm</b> vào đơn.
+        <div class="search-bar" style="margin-bottom: 12px; display: flex; gap: 8px;">
+            <input type="text" id="productSearch" class="form-control" placeholder="Tìm nhanh theo mã SP hoặc tên sản phẩm..." oninput="filterProducts(this.value)">
+            <button type="button" class="btn btn-outline btn-sm" onclick="filterProducts('');document.getElementById('productSearch').value=''">Làm mới</button>
         </div>
-        <div class="search-bar" style="margin-bottom: 16px; display: flex; gap: 8px;">
-            <input type="text" id="productSearch" class="form-control" placeholder="Gõ mã SKU hoặc tên sản phẩm DUNA để tìm kiếm..." oninput="filterProducts(this.value)">
-            <button type="button" class="btn btn-outline" onclick="filterProducts('');document.getElementById('productSearch').value=''">Làm mới</button>
+        <div class="table-wrap" style="overflow-y: auto; max-height: 520px;">
+            <table id="manualProductTable" class="styled-table">
+                <thead>
+                    <tr>
+                        <th style="width: 44px; text-align: center;">STT</th>
+                        <th style="width: 88px;">Mã SP</th>
+                        <th>Tên sản phẩm</th>
+                        <th style="width: 124px;">Màu sắc</th>
+                        <th style="width: 96px;">Size</th>
+                        <th style="width: 112px; text-align: right;">Đơn giá</th>
+                        <th style="width: 82px; text-align: right;">Tồn kho</th>
+                        <th style="width: 156px; text-align: center;">Thêm vào đơn</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <c:forEach items="${listSP}" var="sp" varStatus="loop">
+                        <tr class="pos-manual-row"
+                            data-masp="${fn:toLowerCase(fn:escapeXml(sp.maSP))}"
+                            data-name="${fn:toLowerCase(fn:escapeXml(sp.tenSP))}">
+                            <td class="text-center" style="color:var(--muted);">${loop.index + 1}</td>
+                            <td class="font-mono" style="font-weight:600; color:var(--text-primary);">${not empty sp.maSP ? sp.maSP : 'SP'}</td>
+                            <td>
+                                <div style="font-weight:600; color:var(--text-primary);">${sp.tenSP}</div>
+                                <div style="font-size:11.5px; color:var(--muted);">${not empty sp.thuongHieu ? sp.thuongHieu : 'DUNA'}</div>
+                                <script id="vjson_${sp.id}" type="application/json">${sp.variantsJson}</script>
+                            </td>
+                            <td>
+                                <select id="mau_${sp.id}" class="form-select" onchange="onColorChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
+                                    <c:choose>
+                                        <c:when test="${not empty sp.mauSacList}">
+                                            <c:forEach items="${sp.mauSacList}" var="m"><option value="${m}">${m}</option></c:forEach>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <option>Đen</option><option>Trắng</option><option>Xanh navy</option><option>Xám</option>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </select>
+                            </td>
+                            <td>
+                                <select id="tl_${sp.id}" class="form-select" onchange="onWeightChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
+                                    <c:choose>
+                                        <c:when test="${not empty sp.trongLuongList}">
+                                            <c:forEach items="${sp.trongLuongList}" var="tl"><option value="${tl}">${tl}</option></c:forEach>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <option>S</option><option>M</option><option>L</option><option>XL</option>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </select>
+                            </td>
+                            <td id="price_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:var(--text-primary);">
+                                <fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ
+                            </td>
+                            <td id="stock_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:${sp.soLuong > 0 ? 'var(--positive)' : 'var(--negative)'};">
+                                ${sp.soLuong}
+                            </td>
+                            <td class="text-center">
+                                <div style="display:inline-flex; gap:6px; align-items:center;">
+                                    <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong}" value="1" class="form-control font-mono" style="width:52px; height:30px; text-align:center; padding:0 4px; font-size:12.5px;">
+                                    <button type="button" class="btn btn-primary btn-sm" style="height:30px; padding:0 10px; font-size:12.5px;"
+                                            data-id="${sp.id}"
+                                            data-masp="${fn:escapeXml(sp.maSP)}"
+                                            data-name="${fn:escapeXml(sp.tenSP)}"
+                                            data-price="${sp.giaBan}"
+                                            data-stock="${sp.soLuong}"
+                                            onclick="addProductFromButton(this)">+ Thêm</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                </tbody>
+            </table>
+            <div id="noProductMsg" style="display: none; color: var(--muted); text-align: center; padding: 32px; font-size: 14px;">Không tìm thấy sản phẩm phù hợp.</div>
         </div>
-        <div style="overflow-y: auto; max-height: 560px; padding-right: 4px;">
-            <div id="productGrid" class="product-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
-                <c:forEach items="${listSP}" var="sp">
-                    <div class="product-card card" style="padding: 14px;"
-                         data-masp="${fn:toLowerCase(fn:escapeXml(sp.maSP))}"
-                         data-name="${fn:toLowerCase(fn:escapeXml(sp.tenSP))}">
-                        <div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                <span class="badge badge-neutral" style="font-size: 10.5px;">${not empty sp.thuongHieu ? sp.thuongHieu : 'DUNA'}</span>
-                                <c:choose>
-                                    <c:when test="${sp.phanCap == 'Cao cấp'}"><span class="badge badge-primary">Cao cấp</span></c:when>
-                                    <c:when test="${sp.phanCap == 'Trung cấp'}"><span class="badge badge-warning">Trung cấp</span></c:when>
-                                    <c:otherwise><span class="badge badge-neutral">Tiêu chuẩn</span></c:otherwise>
-                                </c:choose>
-                            </div>
-                            <div class="product-title" style="font-weight: 600; font-size: 13.5px; margin-bottom: 8px;" title="${sp.tenSP}">${not empty sp.maSP ? sp.maSP : 'SP'} — ${sp.tenSP}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0;">
-                                <div id="price_display_${sp.id}" class="font-mono" style="font-size: 15px; font-weight: 700; color: var(--color-accent);"><fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ</div>
-                                <div style="display: flex; gap: 6px; align-items: center;">
-                                    <button type="button" class="btn btn-outline" onclick="openProductInfoModal('${sp.id}', '${fn:escapeXml(sp.tenSP)}', '${fn:escapeXml(sp.maSP)}')" style="padding: 2px 8px; font-size: 11px; height: 24px;">Chi tiết</button>
-                                    <div id="stock_display_${sp.id}" class="badge badge-success font-mono" style="font-size: 11px;">Tồn: ${sp.soLuong}</div>
-                                </div>
-                            </div>
-                            <div style="margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--color-bg-subtle); padding: 8px; border-radius: var(--radius-sm);">
-                                <div>
-                                    <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Màu sắc:</label>
-                                    <select id="mau_${sp.id}" class="form-select" onchange="onColorChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
-                                        <c:choose>
-                                            <c:when test="${not empty sp.mauSacList}">
-                                                <c:forEach items="${sp.mauSacList}" var="m"><option value="${m}">${m}</option></c:forEach>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <option>Đen</option><option>Trắng</option><option>Xanh navy</option><option>Xám</option>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Size:</label>
-                                    <select id="tl_${sp.id}" class="form-select" onchange="onWeightChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
-                                        <c:choose>
-                                            <c:when test="${not empty sp.trongLuongList}">
-                                                <c:forEach items="${sp.trongLuongList}" var="tl"><option value="${tl}">${tl}</option></c:forEach>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <option>S</option><option>M</option><option>L</option><option>XL</option>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </select>
-                                </div>
-                                <div class="barcode-display-box" style="grid-column: span 2; margin-top: 4px; padding: 6px; background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; gap: 10px;">
-                                    <div id="qr_box_${sp.id}" style="flex-shrink: 0; background: #fff; padding: 2px; border-radius: 4px; border: 1px solid var(--color-border); line-height: 0;"></div>
-                                    <div style="text-align: center; overflow: hidden; flex-grow: 1;">
-                                        <svg id="bc_svg_${sp.id}" style="max-width: 100%; height: 32px; display: inline-block;"></svg>
-                                        <div id="bc_txt_${sp.id}" class="font-mono" style="font-size: 11px; font-weight: 700; color: var(--color-text);"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <script id="vjson_${sp.id}" type="application/json">${sp.variantsJson}</script>
-                        </div>
-                        <div class="product-actions" style="display: grid; grid-template-columns: 70px 1fr; gap: 8px; margin-top: 8px;">
-                            <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong}" value="1" class="form-control font-mono" style="height: 34px; text-align: center;">
-                            <button type="button" class="btn btn-primary" style="height: 34px; font-size: 13px;"
-                                    data-id="${sp.id}"
-                                    data-masp="${fn:escapeXml(sp.maSP)}"
-                                    data-name="${fn:escapeXml(sp.tenSP)}"
-                                    data-price="${sp.giaBan}"
-                                    data-stock="${sp.soLuong}"
-                                    onclick="if(addProductFromButton(this)){ showFeedbackToast('Đã thêm: ' + this.getAttribute('data-name')); playBeep(); }">+ Thêm</button>
-                        </div>
-                    </div>
-                </c:forEach>
-            </div>
-            <div id="noProductMsg" style="display: none; color: var(--color-text-muted); text-align: center; padding: 36px; font-size: 15px;">Không tìm thấy sản phẩm phù hợp.</div>
-        </div>
-        <div class="modal-footer" style="margin-top: 16px;">
-            <button type="button" onclick="closeModal('modalManualProducts'); setTimeout(function(){ document.getElementById('posBarcodeInput').focus(); }, 200);" class="btn btn-secondary">Đóng & Trở về</button>
+        <div class="modal-footer" style="margin-top: 14px;">
+            <button type="button" onclick="closeModal('modalManualProducts'); setTimeout(function(){ document.getElementById('posBarcodeInput').focus(); }, 200);" class="btn btn-outline">Đóng</button>
         </div>
     </div>
 </div>
@@ -462,12 +523,12 @@
 <div class="modal-bg" id="modalPrint">
     <div class="modal-box wide" id="printContent" style="max-width: 680px;">
         <button class="close-btn no-print" type="button" onclick="closeModal('modalPrint')">×</button>
-        <div class="invoice-header" style="text-align: center; border-bottom: 1px dashed var(--color-border); padding-bottom: 16px; margin-bottom: 16px;">
-            <div style="font-family: 'Cinzel', serif; font-size: 20px; font-weight: 800; letter-spacing: 0.12em; color: var(--color-primary);">DUNA MEN'S WEAR</div>
-            <div style="font-size: 12px; color: var(--color-text-muted); margin-top: 4px;">Sartorial Tailoring & Precision | Hotline: 1900 8888 | duna.vn</div>
-            <div style="font-size: 17px; font-weight: 700; text-transform: uppercase; margin: 12px 0 6px; letter-spacing: 0.05em;">Phiếu Thanh Toán Bán Lẻ</div>
-            <div class="font-mono" style="font-size: 13px; font-weight: 700; color: var(--color-primary);" id="prMaDH">Mã đơn: ...</div>
-            <div class="font-mono" style="font-size: 12px; color: var(--color-text-muted);" id="prNgayTao">Ngày: ...</div>
+        <div class="invoice-header" style="text-align: center; border-bottom: 1px dashed var(--border); padding-bottom: 16px; margin-bottom: 16px;">
+            <div style="font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-primary);">DUNA Men's Wear</div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Thời trang nam tầm trung | Hotline: 037 888 5173 | duna.vn</div>
+            <div style="font-size: 16px; font-weight: 500; margin: 12px 0 4px; color: var(--text-primary);">Phiếu thanh toán bán lẻ</div>
+            <div class="font-mono tabular" style="font-size: 13px; font-weight: 500; color: var(--text-primary);" id="prMaDH">Mã đơn: ...</div>
+            <div class="font-mono tabular" style="font-size: 12px; color: var(--muted);" id="prNgayTao">Ngày: ...</div>
         </div>
         <div style="font-size: 13.5px; line-height: 1.7; margin-bottom: 16px; background: var(--color-bg-subtle); padding: 12px 16px; border-radius: var(--radius-sm);">
             <div><span style="color: var(--color-text-muted);">Khách hàng:</span> <b id="prTenKH" style="color: var(--color-text);">...</b></div>
@@ -492,7 +553,7 @@
                 <div><span style="color: var(--color-text-muted);">Thuế GTGT (<span id="prVatPctLabel">${not empty currentVat ? currentVat : 8}</span>%):</span> <span class="font-mono" id="prVAT" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
                 <div><span style="color: var(--color-text-muted);">Ưu đãi VIP:</span> <span class="font-mono" id="prGiamGia" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
                 <div><span style="color: var(--color-text-muted);">Voucher / Khuyến mãi:</span> <span class="font-mono" id="prVoucher" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
-                <div style="font-size: 18px; font-weight: 800; border-top: 1px dashed var(--color-border); border-bottom: 1px dashed var(--color-border); padding: 8px 0; margin: 8px 0; color: var(--color-primary);">
+                <div style="font-size: 17px; font-weight: 600; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); padding: 8px 0; margin: 8px 0; color: var(--text-primary);">
                     Tổng thanh toán: <span class="font-mono" id="prTongTien" style="color: var(--color-accent); display: inline-block; min-width: 130px;">0 đ</span>
                 </div>
                 <div><span style="color: var(--color-text-muted);">Tiền khách đưa:</span> <span class="font-mono" id="prKhachDua" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
@@ -578,29 +639,29 @@
 <div class="modal-bg" id="modalSizeConsult">
     <div class="modal-box" style="max-width: 620px;">
         <button class="close-btn" type="button" onclick="closeModal('modalSizeConsult')">×</button>
-        <div style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 12px; margin-bottom: 16px;">
-            <div class="page-title-eyebrow">DUNA Sartorial Guide</div>
-            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text);">Tư Vấn Chọn Size Chuẩn DUNA</h3>
+        <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
+            <div class="page-title-eyebrow">Bảng cỡ DUNA</div>
+            <h3 style="margin: 0; font-size: 16px; font-weight: 500; color: var(--text-primary);">Tư vấn chọn size chuẩn</h3>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
             <div class="form-group" style="margin: 0;">
-                <label class="form-label">Chiều cao (cm):</label>
-                <input type="number" id="scHeight" class="form-control font-mono" placeholder="Ví dụ: 175" oninput="calcSizeConsult()">
+                <label class="form-label">Chiều cao (cm)</label>
+                <input type="number" id="scHeight" class="form-control font-mono" placeholder="175" oninput="calcSizeConsult()">
             </div>
             <div class="form-group" style="margin: 0;">
-                <label class="form-label">Cân nặng (kg):</label>
-                <input type="number" id="scWeight" class="form-control font-mono" placeholder="Ví dụ: 68" oninput="calcSizeConsult()">
+                <label class="form-label">Cân nặng (kg)</label>
+                <input type="number" id="scWeight" class="form-control font-mono" placeholder="68" oninput="calcSizeConsult()">
             </div>
         </div>
-        <div id="scResultBox" style="background: var(--color-primary); color: #fff; border-radius: var(--radius-sm); padding: 18px 24px; margin-bottom: 16px; display: flex; justify-content: space-around; align-items: center; text-align: center;">
+        <div id="scResultBox" style="background: var(--raised); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 16px 24px; margin-bottom: 16px; display: flex; justify-content: space-around; align-items: center; text-align: center;">
             <div>
-                <div style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin-bottom: 4px;">Size Áo (Sơ mi / Polo / Blazer)</div>
-                <div id="scShirtSize" class="font-mono" style="font-size: 28px; font-weight: 800; color: #fff;">--</div>
+                <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Size áo (Sơ mi / Polo / Blazer)</div>
+                <div id="scShirtSize" class="font-mono tabular" style="font-size: 28px; font-weight: 600; color: var(--text-primary);">--</div>
             </div>
-            <div style="width: 1px; height: 46px; background: rgba(255,255,255,0.2);"></div>
+            <div style="width: 1px; height: 48px; background: var(--border);"></div>
             <div>
-                <div style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin-bottom: 4px;">Size Quần (Âu / Khaki)</div>
-                <div id="scPantsSize" class="font-mono" style="font-size: 28px; font-weight: 800; color: var(--color-accent);">--</div>
+                <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Size quần (Âu / Khaki)</div>
+                <div id="scPantsSize" class="font-mono tabular" style="font-size: 28px; font-weight: 600; color: var(--brand-accent);">--</div>
             </div>
         </div>
         <div style="font-size: 12.5px; color: var(--color-text-muted); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); padding: 12px 14px; line-height: 1.6;">
@@ -975,7 +1036,28 @@ function rankBadge(hang) {
     return '<span class="badge '+cls+'" style="font-size:11px;margin-left:4px;">'+(hang||'Thành Viên')+'</span>';
 }
 
+function setPosCustomerMode(mode) {
+    var bW = document.getElementById('btnModeWalkin');
+    var bM = document.getElementById('btnModeMember');
+    var boxW = document.getElementById('posWalkinBox');
+    var boxM = document.getElementById('posMemberBox');
+    if (mode === 'member') {
+        if (bW) { bW.className = 'btn btn-outline btn-sm'; bW.style.border = 'none'; }
+        if (bM) { bM.className = 'btn btn-primary btn-sm'; bM.style.border = ''; }
+        if (boxW) boxW.style.display = 'none';
+        if (boxM) boxM.style.display = 'block';
+        setTimeout(function(){ var inp = document.getElementById('khSearchInput'); if (inp && !selectedKH) inp.focus(); }, 50);
+    } else {
+        if (bW) { bW.className = 'btn btn-primary btn-sm'; bW.style.border = ''; }
+        if (bM) { bM.className = 'btn btn-outline btn-sm'; bM.style.border = 'none'; }
+        if (boxW) boxW.style.display = 'block';
+        if (boxM) boxM.style.display = 'none';
+        if (selectedKH) clearCustomer(true);
+    }
+}
+
 function selectCustomer(kh) {
+    setPosCustomerMode('member');
     selectedKH = kh;
     currentDiscountPct = kh.discountPct || 0;
     document.getElementById('idKHPost').value = kh.id;
@@ -989,9 +1071,9 @@ function selectCustomer(kh) {
 
     var offlineReminderHtml = '';
     if (kh.hang && kh.hang !== 'Thường' && kh.hang !== 'Thành Viên' && kh.daysLeft !== null && kh.daysLeft !== undefined && kh.daysLeft <= 14) {
-        offlineReminderHtml = '<div style="margin-top: 8px; padding: 8px 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; font-size: 12.5px; color: #b45309; line-height: 1.5;">' +
-            '<strong>⚠️ NHẮC TRỰC TIẾP TẠI QUẦY (Offline):</strong> Hạng <b>' + escHtml(kh.hang) + '</b> của khách chỉ còn <b>' + kh.daysLeft + ' ngày</b> nữa là hết chu kỳ 3 tháng.<br>' +
-            '<span style="font-size: 11.5px; color: var(--color-text);">🗣️ <i>Gợi ý tư vấn:</i> "Dạ anh/chị ơi, hạng <b>' + escHtml(kh.hang) + '</b> (chiết khấu ' + currentDiscountPct + '%) của mình còn ' + kh.daysLeft + ' ngày nữa là đến hạn reset chu kỳ 3 tháng. Đơn hàng hôm nay của anh/chị sẽ tự động gia hạn thêm 3 tháng và tiếp tục tích lũy sản phẩm để thăng hạng mới ạ!"</span>' +
+        offlineReminderHtml = '<div style="margin-top: 8px; padding: 8px 12px; background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 8px; font-size: 12.5px; color: var(--warning-ink); line-height: 1.5;">' +
+            '<strong style="font-weight: 600;">Nhắc trực tiếp tại quầy:</strong> Hạng ' + escHtml(kh.hang) + ' của khách chỉ còn ' + kh.daysLeft + ' ngày nữa là hết chu kỳ 3 tháng.<br>' +
+            '<span style="font-size: 12px; color: var(--text-primary);">Gợi ý: Hạng ' + escHtml(kh.hang) + ' (chiết khấu ' + currentDiscountPct + '%) sẽ tự động gia hạn thêm 3 tháng khi phát sinh đơn hôm nay.</span>' +
             '</div>';
     }
 
@@ -1007,7 +1089,7 @@ function selectCustomer(kh) {
     }
 }
 
-function clearCustomer() {
+function clearCustomer(skipModeSwitch) {
     selectedKH = null; currentDiscountPct = 0;
     var idPost = document.getElementById('idKHPost');
     if (idPost) idPost.value = '0';
@@ -1020,6 +1102,16 @@ function clearCustomer() {
     if (sel) {
         sel.value = '';
         sel.selectedIndex = 0;
+    }
+    if (!skipModeSwitch) {
+        var bW = document.getElementById('btnModeWalkin');
+        var bM = document.getElementById('btnModeMember');
+        var boxW = document.getElementById('posWalkinBox');
+        var boxM = document.getElementById('posMemberBox');
+        if (bW) { bW.className = 'btn btn-primary btn-sm'; bW.style.border = ''; }
+        if (bM) { bM.className = 'btn btn-outline btn-sm'; bM.style.border = 'none'; }
+        if (boxW) boxW.style.display = 'block';
+        if (boxM) boxM.style.display = 'none';
     }
     calculateTotals();
     if (appliedVoucherCode && cart.length > 0) {
@@ -1066,23 +1158,258 @@ document.addEventListener('click', function(e) {
 });
 
 function filterProducts(kw) {
-    kw = kw.trim().toLowerCase();
-    var cards = document.querySelectorAll('#productGrid .product-card');
+    kw = (kw || '').trim().toLowerCase();
+    var rows = document.querySelectorAll('#manualProductTable tbody tr.pos-manual-row');
     var found = 0;
-    cards.forEach(function(c) {
-        var match = !kw || (c.getAttribute('data-masp')||'').indexOf(kw)>=0 || (c.getAttribute('data-name')||'').indexOf(kw)>=0;
-        c.classList.toggle('hidden', !match);
+    rows.forEach(function(r) {
+        var match = !kw || (r.getAttribute('data-masp') || '').indexOf(kw) >= 0 || (r.getAttribute('data-name') || '').indexOf(kw) >= 0;
+        r.style.display = match ? '' : 'none';
         if (match) found++;
     });
-    document.getElementById('noProductMsg').style.display = found===0 ? 'block' : 'none';
+    document.getElementById('noProductMsg').style.display = found === 0 ? 'block' : 'none';
+}
+
+function syncPosWorkspaceGate(activeCode) {
+    var holdIdVal = parseInt(document.getElementById('holdIdPost').value || '0', 10);
+    var emptyLeft = document.getElementById('posEmptyInvoiceGate');
+    var activeLeft = document.getElementById('posActiveWorkspaceLeft');
+    var emptyRight = document.getElementById('posEmptyCheckoutGate');
+    var activeRight = document.getElementById('posActiveCheckoutBody');
+    var codeLbl = document.getElementById('activeOrderCodeLabel');
+    var countBadge = document.getElementById('cartCountBadge');
+
+    if (holdIdVal > 0) {
+        if (emptyLeft) emptyLeft.style.display = 'none';
+        if (activeLeft) activeLeft.style.display = 'flex';
+        if (emptyRight) emptyRight.style.display = 'none';
+        if (activeRight) activeRight.style.display = 'block';
+        if (countBadge) countBadge.style.display = '';
+        if (codeLbl && activeCode) {
+            codeLbl.textContent = activeCode;
+            codeLbl.style.color = 'var(--brand-accent)';
+        }
+    } else {
+        if (emptyLeft) emptyLeft.style.display = 'flex';
+        if (activeLeft) activeLeft.style.display = 'none';
+        if (emptyRight) emptyRight.style.display = 'block';
+        if (activeRight) activeRight.style.display = 'none';
+        if (countBadge) countBadge.style.display = 'none';
+        if (codeLbl) {
+            codeLbl.textContent = 'Chưa chọn';
+            codeLbl.style.color = 'var(--negative)';
+        }
+    }
+}
+
+function updatePosStepper(stateItems) {
+    syncPosWorkspaceGate();
+}
+
+function renderPendingOrderTabs(orders) {
+    var box = document.getElementById('posPendingTabs');
+    var countBadge = document.getElementById('pendingCountBadge');
+    if (countBadge) {
+        countBadge.textContent = 'Đang chờ: ' + (orders ? orders.length : 0) + '/20';
+    }
+    if (!box) return;
+    var activeId = parseInt(document.getElementById('holdIdPost').value || '0', 10);
+    if (!orders || !orders.length) {
+        box.innerHTML = '<span id="noPendingHint" style="font-size:13px;color:var(--muted);">Chưa có hóa đơn nào đang chờ. Nhấn "<strong>Tạo hóa đơn mới</strong>" để bắt đầu.</span>';
+        return;
+    }
+    box.innerHTML = orders.map(function(po) {
+        var isAct = Number(po.id) === activeId;
+        return '<div class="pos-tab-pill ' + (isAct ? 'active' : '') + '" data-oid="' + po.id + '" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-control);border:1px solid ' + (isAct ? 'var(--brand-accent)' : 'var(--border)') + ';background:' + (isAct ? 'var(--brand-accent-tint)' : 'var(--raised)') + ';font-size:12.5px;">' +
+            '<a href="javascript:void(0)" onclick="switchPosOrder(' + po.id + ')" style="text-decoration:none;color:var(--text-primary);font-weight:500;">' +
+            '<span class="font-mono">' + escHtml(po.maDH) + '</span> ' +
+            '<span style="color:var(--muted);font-size:11.5px;">(' + (po.itemCount || 0) + ' SP)</span></a>' +
+            '<button type="button" onclick="cancelPosOrderById(' + po.id + ', \'' + escHtml(po.maDH) + '\')" title="Hủy hóa đơn chờ &amp; hoàn kho" style="border:none;background:transparent;color:var(--negative);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;">&times;</button>' +
+            '</div>';
+    }).join('');
+}
+
+function applyServerPosState(data) {
+    if (!data || !data.success) return;
+    document.getElementById('holdIdPost').value = data.id || '0';
+    syncPosWorkspaceGate(data.maDH || ('#' + data.id));
+    cart = (data.items || []).map(function(it) {
+        return {
+            id: it.idSP,
+            idBT: it.idBT,
+            maSP: it.maSP || ('SP' + it.idSP),
+            tenSP: it.tenSP,
+            gia: Number(it.donGia || 0),
+            tonKho: Number(it.tonKho || 0) + Number(it.soLuong || 0),
+            qty: Number(it.soLuong || 1),
+            mauSac: it.mauSac || '',
+            trongLuong: it.trongLuong || ''
+        };
+    });
+    if (data.updatedVariantId && data.remainingVariantStock !== undefined) {
+        updateLocalVariantStock(data.updatedVariantId, Number(data.remainingVariantStock));
+    }
+    if (data.pendingOrders) {
+        renderPendingOrderTabs(data.pendingOrders);
+    }
+    renderCart();
+    updatePosStepper(cart);
+}
+
+function updateLocalVariantStock(variantId, newStock) {
+    document.querySelectorAll('[id^="vjson_"]').forEach(function(el) {
+        var spId = el.id.replace('vjson_', '');
+        try {
+            var arr = JSON.parse(el.textContent || '[]');
+            var changed = false;
+            arr.forEach(function(v) {
+                var vid = v.idBT || v.idBienThe || v.id;
+                if (Number(vid) === Number(variantId)) {
+                    v.sl = newStock;
+                    v.soLuong = newStock;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                el.textContent = JSON.stringify(arr);
+                updateCardBarcode(spId);
+            }
+        } catch(e) {}
+    });
+}
+
+function createNewPosInvoice(cb) {
+    fetch('${pageContext.request.contextPath}/OrderServlet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: 'action=createPendingPosOrder'
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && data.success && data.orderId) {
+            document.getElementById('holdIdPost').value = data.orderId;
+            syncPosWorkspaceGate(data.orderCode || ('#' + data.orderId));
+            if (!cb) {
+                cart = [];
+                clearCustomer();
+                renderCart();
+                setTimeout(function() {
+                    var bc = document.getElementById('posBarcodeInput');
+                    if (bc) bc.focus();
+                }, 100);
+            }
+            if (data.pendingOrders) renderPendingOrderTabs(data.pendingOrders);
+            updatePosStepper(cart);
+            showFeedbackToast('Đã tạo hóa đơn mới #' + (data.orderCode || data.orderId));
+            if (cb) cb(data.orderId);
+        } else {
+            alert('Không thể tạo hóa đơn mới.');
+        }
+    })
+    .catch(function() { alert('Lỗi kết nối máy chủ khi tạo hóa đơn.'); });
+}
+
+function ensureActivePosOrder(cb) {
+    var oid = parseInt(document.getElementById('holdIdPost').value || '0', 10);
+    if (oid > 0) {
+        cb(oid);
+    } else {
+        alert('Vui lòng bấm "+ Tạo hóa đơn mới" hoặc chọn 1 hóa đơn đang chờ trước khi chọn sản phẩm.');
+    }
+}
+
+function switchPosOrder(orderId) {
+    fetch('${pageContext.request.contextPath}/OrderServlet?ajaxPosState=1&orderId=' + encodeURIComponent(orderId))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.success) {
+                applyServerPosState(data);
+                if (data.customerId && data.customerId > 0) {
+                    var kh = ALL_KH.find(function(k) { return Number(k.id) === Number(data.customerId); });
+                    if (kh) selectCustomer(kh);
+                } else {
+                    clearCustomer();
+                }
+                fetch('${pageContext.request.contextPath}/OrderServlet?ajaxPendingPos=1')
+                    .then(function(r2){ return r2.json(); })
+                    .then(function(p){ if (p && p.orders) renderPendingOrderTabs(p.orders); });
+            }
+        });
+}
+
+function cancelPosOrderById(orderId, codeLabel) {
+    if (!confirm('Hủy hóa đơn ' + (codeLabel || ('#' + orderId)) + '? Toàn bộ sản phẩm sẽ được hoàn trả tồn kho.')) return;
+    fetch('${pageContext.request.contextPath}/OrderServlet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: 'action=cancelPosOrder&orderId=' + encodeURIComponent(orderId)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && data.success) {
+            if (Number(document.getElementById('holdIdPost').value || 0) === Number(orderId)) {
+                document.getElementById('holdIdPost').value = '0';
+                cart = [];
+                renderCart();
+                clearCustomer();
+            }
+            if (data.pendingOrders) renderPendingOrderTabs(data.pendingOrders);
+            updatePosStepper(cart);
+            showFeedbackToast(data.message || 'Đã hủy hóa đơn và hoàn tồn kho.');
+            window.location.href = '${pageContext.request.contextPath}/OrderServlet?view=sell';
+        } else {
+            alert((data && data.message) ? data.message : 'Không thể hủy hóa đơn.');
+        }
+    });
+}
+
+function cancelCurrentPosOrder() {
+    var oid = parseInt(document.getElementById('holdIdPost').value || '0', 10);
+    if (oid <= 0) {
+        cart = [];
+        renderCart();
+        return;
+    }
+    cancelPosOrderById(oid, '#' + oid);
+}
+
+function syncPosItemMutation(actionName, variantId, qtyDelta, exactQty, onDone) {
+    ensureActivePosOrder(function(orderId) {
+        var params = new URLSearchParams();
+        params.set('action', actionName);
+        params.set('orderId', String(orderId));
+        params.set('variantId', String(variantId));
+        if (qtyDelta !== null && qtyDelta !== undefined) params.set('qtyDelta', String(qtyDelta));
+        if (exactQty !== null && exactQty !== undefined) params.set('exactQty', String(exactQty));
+        fetch('${pageContext.request.contextPath}/OrderServlet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: params.toString()
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.success) {
+                applyServerPosState(data);
+                if (onDone) onDone(true, data);
+            } else {
+                playErrorBeep();
+                alert((data && data.message) ? data.message : 'Không thể cập nhật tồn kho sản phẩm.');
+                if (onDone) onDone(false, data);
+            }
+        })
+        .catch(function() {
+            alert('Lỗi kết nối máy chủ khi cập nhật tồn kho.');
+            if (onDone) onDone(false, null);
+        });
+    });
 }
 
 function addProductFromButton(btn) {
     var id = btn.getAttribute('data-id');
-    var mauEl = document.getElementById('mau_'+id);
-    var tlEl = document.getElementById('tl_'+id);
-    var tonKho = parseInt(btn.getAttribute('data-stock')||'0', 10);
+    var mauEl = document.getElementById('mau_' + id);
+    var tlEl = document.getElementById('tl_' + id);
+    var tonKho = parseInt(btn.getAttribute('data-stock') || '0', 10);
     var giaBan = btn.getAttribute('data-price');
+    var variantId = parseInt(btn.getAttribute('data-idbt') || '0', 10);
     var jsonEl = document.getElementById('vjson_' + id);
     if (jsonEl) {
         try {
@@ -1094,22 +1421,39 @@ function addProductFromButton(btn) {
             if (found) {
                 var vStock = found.soLuong !== undefined ? found.soLuong : found.sl;
                 var vPrice = found.giaBan !== undefined ? found.giaBan : found.gia;
+                variantId = found.idBT || found.idBienThe || found.id || variantId;
                 if (vStock !== undefined) tonKho = Number(vStock);
                 if (vPrice !== undefined) giaBan = vPrice;
             }
         } catch(e) {}
     }
+    var qtyInput = document.getElementById('qty_' + id);
+    var parsedQty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+    if (isNaN(parsedQty) || parsedQty <= 0) {
+        alert('Số lượng thêm vào không hợp lệ (phải > 0)!');
+        if (qtyInput) qtyInput.value = 1;
+        return false;
+    }
+    if (navigator.onLine && variantId > 0) {
+        syncPosItemMutation('addPosItem', variantId, parsedQty, null, function(ok) {
+            if (ok) {
+                if (qtyInput) qtyInput.value = 1;
+                showFeedbackToast('Đã thêm & trừ kho: ' + btn.getAttribute('data-name'));
+                playBeep();
+            }
+        });
+        return false;
+    }
     return addToCart(id, btn.getAttribute('data-masp'), btn.getAttribute('data-name'),
-              giaBan, tonKho,
-              mauEl?mauEl.value:'', tlEl?tlEl.value:'');
+              giaBan, tonKho, mauEl ? mauEl.value : '', tlEl ? tlEl.value : '');
 }
 
 function addToCart(id, maSP, tenSP, gia, tonKho, mauSac, trongLuong) {
-    var qtyInput = document.getElementById('qty_'+id);
-    var parsedQty = parseInt(qtyInput.value, 10);
+    var qtyInput = document.getElementById('qty_' + id);
+    var parsedQty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
     if (isNaN(parsedQty) || parsedQty <= 0) {
         alert('Số lượng thêm vào không hợp lệ (phải > 0)!');
-        if(qtyInput) qtyInput.value = 1;
+        if (qtyInput) qtyInput.value = 1;
         return false;
     }
     var qty = parsedQty;
@@ -1119,20 +1463,33 @@ function addToCart(id, maSP, tenSP, gia, tonKho, mauSac, trongLuong) {
     if (currentQty + qty > tonKho) { alert('Vượt số lượng tồn kho (' + tonKho + ')!'); return false; }
     if (existing) existing.qty += qty;
     else cart.push({id:id, maSP:maSP||'SP', tenSP:tenSP, gia:Number(gia), tonKho:tonKho, qty:qty, mauSac:mauSac||'', trongLuong:trongLuong||''});
-    if(qtyInput) qtyInput.value = 1;
+    if (qtyInput) qtyInput.value = 1;
     renderCart();
     return true;
 }
 
 function changeQty(idx, diff) {
     var item = cart[idx];
+    if (!item) return;
     var next = item.qty + diff;
     if (next < 1) return;
+    if (navigator.onLine && item.idBT > 0) {
+        syncPosItemMutation('updatePosItemQty', item.idBT, diff, null);
+        return;
+    }
     if (next > item.tonKho) { alert('Vượt tồn kho hiện tại!'); return; }
     item.qty = next; renderCart();
 }
 
-function removeCart(idx) { cart.splice(idx,1); renderCart(); }
+function removeCart(idx) {
+    var item = cart[idx];
+    if (!item) return;
+    if (navigator.onLine && item.idBT > 0) {
+        syncPosItemMutation('removePosItem', item.idBT, 0, 0);
+        return;
+    }
+    cart.splice(idx, 1); renderCart();
+}
 
 function renderCart() {
     var display = document.getElementById('cartDisplay');
@@ -1192,18 +1549,18 @@ function initOfflinePOS() {
         var offlineOrders = JSON.parse(localStorage.getItem('duna_offline_orders') || '[]');
         if (!isOnline) {
             banner.style.display = 'flex';
-            banner.style.background = '#fef3c7';
-            banner.style.color = '#92400e';
-            banner.style.border = '1px solid #f59e0b';
-            textEl.innerHTML = '⚠️ <b>MẤT KẾT NỐI INTERNET:</b> Đang bật Chế độ POS Ngoại Tuyến. Đơn hàng sẽ được lưu tạm tại trình duyệt và không làm gián đoạn bán hàng.';
-            actionsEl.innerHTML = '<span class="badge font-mono" style="background:#d97706;color:#fff;">' + offlineOrders.length + ' đơn chờ đồng bộ</span>';
+            banner.style.background = 'var(--warning-bg)';
+            banner.style.color = 'var(--warning-ink)';
+            banner.style.border = '1px solid var(--warning-border)';
+            textEl.innerHTML = 'Mất kết nối internet: Đang bật chế độ POS ngoại tuyến, đơn hàng sẽ được lưu tạm tại trình duyệt.';
+            actionsEl.innerHTML = '<span class="badge badge-warning font-mono">' + offlineOrders.length + ' đơn chờ đồng bộ</span>';
         } else if (offlineOrders.length > 0) {
             banner.style.display = 'flex';
-            banner.style.background = '#ecfdf5';
-            banner.style.color = '#065f46';
-            banner.style.border = '1px solid #10b981';
-            textEl.innerHTML = '🟢 <b>ĐÃ CÓ MẠNG TRỞ LẠI:</b> Có <b>' + offlineOrders.length + '</b> đơn hàng lưu ngoại tuyến cần đồng bộ lên hệ thống.';
-            actionsEl.innerHTML = '<button type="button" class="btn btn-primary" style="padding:4px 12px; font-size:12px;" onclick="syncOfflineOrders()">Đồng Bộ Ngay (' + offlineOrders.length + ')</button>';
+            banner.style.background = 'var(--positive-bg)';
+            banner.style.color = 'var(--positive-ink)';
+            banner.style.border = '1px solid var(--positive-border)';
+            textEl.innerHTML = 'Đã có mạng trở lại: Có ' + offlineOrders.length + ' đơn hàng lưu ngoại tuyến cần đồng bộ.';
+            actionsEl.innerHTML = '<button type="button" class="btn btn-primary btn-sm" onclick="syncOfflineOrders()">Đồng bộ (' + offlineOrders.length + ')</button>';
         } else {
             banner.style.display = 'none';
         }
@@ -1217,10 +1574,10 @@ function initOfflinePOS() {
 function syncOfflineOrders() {
     var offlineOrders = JSON.parse(localStorage.getItem('duna_offline_orders') || '[]');
     if (!offlineOrders.length) {
-        alert('Không có đơn hàng ngoại tuyến nào cần đồng bộ!');
+        alert('Không có đơn hàng ngoại tuyến nào cần đồng bộ.');
         return;
     }
-    if (!confirm('Đồng bộ ' + offlineOrders.length + ' đơn hàng ngoại tuyến lên máy chủ DUNA ngay bây giờ?')) return;
+    if (!confirm('Đồng bộ ' + offlineOrders.length + ' đơn hàng ngoại tuyến lên máy chủ DUNA?')) return;
     
     var order = offlineOrders.shift();
     localStorage.setItem('duna_offline_orders', JSON.stringify(offlineOrders));
@@ -1234,7 +1591,7 @@ function syncOfflineOrders() {
         if (offlineOrders.length > 0) {
             syncOfflineOrders();
         } else {
-            alert('✅ Đã đồng bộ tất cả đơn hàng ngoại tuyến lên hệ thống DUNA thành công!');
+            alert('Đã đồng bộ tất cả đơn hàng ngoại tuyến lên hệ thống DUNA.');
             location.reload();
         }
     }).catch(function(err) {
@@ -1520,7 +1877,7 @@ function submitInvoice(type) {
         });
         offOrders.push(offOrder);
         localStorage.setItem('duna_offline_orders', JSON.stringify(offOrders));
-        alert('⚠️ ĐANG MẤT MẠNG INTERNET:\n\nHóa đơn đã được lưu tạm an toàn vào bộ nhớ ngoại tuyến (Mã: ' + offCode + ').\n\nHệ thống sẽ tự động đồng bộ lên máy chủ DUNA ngay khi có mạng trở lại!');
+        alert('Đang mất kết nối internet. Hóa đơn đã được lưu tạm vào bộ nhớ ngoại tuyến (Mã: ' + offCode + ') và sẽ đồng bộ khi có mạng trở lại.');
         cart = [];
         renderCart();
         initOfflinePOS();
@@ -1895,36 +2252,35 @@ function submitInvoiceBank() {
 
 selectPayMethod('cash');
 renderCart();
+updatePosStepper(cart);
 
 <c:if test="${not empty holdInfo}">
 (function() {
     var holdItems = [
         <c:forEach items="${holdInfo.items}" var="ci" varStatus="s">
-        (function(){
-            var fullName = '${fn:escapeXml(ci.tenSP)}';
-            var baseName = fullName;
-            var mau = '';
-            var tl = '';
-            var match = fullName.match(/^(.*?)\s*\(([^)]+)\)$/);
-            if (match) {
-                baseName = match[1];
-                var vParts = match[2].split(' - ');
-                if (vParts.length == 2) { mau = vParts[0].trim(); tl = vParts[1].trim(); }
-                else if (vParts.length == 1) { mau = vParts[0].trim(); }
-            }
-            return {id:'${ci.idSP}',maSP:'SP${ci.idSP}',tenSP:baseName,gia:${ci.donGia},tonKho:${ci.tonKho + ci.soLuong},qty:${ci.soLuong},mauSac:mau,trongLuong:tl};
-        })()${!s.last?',':''}
+        {
+            id: '${ci.idSP}',
+            idBT: ${not empty ci.idBT ? ci.idBT : 0},
+            maSP: '${fn:escapeXml(not empty ci.maSP ? ci.maSP : "SP".concat(ci.idSP))}',
+            tenSP: '${fn:escapeXml(ci.tenSP)}',
+            gia: ${ci.donGia},
+            tonKho: ${ci.tonKho + ci.soLuong},
+            qty: ${ci.soLuong},
+            mauSac: '${fn:escapeXml(ci.mauSac)}',
+            trongLuong: '${fn:escapeXml(ci.trongLuong)}'
+        }${!s.last ? ',' : ''}
         </c:forEach>
     ];
     holdItems.forEach(function(item){ cart.push(item); });
     renderCart();
-    <c:if test="${holdInfo.idKH > 0}">
-    var hkh = ALL_KH.find(function(k){return k.id==${holdInfo.idKH}});
+    <c:if test="${not empty holdInfo.customerId and holdInfo.customerId > 0}">
+    var hkh = ALL_KH.find(function(k){return k.id==${holdInfo.customerId}});
     if (hkh) { selectCustomer(hkh); }
     </c:if>
     document.getElementById('holdIdPost').value = '${holdId}';
-    
-    var holdGhiChu = '${fn:escapeXml(holdInfo.ghiChu)}';
+    updatePosStepper(cart);
+
+    var holdGhiChu = '${fn:escapeXml(holdInfo.note)}';
     var rawNotes = holdGhiChu.split('|');
     rawNotes.forEach(function(noteStr) {
         var pTrim = noteStr.trim();
@@ -2088,6 +2444,11 @@ function addToCartByBarcode(product) {
     if (maxStock <= 0) {
         return false;
     }
+    var vid = Number(product.idBT || product.idBienThe || 0);
+    if (navigator.onLine && vid > 0) {
+        syncPosItemMutation('addPosItem', vid, 1, null);
+        return true;
+    }
     var existIdx = cart.findIndex(function(c) {
         return c.id == product.id && (c.mauSac || '') === (product.mauSac || '') && (c.trongLuong || '') === (product.trongLuong || '');
     });
@@ -2235,7 +2596,8 @@ function updateCardBarcode(spId) {
         }
         var stockEl = document.getElementById('stock_display_' + spId);
         if (stockEl && vStock !== undefined) {
-            stockEl.textContent = 'Tồn: ' + vStock;
+            stockEl.textContent = String(vStock);
+            stockEl.style.color = Number(vStock) > 0 ? 'var(--positive)' : 'var(--negative)';
         }
         var qtyInput = document.getElementById('qty_' + spId);
         if (qtyInput && vStock !== undefined) {

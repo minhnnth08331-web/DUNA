@@ -6,9 +6,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Xác Nhận Thanh Toán Chuyển Khoản — DUNA Men's Wear</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_v4">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_v7">
+    <title>Xác nhận thanh toán chuyển khoản — DUNA Men's Wear</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
 </head>
 <body class="qr-mobile-canvas">
@@ -16,59 +16,60 @@
 <div class="qr-mobile-card">
     <c:choose>
         <c:when test="${empty qrData}">
-            <div style="padding: 24px 10px;">
-                <div style="font-size: 40px; margin-bottom: 12px;">⚠️</div>
-                <h3 style="font-size: 18px; margin-bottom: 8px; color: var(--negative);">Phiên xác nhận không hợp lệ</h3>
-                <p style="font-size: 13.5px; color: var(--muted); line-height: 1.5;">Mã QR đã hết hạn hoặc không tồn tại trong hệ thống. Vui lòng quét lại mã QR tại quầy thu ngân DUNA Men's Wear.</p>
+            <div style="padding: 24px 8px;">
+                <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-card); background: var(--negative-bg); color: var(--negative); margin-bottom: 16px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </div>
+                <h2 style="font-size: 18px; font-weight: 500; margin-bottom: 8px; color: var(--negative);">Phiên xác nhận không hợp lệ</h2>
+                <p style="font-size: 13.5px; color: var(--muted); line-height: 1.55;">Mã QR đã hết hạn hoặc không tồn tại trong hệ thống. Vui lòng quét lại mã QR tại quầy thu ngân DUNA Men's Wear.</p>
             </div>
         </c:when>
         <c:otherwise>
-            <!-- Phần hiển thị xác nhận -->
             <div id="confirmSection" style="${qrData.status == 'CONFIRMED' ? 'display:none;' : ''}">
-                <div class="qr-mobile-badge">DUNA &bull; Xác Nhận Chuyển Khoản</div>
-                <div style="font-family: var(--font-brand); font-size: 22px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-primary); margin-bottom: 4px;">
+                <div class="qr-mobile-badge">DUNA &bull; Xác nhận chuyển khoản</div>
+                <div style="font-size: 20px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px;">
                     ${qrData.bank}
                 </div>
-                <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Vui lòng kiểm tra thông tin thanh toán đơn hàng</p>
+                <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Kiểm tra thông tin thanh toán đơn hàng</p>
 
                 <div class="qr-mobile-amount-box">
-                    <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px;">Số tiền thanh toán</div>
-                    <div class="qr-mobile-amount-val" id="dispAmount">${qrData.amount} VNĐ</div>
+                    <div style="font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 4px;">Số tiền thanh toán</div>
+                    <div class="qr-mobile-amount-val font-mono" id="dispAmount">${qrData.amount} đ</div>
                 </div>
 
                 <div class="qr-mobile-info-list">
                     <div class="qr-mobile-info-row">
-                        <span style="color: var(--muted); font-weight: 500;">Khách hàng:</span>
-                        <span style="font-weight: 700; color: var(--text-primary);">${qrData.customer}</span>
+                        <span style="color: var(--muted);">Khách hàng</span>
+                        <span style="font-weight: 500; color: var(--text-primary);">${qrData.customer}</span>
                     </div>
                     <div class="qr-mobile-info-row">
-                        <span style="color: var(--muted); font-weight: 500;">Nội dung CK:</span>
-                        <span style="font-weight: 600; color: var(--brand-accent);">Thanh toan don hang</span>
+                        <span style="color: var(--muted);">Nội dung chuyển khoản</span>
+                        <span class="font-mono" style="font-weight: 500; color: var(--brand-accent);">Thanh toan don hang</span>
                     </div>
                     <div class="qr-mobile-info-row">
-                        <span style="color: var(--muted); font-weight: 500;">Trạng thái:</span>
+                        <span style="color: var(--muted);">Trạng thái</span>
                         <span class="badge badge-warning">Chờ xác nhận</span>
                     </div>
                 </div>
 
-                <button type="button" class="btn btn-primary" id="btnConfirm" onclick="doConfirm()" style="width: 100%; height: 48px; font-size: 14px; font-weight: 700;">
-                    XÁC NHẬN ĐÃ CHUYỂN KHOẢN
+                <button type="button" class="btn btn-primary" id="btnConfirm" onclick="doConfirm()" style="width: 100%; height: 44px; font-size: 14px;">
+                    Xác nhận đã chuyển khoản
                 </button>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 14px;">
-                    Hệ thống thu ngân sẽ tự động in hóa đơn ngay sau khi xác nhận.
+                <div style="font-size: 12px; color: var(--faint); margin-top: 12px;">
+                    Hệ thống thu ngân sẽ tự động in hóa đơn ngay sau khi xác nhận
                 </div>
             </div>
 
-            <!-- Phần hiển thị thành công -->
             <div id="successSection" style="${qrData.status == 'CONFIRMED' ? 'display:block;' : 'display:none;'} padding: 16px 0;">
-                <div style="font-size: 54px; margin-bottom: 12px;">✅</div>
-                <h2 style="font-size: 20px; font-weight: 800; color: var(--positive); margin-bottom: 8px;">THANH TOÁN THÀNH CÔNG</h2>
+                <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-card); background: var(--positive-bg); color: var(--positive); margin-bottom: 16px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <h2 style="font-size: 20px; font-weight: 500; color: var(--positive); margin-bottom: 8px;">Thanh toán thành công</h2>
                 <p style="font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px;">
-                    Hệ thống tại quầy thu ngân đã tiếp nhận xác nhận và đang in hóa đơn cho quý khách.<br><br>
-                    Cảm ơn quý khách đã mua sắm tại <strong>DUNA Men's Wear</strong>!
+                    Quầy thu ngân đã tiếp nhận xác nhận và đang in hóa đơn cho quý khách. Cảm ơn quý khách đã mua sắm tại <strong style="font-weight: 500; color: var(--text-primary);">DUNA Men's Wear</strong>.
                 </p>
-                <div style="padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;">
-                    Quý khách có thể đóng cửa sổ trình duyệt này.
+                <div style="padding-top: 16px; border-top: 1px solid var(--border); color: var(--faint); font-size: 12px;">
+                    Quý khách có thể đóng cửa sổ trình duyệt này
                 </div>
             </div>
         </c:otherwise>
@@ -76,14 +77,13 @@
 </div>
 
 <script>
-    // Định dạng lại tiền VNĐ
     document.addEventListener("DOMContentLoaded", function() {
         var el = document.getElementById("dispAmount");
         if (el) {
             var raw = "${qrData.amount}";
             var num = parseInt(raw, 10);
             if (!isNaN(num)) {
-                el.textContent = num.toLocaleString("vi-VN") + " VNĐ";
+                el.textContent = num.toLocaleString("vi-VN") + " đ";
             }
         }
     });
@@ -91,7 +91,7 @@
     function doConfirm() {
         var btn = document.getElementById("btnConfirm");
         btn.disabled = true;
-        btn.innerHTML = "Đang gửi xác nhận...";
+        btn.textContent = "Đang gửi xác nhận...";
 
         fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=confirm&token=${token}")
             .then(function(res) { return res.json(); })
@@ -100,15 +100,15 @@
                     document.getElementById("confirmSection").style.display = "none";
                     document.getElementById("successSection").style.display = "block";
                 } else {
-                    alert("Có lỗi xảy ra khi xác nhận. Vui lòng thử lại!");
+                    alert("Không thể xác nhận giao dịch. Vui lòng thử lại.");
                     btn.disabled = false;
-                    btn.innerHTML = "XÁC NHẬN ĐÃ CHUYỂN KHOẢN";
+                    btn.textContent = "Xác nhận đã chuyển khoản";
                 }
             })
             .catch(function(err) {
                 alert("Lỗi kết nối mạng: " + err);
                 btn.disabled = false;
-                btn.innerHTML = "XÁC NHẬN ĐÃ CHUYỂN KHOẢN";
+                btn.textContent = "Xác nhận đã chuyển khoản";
             });
     }
 </script>

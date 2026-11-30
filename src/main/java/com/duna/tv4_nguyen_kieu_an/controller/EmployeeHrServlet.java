@@ -238,9 +238,9 @@ public class EmployeeHrServlet extends BaseServlet {
         List<Map<String, Object>> pagedStaff = fromIdx < allStaff.size() ? allStaff.subList(fromIdx, toIdx) : allStaff;
 
         req.setAttribute("listQuanLy", listQuanLy);
-        req.setAttribute("listNV", pagedStaff);
-        req.setAttribute("currentPage", currentPage);
-        req.setAttribute("totalPages", totalPages);
+        req.setAttribute("listNV", allStaff);
+        req.setAttribute("currentPage", 1);
+        req.setAttribute("totalPages", 1);
         forwardView(req, resp, "/employee-management.jsp");
     }
 

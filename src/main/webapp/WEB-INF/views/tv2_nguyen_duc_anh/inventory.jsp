@@ -18,10 +18,10 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/inventory?uc=UC076" class="btn ${activeUc == 'UC076' || activeUc == 'UC077' ? 'btn-primary' : 'btn-outline'} btn-sm">Tồn kho chi tiết</a>
-        <a href="${pageContext.request.contextPath}/inventory?uc=UC078" class="btn ${activeUc == 'UC078' ? 'btn-primary' : 'btn-outline'} btn-sm">Cảnh báo sắp hết (${lowStockCount})</a>
-        <a href="${pageContext.request.contextPath}/inventory?uc=UC080" class="btn ${activeUc == 'UC080' ? 'btn-primary' : 'btn-outline'} btn-sm">Nhật ký xuất nhập</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/inventory?uc=UC076" class="duna-tab ${activeUc == 'UC076' || activeUc == 'UC077' ? 'active' : ''}">Tồn kho chi tiết</a>
+        <a href="${pageContext.request.contextPath}/inventory?uc=UC078" class="duna-tab ${activeUc == 'UC078' ? 'active' : ''}">Cảnh báo sắp hết (${lowStockCount})</a>
+        <a href="${pageContext.request.contextPath}/inventory?uc=UC080" class="duna-tab ${activeUc == 'UC080' ? 'active' : ''}">Nhật ký xuất nhập</a>
     </div>
 
     <div class="toolbar-section">

@@ -14,9 +14,9 @@
         </div>
     </div>
 
-    <div class="action-buttons" style="margin-bottom: 14px; flex-wrap: wrap;">
-        <a href="${pageContext.request.contextPath}/marketing?uc=UC197" class="btn ${activeUc == 'UC197' ? 'btn-primary' : 'btn-outline'} btn-sm">Danh sách Banner</a>
-        <a href="${pageContext.request.contextPath}/marketing?uc=UC199" class="btn ${activeUc == 'UC199' ? 'btn-primary' : 'btn-outline'} btn-sm">Bài viết Blog</a>
+    <div class="duna-tabs">
+        <a href="${pageContext.request.contextPath}/marketing?uc=UC197" class="duna-tab ${activeUc == 'UC197' ? 'active' : ''}">Danh sách Banner</a>
+        <a href="${pageContext.request.contextPath}/marketing?uc=UC199" class="duna-tab ${activeUc == 'UC199' ? 'active' : ''}">Bài viết Blog</a>
     </div>
 
     <div class="toolbar-section">
