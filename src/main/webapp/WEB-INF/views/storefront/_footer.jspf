@@ -1,0 +1,224 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+
+<!-- Slide-over Cart Drawer -->
+<div class="sf-drawer-backdrop" id="sfCartBackdrop" onclick="closeCartDrawer()"></div>
+<aside class="sf-drawer" id="sfCartDrawer" aria-label="Giỏ hàng DUNA">
+    <div class="sf-drawer-head">
+        <div style="font-size:16px; font-weight:800; color:var(--sf-navy);">
+            Giỏ hàng của bạn (<span id="sfDrawerCount">0</span>)
+        </div>
+        <button type="button" onclick="closeCartDrawer()" style="border:none; background:none; font-size:22px; cursor:pointer; color:var(--sf-muted);">&times;</button>
+    </div>
+    <div id="sfDrawerFreeshipBar" style="padding:10px 20px; background:#eff6ff; color:#1e40af; font-size:12px; font-weight:600;">
+        Mua từ 499.000 đ để được miễn phí vận chuyển toàn quốc.
+    </div>
+    <div class="sf-drawer-body" id="sfDrawerBody">
+        <div style="text-align:center; padding:48px 16px; color:var(--sf-muted);">Đang tải giỏ hàng...</div>
+    </div>
+    <div class="sf-drawer-foot">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="font-size:13.5px; color:var(--sf-muted); font-weight:600;">Tạm tính</span>
+            <span id="sfDrawerSubtotal" style="font-family:var(--sf-mono); font-size:18px; font-weight:800; color:var(--sf-navy);">0 đ</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:10px;">
+            <a href="${ctx}/gio-hang" class="sf-btn sf-btn-outline" style="height:40px; border-radius:10px;">Xem giỏ hàng</a>
+            <a href="${ctx}/thanh-toan" class="sf-btn sf-btn-primary" style="height:40px; border-radius:10px;">Thanh toán</a>
+        </div>
+    </div>
+</aside>
+
+<footer class="sf-footer">
+    <div class="sf-container">
+        <div class="sf-footer-grid">
+            <div>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                    <img src="${ctx}/img/duna-logo.png" alt="DUNA" width="32" height="32" style="border-radius:6px;">
+                    <span style="font-size:18px; font-weight:800; color:#ffffff; letter-spacing:0.08em;">DUNA MEN'S WEAR</span>
+                </div>
+                <p style="font-size:13px; color:#94a3b8; margin:0 0 12px; max-width:320px;">
+                    Thương hiệu thời trang nam tầm trung thanh lịch và hiện đại: Áo Polo, Sơ Mi, Quần Âu, Khaki và Đồ Thể Thao thiết kế chuẩn vóc dáng đàn ông Việt.
+                </p>
+                <div style="font-size:12.5px; color:#cbd5e1;">Hotline: <strong>037 888 5173</strong> &bull; contact@duna.vn</div>
+            </div>
+            <div>
+                <h4>Sản phẩm nam</h4>
+                <ul>
+                    <li><a href="${ctx}/san-pham?cat=2">Áo Polo Nam</a></li>
+                    <li><a href="${ctx}/san-pham?cat=1">Áo Sơ Mi Nam</a></li>
+                    <li><a href="${ctx}/san-pham?cat=3">Quần Âu &amp; Khaki</a></li>
+                    <li><a href="${ctx}/san-pham?cat=5">Quần Jeans Nam</a></li>
+                    <li><a href="${ctx}/san-pham?cat=6">Áo Khoác &amp; Blazer</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Khách hàng</h4>
+                <ul>
+                    <li><a href="${ctx}/don-mua">Đơn hàng của tôi</a></li>
+                    <li><a href="${ctx}/gio-hang">Giỏ hàng</a></li>
+                    <li><a href="${ctx}/thanh-toan">Thanh toán &amp; VietQR</a></li>
+                    <li><a href="${ctx}/shop?view=auth">Đăng nhập / Đăng ký</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Hỗ trợ &amp; Liên hệ</h4>
+                <ul>
+                    <li><a href="${ctx}/don-mua">Tra cứu đơn hàng</a></li>
+                    <li><a href="tel:0378885173">Hotline: 037 888 5173</a></li>
+                    <li><a href="${ctx}/admin" target="_blank" rel="noopener">Cổng Nhân viên POS</a></li>
+                </ul>
+            </div>
+        </div>
+        <div style="padding-top:20px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:12px; color:#94a3b8;">
+            <span>&copy; 2026 DUNA Men's Wear. Đồng bộ trực tiếp với CSDL DUNA_MensWear &amp; hệ thống POS.</span>
+            <span>Hà Nội &bull; Cửa hàng bán lẻ thời trang nam</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    var DUNA_CTX = '${ctx}';
+
+    function dunaGarmentSvg(catId, hex) {
+        var fill = (hex && /^#[0-9A-Fa-f]{3,8}$/.test(hex)) ? hex : '#0F1E36';
+        var light = fill.toUpperCase() === '#FFFFFF';
+        var stroke = light ? '#94a3b8' : 'rgba(15,23,42,0.22)';
+        var detail = light ? '#cbd5e1' : 'rgba(255,255,255,0.26)';
+        var cid = Number(catId || 1);
+        var pathHtml = '';
+        if (cid === 3 || cid === 5 || cid === 7 || cid === 13 || cid === 14) {
+            // Quan Au / Khaki / Jeans / Short
+            var isShort = (cid === 7);
+            pathHtml = isShort
+                ? '<path d="M52 28 H148 L158 122 H112 L100 84 L88 122 H42 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M54 38 H146" stroke="' + detail + '" stroke-width="2"/><line x1="100" y1="38" x2="100" y2="78" stroke="' + detail + '" stroke-width="2"/>'
+                : '<path d="M54 24 H146 L154 216 H112 L100 94 L88 216 H46 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M55 34 H145" stroke="' + detail + '" stroke-width="2"/><line x1="100" y1="34" x2="100" y2="88" stroke="' + detail + '" stroke-width="2"/>';
+        } else if (cid === 6) {
+            // Ao Khoac / Blazer
+            pathHtml = '<path d="M68 24 L100 36 L132 24 L172 48 L184 128 L156 134 L148 78 L148 206 H52 V78 L44 134 L16 128 L28 48 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><line x1="100" y1="36" x2="100" y2="206" stroke="' + detail + '" stroke-width="2"/><path d="M84 30 L100 68 L116 30" fill="none" stroke="' + detail + '" stroke-width="2.2"/>';
+        } else if (cid === 10) {
+            // Phu kien
+            pathHtml = '<rect x="34" y="64" width="132" height="92" rx="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M34 94 H166" stroke="' + detail + '" stroke-width="2.5"/><rect x="86" y="86" width="28" height="18" rx="4" fill="#ffffff" stroke="' + stroke + '" stroke-width="2"/>';
+        } else if (cid === 4 || cid === 9) {
+            // Ao Thun / The thao
+            pathHtml = '<path d="M72 28 Q100 48 128 28 L174 52 L160 102 L144 96 L144 206 H56 V96 L40 102 L26 52 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M72 28 Q100 48 128 28" fill="none" stroke="' + detail + '" stroke-width="2.5"/>';
+        } else {
+            // Ao So Mi / Polo / Len
+            pathHtml = '<path d="M72 26 L100 38 L128 26 L172 52 L160 104 L144 96 L144 206 H56 V96 L40 104 L28 52 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M76 28 L94 48 L100 38 L106 48 L124 28" fill="none" stroke="' + detail + '" stroke-width="2.2"/><line x1="100" y1="38" x2="100" y2="92" stroke="' + detail + '" stroke-width="2"/>';
+        }
+        return '<svg viewBox="0 0 200 230" width="100%" height="100%" style="max-height:220px; filter:drop-shadow(0 8px 16px rgba(15,23,42,0.10));">' + pathHtml + '</svg>';
+    }
+
+    function renderAllGarmentPlaceholders() {
+        var nodes = document.querySelectorAll('.js-garment-art');
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            el.innerHTML = dunaGarmentSvg(el.getAttribute('data-cat'), el.getAttribute('data-hex'));
+        }
+    }
+
+    function openCartDrawer() {
+        document.getElementById('sfCartBackdrop').classList.add('open');
+        document.getElementById('sfCartDrawer').classList.add('open');
+        refreshCartDrawer();
+    }
+
+    function closeCartDrawer() {
+        document.getElementById('sfCartBackdrop').classList.remove('open');
+        document.getElementById('sfCartDrawer').classList.remove('open');
+    }
+
+    function refreshCartDrawer() {
+        fetch(DUNA_CTX + '/shop?action=cartState', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) { return r.json(); })
+            .then(renderCartDrawerState)
+            .catch(function() {});
+    }
+
+    function renderCartDrawerState(data) {
+        if (!data) return;
+        var badge = document.getElementById('sfHeaderCartBadge');
+        var cntEl = document.getElementById('sfDrawerCount');
+        var subEl = document.getElementById('sfDrawerSubtotal');
+        var shipEl = document.getElementById('sfDrawerFreeshipBar');
+        var bodyEl = document.getElementById('sfDrawerBody');
+        var qty = Number(data.totalQty || 0);
+        var sub = Number(data.subtotal || 0);
+        if (badge) badge.textContent = qty;
+        if (cntEl) cntEl.textContent = qty;
+        if (subEl) subEl.textContent = sub.toLocaleString('vi-VN') + ' đ';
+        if (shipEl) {
+            if (sub >= 499000) {
+                shipEl.style.background = '#dcfce7';
+                shipEl.style.color = '#166534';
+                shipEl.textContent = 'Đơn hàng của bạn đã đủ điều kiện MIỄN PHÍ VẬN CHUYỂN!';
+            } else {
+                shipEl.style.background = '#eff6ff';
+                shipEl.style.color = '#1e40af';
+                shipEl.textContent = 'Mua thêm ' + (499000 - sub).toLocaleString('vi-VN') + ' đ để được Freeship.';
+            }
+        }
+        if (!bodyEl) return;
+        var items = data.items || [];
+        if (items.length === 0) {
+            bodyEl.innerHTML = '<div style="text-align:center; padding:48px 16px; color:var(--sf-muted);">'
+                + '<p style="margin-bottom:14px;">Giỏ hàng của bạn đang trống.</p>'
+                + '<a href="' + DUNA_CTX + '/san-pham" class="sf-btn sf-btn-primary" style="height:38px;">Khám phá sản phẩm DUNA</a>'
+                + '</div>';
+            return;
+        }
+        var html = '';
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            html += '<div style="display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--sf-border); align-items:center;">'
+                + '<div style="width:62px; height:76px; border-radius:10px; background:var(--sf-muted-bg); display:flex; align-items:center; justify-content:center; padding:6px; flex-shrink:0;">'
+                + dunaGarmentSvg(it.category_id, it.hex_code)
+                + '</div>'
+                + '<div style="flex:1; min-width:0;">'
+                + '<a href="' + DUNA_CTX + '/chi-tiet-san-pham?id=' + it.product_id + '" style="font-size:13px; font-weight:600; color:var(--sf-ink); text-decoration:none; display:block;">' + it.product_name + '</a>'
+                + '<div style="font-size:11.5px; color:var(--sf-muted); margin:3px 0 6px;">' + it.color_name + ' / Size ' + it.size_code + '</div>'
+                + '<div style="display:flex; justify-content:space-between; align-items:center;">'
+                + '<div style="display:inline-flex; align-items:center; border:1px solid var(--sf-border); border-radius:8px; overflow:hidden;">'
+                + '<button type="button" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity - 1) + ')" style="width:26px; height:26px; border:none; background:#fff; cursor:pointer;">-</button>'
+                + '<span style="padding:0 8px; font-size:12px; font-weight:700;">' + it.quantity + '</span>'
+                + '<button type="button" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity + 1) + ')" style="width:26px; height:26px; border:none; background:#fff; cursor:pointer;">+</button>'
+                + '</div>'
+                + '<span style="font-family:var(--sf-mono); font-size:13px; font-weight:700; color:var(--sf-navy);">' + Number(it.line_total || 0).toLocaleString('vi-VN') + ' đ</span>'
+                + '</div></div></div>';
+        }
+        bodyEl.innerHTML = html;
+    }
+
+    function addToCartQuick(variantId, qty) {
+        var params = new URLSearchParams();
+        params.set('action', 'addToCart');
+        params.set('variantId', String(variantId));
+        params.set('qty', String(qty || 1));
+        fetch(DUNA_CTX + '/shop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            body: params.toString()
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok === false) {
+                alert(data.message || 'Không thể thêm vào giỏ hàng.');
+                return;
+            }
+            renderCartDrawerState(data);
+            openCartDrawer();
+        });
+    }
+
+    function updateCartQtyDrawer(variantId, nextQty) {
+        var params = new URLSearchParams();
+        params.set('action', 'updateCartQty');
+        params.set('variantId', String(variantId));
+        params.set('qty', String(nextQty));
+        fetch(DUNA_CTX + '/shop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            body: params.toString()
+        }).then(function(r) { return r.json(); }).then(renderCartDrawerState);
+    }
+
+    document.addEventListener('DOMContentLoaded', renderAllGarmentPlaceholders);
+</script>
