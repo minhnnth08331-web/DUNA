@@ -190,7 +190,59 @@ window.initDunaDataTables = function(scope) {
         });
     }
 };
+window.dunaToast = function(message, type) {
+    if (!message) return;
+    var container = document.getElementById('dunaToastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'dunaToastContainer';
+        container.className = 'duna-toast-container no-print';
+        document.body.appendChild(container);
+    }
+    var kind = type || 'info';
+    var toast = document.createElement('div');
+    toast.className = 'duna-toast ' + kind;
+    var span = document.createElement('span');
+    span.textContent = message;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'duna-toast-close';
+    btn.innerHTML = '&times;';
+    btn.onclick = function() { if (toast.parentNode) toast.parentNode.removeChild(toast); };
+    toast.appendChild(span);
+    toast.appendChild(btn);
+    container.appendChild(toast);
+    setTimeout(function() {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 4500);
+};
 document.addEventListener('DOMContentLoaded', function() {
     window.initDunaDataTables(document);
+    try {
+        var sp = new URLSearchParams(window.location.search);
+        var msg = sp.get('msg');
+        var err = sp.get('error');
+        var customMsg = sp.get('notice');
+        var hadOneShot = false;
+        if (customMsg) {
+            window.dunaToast(customMsg, err ? 'error' : (msg === 'skip' ? 'warning' : 'success'));
+            hadOneShot = true;
+        } else if (sp.get('success') === '1' || msg === 'ok') {
+            window.dunaToast('Thao tác đã được lưu thành công vào hệ thống DUNA.', 'success');
+            hadOneShot = true;
+        } else if (msg === 'skip') {
+            window.dunaToast('Không có dữ liệu thay đổi (trùng mã hoặc đang được tham chiếu).', 'warning');
+            hadOneShot = true;
+        } else if (err) {
+            window.dunaToast(err === 'duplicate_variant' ? 'Cặp Màu sắc & Size này đã tồn tại!' : err, 'error');
+            hadOneShot = true;
+        }
+        if (hadOneShot && window.history && window.history.replaceState) {
+            ['msg', 'notice', 'success', 'error'].forEach(function(k) { sp.delete(k); });
+            var qs = sp.toString();
+            var cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+            window.history.replaceState({}, '', cleanUrl);
+        }
+    } catch (e) {}
 });
 </script>

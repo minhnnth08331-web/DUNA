@@ -11,8 +11,10 @@
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
-    <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_uc63_1">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_uc63_1">
+    <script>
+        if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');
+    </script>
 </head>
 <body>

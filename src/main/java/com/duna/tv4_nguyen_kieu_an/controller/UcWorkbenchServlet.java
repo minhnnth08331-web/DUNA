@@ -56,6 +56,9 @@ public class UcWorkbenchServlet extends BaseServlet {
         req.setAttribute("selectedOwner", owner.toUpperCase());
         req.setAttribute("keyword", kw);
         req.setAttribute("totalUcCount", UcRegistry.findAll().size());
+        if (req.getAttribute("ucLookups") == null) {
+            req.setAttribute("ucLookups", UcDispatchSupport.loadLookupOptions());
+        }
     }
 
     private void executeUc(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -78,11 +81,11 @@ public class UcWorkbenchServlet extends BaseServlet {
         List<Map<String, Object>> rows;
         try {
             int num = Integer.parseInt(meta.getCode().substring(2));
-            if (num <= 71) {
+            if (num <= 63) {
                 rows = Tv1UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 125) {
+            } else if (num <= 126) {
                 rows = Tv2UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 181) {
+            } else if (num <= 188) {
                 rows = Tv3UcDispatcher.execute(meta.getCode(), req);
             } else {
                 rows = Tv4UcDispatcher.execute(meta.getCode(), req);
@@ -125,6 +128,9 @@ public class UcWorkbenchServlet extends BaseServlet {
 
         req.setAttribute("moduleUcs", UcRegistry.findByRoute(meta.getRoute()));
         req.setAttribute("moduleRoute", meta.getRoute());
+        if (req.getAttribute("ucLookups") == null) {
+            req.setAttribute("ucLookups", UcDispatchSupport.loadLookupOptions());
+        }
         forwardView(req, resp, meta.getJspView());
     }
 }

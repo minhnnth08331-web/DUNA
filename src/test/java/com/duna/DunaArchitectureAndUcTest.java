@@ -1,5 +1,6 @@
 package com.duna;
 
+import com.duna.common.uc.UcDispatchSupport;
 import com.duna.common.uc.UcRegistry;
 import com.duna.common.util.DBConnection;
 import com.duna.common.util.PasswordUtil;
@@ -34,7 +35,7 @@ public class DunaArchitectureAndUcTest extends TestCase {
                              + "(SELECT COUNT(*) FROM customers), (SELECT COUNT(*) FROM products)");
              ResultSet rs = ps.executeQuery()) {
             assertTrue(rs.next());
-            assertEquals(100, rs.getInt(1));
+            assertEquals(116, rs.getInt(1));
             assertTrue(rs.getInt(2) >= 1);
             assertTrue(rs.getInt(3) >= 2);
         }
@@ -140,8 +141,16 @@ public class DunaArchitectureAndUcTest extends TestCase {
         assertTrue(((Number) kh600.get(0).get("discountPct")).intValue() > 0);
     }
 
-    public void testUcRegistry250CoverageAndUserM01Dao() {
+    public void testUcRegistry250CoverageAndUserM01Dao() throws Exception {
         assertEquals("UcRegistry must cover all 250 Use Cases", 250, UcRegistry.findAll().size());
+        assertEquals(63, UcRegistry.filter("", "TV1", "").size());
+        assertEquals(63, UcRegistry.filter("", "TV2", "").size());
+        assertEquals(62, UcRegistry.filter("", "TV3", "").size());
+        assertEquals(62, UcRegistry.filter("", "TV4", "").size());
+        Map<String, List<Map<String, String>>> lookups = UcDispatchSupport.loadLookupOptions();
+        assertFalse(lookups.get("products").isEmpty());
+        assertFalse(lookups.get("categories").isEmpty());
+        assertFalse(lookups.get("outfits").isEmpty());
         for (int i = 1; i <= 250; i++) {
             String code = String.format("UC%03d", i);
             UcRegistry.UcMeta meta = UcRegistry.findByCode(code);
@@ -149,6 +158,9 @@ public class DunaArchitectureAndUcTest extends TestCase {
             assertFalse("Empty title for " + code, meta.getTitle().isEmpty());
             assertFalse("Empty route for " + code, meta.getRoute().isEmpty());
             assertFalse("Empty jspView for " + code, meta.getJspView().isEmpty());
+            assertFalse("Empty sql for " + code, meta.getSql().isEmpty());
+            assertFalse("Empty params for " + code, meta.getParams().isEmpty());
+            UcDispatchSupport.verifyUcSqlInRollback(meta);
         }
         assertNull("UC251 must not exist after 250-UC consolidation", UcRegistry.findByCode("UC251"));
         assertNull("UC300 must not exist after 250-UC consolidation", UcRegistry.findByCode("UC300"));

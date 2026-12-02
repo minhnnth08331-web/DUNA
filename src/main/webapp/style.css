@@ -6,6 +6,11 @@
 /* ---------- 1. Left Vertical Sidebar & Top Bar (App Shell) ---------- */
 body.has-sidebar {
   padding-left: 240px;
+  transition: padding-left var(--t-hover) var(--ease);
+}
+
+body.has-sidebar.sidebar-collapsed {
+  padding-left: 68px;
 }
 
 .duna-sidebar {
@@ -20,18 +25,83 @@ body.has-sidebar {
   flex-direction: column;
   z-index: 1100;
   overflow-y: auto;
+  overflow-x: hidden;
   box-shadow: none;
+  transition: width var(--t-hover) var(--ease), transform var(--t-hover) var(--ease);
+}
+
+body.sidebar-collapsed .duna-sidebar {
+  width: 68px;
+}
+
+.duna-sb-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  height: 56px;
+  gap: 8px;
 }
 
 .duna-sb-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
   text-decoration: none;
+  min-width: 0;
+  flex: 1;
+}
+
+.duna-sb-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
   flex-shrink: 0;
-  height: 56px;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.duna-sb-collapse-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+body.sidebar-collapsed .duna-sb-brand-row {
+  padding: 0;
+  justify-content: center;
+}
+
+body.sidebar-collapsed .duna-sb-brand {
+  display: none;
+}
+
+body.sidebar-collapsed .duna-sb-brand-text,
+body.sidebar-collapsed .duna-sb-section-label,
+body.sidebar-collapsed .duna-sb-arrow,
+body.sidebar-collapsed .duna-sb-link > span:not(.duna-sb-ico),
+body.sidebar-collapsed .duna-sb-btn-left > span:not(.duna-sb-ico),
+body.sidebar-collapsed .duna-sb-sub {
+  display: none !important;
+}
+
+body.sidebar-collapsed .duna-sb-link,
+body.sidebar-collapsed .duna-sb-group-btn {
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+  margin: 0 auto;
+}
+
+body.sidebar-collapsed .duna-sb-btn-left {
+  justify-content: center;
 }
 
 .duna-sb-logo {
@@ -198,7 +268,7 @@ body.has-sidebar {
 }
 
 .duna-sb-mobile-btn {
-  display: none;
+  display: inline-flex;
   background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text-primary);
@@ -208,6 +278,61 @@ body.has-sidebar {
   cursor: pointer;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.duna-sb-mobile-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* Global Toast Notifications */
+.duna-toast-container {
+  position: fixed;
+  top: 68px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 380px;
+  pointer-events: none;
+}
+
+.duna-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.4;
+  animation: dunaToastIn 0.22s var(--ease);
+}
+
+.duna-toast.success { border-left: 3px solid var(--positive); }
+.duna-toast.error { border-left: 3px solid var(--negative); }
+.duna-toast.warning { border-left: 3px solid var(--warning); }
+.duna-toast.info { border-left: 3px solid var(--brand-accent); }
+
+.duna-toast-close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  margin-left: auto;
+}
+
+@keyframes dunaToastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .duna-topbar-label {
@@ -232,15 +357,40 @@ body.has-sidebar {
 }
 
 @media (max-width: 992px) {
-  body.has-sidebar {
+  body.has-sidebar,
+  body.has-sidebar.sidebar-collapsed {
     padding-left: 0;
   }
-  .duna-sidebar {
+  .duna-sidebar,
+  body.sidebar-collapsed .duna-sidebar {
+    width: 240px;
     transform: translateX(-100%);
     transition: transform var(--t-hover) var(--ease);
   }
   .duna-sidebar.open {
     transform: translateX(0);
+  }
+  body.sidebar-collapsed .duna-sb-brand {
+    display: flex;
+  }
+  body.sidebar-collapsed .duna-sb-brand-text,
+  body.sidebar-collapsed .duna-sb-section-label,
+  body.sidebar-collapsed .duna-sb-arrow,
+  body.sidebar-collapsed .duna-sb-link > span:not(.duna-sb-ico),
+  body.sidebar-collapsed .duna-sb-btn-left > span:not(.duna-sb-ico) {
+    display: inline-flex !important;
+  }
+  body.sidebar-collapsed .duna-sb-group.open > .duna-sb-sub {
+    display: flex !important;
+  }
+  body.sidebar-collapsed .duna-sb-link,
+  body.sidebar-collapsed .duna-sb-group-btn {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0 8px;
+  }
+  body.sidebar-collapsed .duna-sb-link {
+    justify-content: flex-start;
   }
   .duna-sb-mobile-btn {
     display: inline-flex;
@@ -289,6 +439,35 @@ body.has-sidebar .container {
 body.has-sidebar .table-wrap {
   width: 100%;
   overflow-x: auto;
+}
+
+body.has-sidebar .table-wrap .styled-table th,
+body.has-sidebar .table-wrap .styled-table td {
+  padding: 10px 10px;
+}
+
+body.has-sidebar .table-wrap .dataTable thead > tr > th.sorting,
+body.has-sidebar .table-wrap .dataTable thead > tr > th.sorting_asc,
+body.has-sidebar .table-wrap .dataTable thead > tr > th.sorting_desc {
+  padding-right: 20px;
+}
+
+body.has-sidebar .page-container > .table-wrap .styled-table th:last-child,
+body.has-sidebar .page-container > .table-wrap .styled-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.04);
+}
+
+body.has-sidebar .page-container > .table-wrap .styled-table thead th:last-child {
+  background: var(--raised);
+  z-index: 3;
+}
+
+body.has-sidebar .page-container > .table-wrap .styled-table tbody tr:hover td:last-child {
+  background: var(--surface-hover);
 }
 
 .navbar-brand {
@@ -1401,12 +1580,11 @@ body.has-sidebar .table-wrap {
 /* ---------- 11. Clean Underline Tabs (.duna-tabs) ---------- */
 .duna-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .duna-tabs::-webkit-scrollbar {

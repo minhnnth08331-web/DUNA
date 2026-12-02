@@ -1,5 +1,6 @@
 package com.duna.common.util;
 
+import com.duna.common.uc.UcDispatchSupport;
 import com.duna.common.uc.UcRegistry.UcMeta;
 import com.duna.common.uc.UcRegistry;
 
@@ -55,6 +56,9 @@ public abstract class BaseServlet extends HttpServlet {
             List<UcMeta> routeUcs = UcRegistry.findByRoute(req.getServletPath());
             req.setAttribute("moduleUcs", routeUcs);
             req.setAttribute("moduleRoute", req.getServletPath());
+        }
+        if ("1".equals(req.getParameter("showUc")) && req.getAttribute("ucLookups") == null) {
+            req.setAttribute("ucLookups", UcDispatchSupport.loadLookupOptions());
         }
         req.getRequestDispatcher(jspPath).forward(req, resp);
     }

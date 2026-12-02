@@ -51,7 +51,27 @@
                         <c:forEach var="p" items="${m.params}">
                             <div class="duna-uc-field">
                                 <label><c:out value="${p.label}"/></label>
-                                <input type="${p.type}" name="${p.name}" value="<c:out value='${p.defaultValue}'/>" placeholder="<c:out value='${p.label}'/>">
+                                <c:choose>
+                                    <c:when test="${p.type eq 'select'}">
+                                        <select name="${p.name}" style="height:32px;padding:0 8px;font-size:12.5px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);">
+                                            <c:choose>
+                                                <c:when test="${not empty p.lookupKey}">
+                                                    <c:forEach var="opt" items="${ucLookups[p.lookupKey]}">
+                                                        <option value="<c:out value='${opt.value}'/>" ${opt.value eq p.defaultValue ? 'selected' : ''}><c:out value="${opt.label}"/></option>
+                                                    </c:forEach>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <c:forEach var="opt" items="${p.staticOptions}">
+                                                        <option value="<c:out value='${opt[0]}'/>" ${opt[0] eq p.defaultValue ? 'selected' : ''}><c:out value="${opt[1]}"/></option>
+                                                    </c:forEach>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </select>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} name="${p.name}" value="<c:out value='${p.defaultValue}'/>" placeholder="<c:out value='${p.label}'/>">
+                                    </c:otherwise>
+                                </c:choose>
                             </div>
                         </c:forEach>
                         <button type="submit" class="btn ${m.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm" style="height:30px;">

@@ -1,6 +1,6 @@
 ﻿-- ============================================================================
 -- DUNA MEN'S WEAR - CƠ SỞ DỮ LIỆU BÁN HÀNG THỜI TRANG NAM (SQL Server / T-SQL)
--- Tổng số bảng: 100 | Nhóm chức năng: 17 module | 250 Use Case (UC001–UC250)
+-- Tổng số bảng: 116 | Nhóm chức năng: 17 module + Group 6 Styling/Analytics | 250 Use Case (UC001–UC250)
 -- Địa chỉ theo mô hình hành chính 2 cấp (tỉnh/thành phố -> xã/phường/đặc khu), không còn cấp quận/huyện
 -- Chạy toàn bộ file bằng SSMS hoặc sqlcmd. Bảng được sắp xếp theo thứ tự phụ thuộc khóa ngoại.
 -- ============================================================================
@@ -9462,4 +9462,541 @@ BEGIN
         (N'Tư vấn chọn size', N'Làm sao chọn đúng size áo sơ mi & polo DUNA?', N'Quý khách có thể sử dụng công cụ Tư Vấn Size theo chiều cao và cân nặng ngay trên màn hình bán hàng hoặc liên hệ nhân viên để được đối chiếu bảng số đo.', 2, 1),
         (N'Bảo quản sản phẩm', N'Hướng dẫn giặt ủi áo sơ mi và polo cotton giữ form?', N'Nên giặt nhẹ ở nhiệt độ dưới 30 độ C, lộn trái khi phơi tránh nắng gắt và ủi ở nhiệt độ trung bình.', 3, 1);
 END
+GO
+
+-- ============================================================================
+-- PHẦN MỞ RỘNG 16 BẢNG GROUP 6 (STYLING, OUTFITS, OTP, FEEDBACK, ANALYTICS)
+-- ============================================================================
+-- 1. user_verifications
+IF OBJECT_ID('dbo.user_verifications', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_verifications (
+        verification_id INT IDENTITY(1,1) NOT NULL,
+        user_id         INT NOT NULL,
+        type            VARCHAR(20) NOT NULL,
+        code            VARCHAR(20) NOT NULL,
+        expires_at      DATETIME2(0) NOT NULL,
+        is_verified     BIT NOT NULL CONSTRAINT DF_user_verifications_verified DEFAULT 0,
+        created_at      DATETIME2(0) NOT NULL CONSTRAINT DF_user_verifications_created DEFAULT GETDATE(),
+        CONSTRAINT PK_user_verifications PRIMARY KEY (verification_id),
+        CONSTRAINT FK_user_verifications_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- 2. occasions
+IF OBJECT_ID('dbo.occasions', 'U') IS NULL
+BEGIN
+    CREATE TABLE occasions (
+        occasion_id       INT IDENTITY(1,1) NOT NULL,
+        occasion_code     VARCHAR(40) NOT NULL,
+        occasion_name     NVARCHAR(120) NOT NULL,
+        formal_level      INT NOT NULL CONSTRAINT DF_occasions_formal DEFAULT 3,
+        season            VARCHAR(30) NOT NULL CONSTRAINT DF_occasions_season DEFAULT 'ALL_SEASON',
+        weather_condition VARCHAR(30) NULL,
+        description       NVARCHAR(255) NULL,
+        is_active         BIT NOT NULL CONSTRAINT DF_occasions_active DEFAULT 1,
+        CONSTRAINT PK_occasions PRIMARY KEY (occasion_id),
+        CONSTRAINT UQ_occasions_code UNIQUE (occasion_code)
+    );
+END
+GO
+
+-- 3. body_shapes
+IF OBJECT_ID('dbo.body_shapes', 'U') IS NULL
+BEGIN
+    CREATE TABLE body_shapes (
+        body_shape_id INT IDENTITY(1,1) NOT NULL,
+        shape_code    VARCHAR(40) NOT NULL,
+        shape_name    NVARCHAR(100) NOT NULL,
+        description   NVARCHAR(300) NULL,
+        styling_tip   NVARCHAR(300) NULL,
+        CONSTRAINT PK_body_shapes PRIMARY KEY (body_shape_id),
+        CONSTRAINT UQ_body_shapes_code UNIQUE (shape_code)
+    );
+END
+GO
+
+-- 4. outfits
+IF OBJECT_ID('dbo.outfits', 'U') IS NULL
+BEGIN
+    CREATE TABLE outfits (
+        outfit_id            INT IDENTITY(1,1) NOT NULL,
+        outfit_code          VARCHAR(40) NOT NULL,
+        outfit_name          NVARCHAR(150) NOT NULL,
+        occasion_id          INT NOT NULL,
+        style_type           VARCHAR(40) NOT NULL,
+        target_body_shape_id INT NULL,
+        thumbnail_url        VARCHAR(500) NULL,
+        banner_url           VARCHAR(500) NULL,
+        description          NVARCHAR(500) NULL,
+        is_active            BIT NOT NULL CONSTRAINT DF_outfits_active DEFAULT 1,
+        created_at           DATETIME2(0) NOT NULL CONSTRAINT DF_outfits_created DEFAULT GETDATE(),
+        CONSTRAINT PK_outfits PRIMARY KEY (outfit_id),
+        CONSTRAINT UQ_outfits_code UNIQUE (outfit_code),
+        CONSTRAINT FK_outfits_occasion FOREIGN KEY (occasion_id) REFERENCES occasions(occasion_id),
+        CONSTRAINT FK_outfits_body_shape FOREIGN KEY (target_body_shape_id) REFERENCES body_shapes(body_shape_id)
+    );
+END
+GO
+
+-- 5. outfit_items
+IF OBJECT_ID('dbo.outfit_items', 'U') IS NULL
+BEGIN
+    CREATE TABLE outfit_items (
+        outfit_item_id INT IDENTITY(1,1) NOT NULL,
+        outfit_id      INT NOT NULL,
+        product_id     INT NOT NULL,
+        item_role      NVARCHAR(60) NOT NULL,
+        is_optional    BIT NOT NULL CONSTRAINT DF_outfit_items_opt DEFAULT 0,
+        display_order  INT NOT NULL CONSTRAINT DF_outfit_items_order DEFAULT 1,
+        CONSTRAINT PK_outfit_items PRIMARY KEY (outfit_item_id),
+        CONSTRAINT FK_outfit_items_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id) ON DELETE CASCADE,
+        CONSTRAINT FK_outfit_items_product FOREIGN KEY (product_id) REFERENCES products(product_id)
+    );
+END
+GO
+
+-- 6. color_matching_rules
+IF OBJECT_ID('dbo.color_matching_rules', 'U') IS NULL
+BEGIN
+    CREATE TABLE color_matching_rules (
+        rule_id                INT IDENTITY(1,1) NOT NULL,
+        top_color_id           INT NOT NULL,
+        bottom_color_id        INT NOT NULL,
+        matching_harmony_score INT NOT NULL CONSTRAINT DF_cmr_score DEFAULT 4,
+        style_note             NVARCHAR(255) NULL,
+        CONSTRAINT PK_color_matching_rules PRIMARY KEY (rule_id),
+        CONSTRAINT FK_cmr_top_color FOREIGN KEY (top_color_id) REFERENCES colors(color_id),
+        CONSTRAINT FK_cmr_bottom_color FOREIGN KEY (bottom_color_id) REFERENCES colors(color_id)
+    );
+END
+GO
+
+-- 7. outfit_recommendation_logs
+IF OBJECT_ID('dbo.outfit_recommendation_logs', 'U') IS NULL
+BEGIN
+    CREATE TABLE outfit_recommendation_logs (
+        log_id                BIGINT IDENTITY(1,1) NOT NULL,
+        user_id               INT NOT NULL,
+        occasion_id           INT NOT NULL,
+        height_cm             DECIMAL(5,1) NULL,
+        weight_kg             DECIMAL(5,1) NULL,
+        recommended_outfit_id INT NOT NULL,
+        is_accepted           BIT NOT NULL CONSTRAINT DF_orl_accepted DEFAULT 0,
+        created_at            DATETIME2(0) NOT NULL CONSTRAINT DF_orl_created DEFAULT GETDATE(),
+        CONSTRAINT PK_outfit_recommendation_logs PRIMARY KEY (log_id),
+        CONSTRAINT FK_orl_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+        CONSTRAINT FK_orl_occasion FOREIGN KEY (occasion_id) REFERENCES occasions(occasion_id),
+        CONSTRAINT FK_orl_outfit FOREIGN KEY (recommended_outfit_id) REFERENCES outfits(outfit_id)
+    );
+END
+GO
+
+-- 8. user_saved_outfits
+IF OBJECT_ID('dbo.user_saved_outfits', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_saved_outfits (
+        saved_outfit_id INT IDENTITY(1,1) NOT NULL,
+        user_id         INT NOT NULL,
+        outfit_name     NVARCHAR(150) NOT NULL,
+        outfit_id       INT NOT NULL,
+        created_at      DATETIME2(0) NOT NULL CONSTRAINT DF_uso_created DEFAULT GETDATE(),
+        CONSTRAINT PK_user_saved_outfits PRIMARY KEY (saved_outfit_id),
+        CONSTRAINT FK_uso_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+        CONSTRAINT FK_uso_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id)
+    );
+END
+GO
+
+-- 9. user_outfit_wishlists
+IF OBJECT_ID('dbo.user_outfit_wishlists', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_outfit_wishlists (
+        wishlist_id INT IDENTITY(1,1) NOT NULL,
+        user_id     INT NOT NULL,
+        outfit_id   INT NOT NULL,
+        created_at  DATETIME2(0) NOT NULL CONSTRAINT DF_uow_created DEFAULT GETDATE(),
+        CONSTRAINT PK_user_outfit_wishlists PRIMARY KEY (wishlist_id),
+        CONSTRAINT FK_uow_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+        CONSTRAINT FK_uow_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id)
+    );
+END
+GO
+
+-- 10. user_weight_histories
+IF OBJECT_ID('dbo.user_weight_histories', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_weight_histories (
+        history_id  INT IDENTITY(1,1) NOT NULL,
+        user_id     INT NOT NULL,
+        weight_kg   DECIMAL(5,1) NOT NULL,
+        height_cm   DECIMAL(5,1) NULL,
+        recorded_at DATETIME2(0) NOT NULL CONSTRAINT DF_uwh_recorded DEFAULT GETDATE(),
+        CONSTRAINT PK_user_weight_histories PRIMARY KEY (history_id),
+        CONSTRAINT FK_uwh_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- 11. user_style_preferences
+IF OBJECT_ID('dbo.user_style_preferences', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_style_preferences (
+        pref_id               INT IDENTITY(1,1) NOT NULL,
+        user_id               INT NOT NULL,
+        preferred_style       VARCHAR(40) NOT NULL,
+        preferred_colors_json NVARCHAR(500) NULL,
+        disliked_colors_json  NVARCHAR(500) NULL,
+        updated_at            DATETIME2(0) NOT NULL CONSTRAINT DF_usp_updated DEFAULT GETDATE(),
+        CONSTRAINT PK_user_style_preferences PRIMARY KEY (pref_id),
+        CONSTRAINT UQ_user_style_preferences_user UNIQUE (user_id),
+        CONSTRAINT FK_usp_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- 12. user_favorite_sizes
+IF OBJECT_ID('dbo.user_favorite_sizes', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_favorite_sizes (
+        fav_size_id         INT IDENTITY(1,1) NOT NULL,
+        user_id             INT NOT NULL,
+        category_type       VARCHAR(20) NOT NULL,
+        preferred_size_code VARCHAR(15) NOT NULL,
+        preferred_fit_form  VARCHAR(20) NOT NULL,
+        updated_at          DATETIME2(0) NOT NULL CONSTRAINT DF_ufs_updated DEFAULT GETDATE(),
+        CONSTRAINT PK_user_favorite_sizes PRIMARY KEY (fav_size_id),
+        CONSTRAINT FK_ufs_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- 13. size_consultation_logs
+IF OBJECT_ID('dbo.size_consultation_logs', 'U') IS NULL
+BEGIN
+    CREATE TABLE size_consultation_logs (
+        consultation_id     BIGINT IDENTITY(1,1) NOT NULL,
+        user_id             INT NOT NULL,
+        product_id          INT NOT NULL,
+        input_height_cm     DECIMAL(5,1) NOT NULL,
+        input_weight_kg     DECIMAL(5,1) NOT NULL,
+        recommended_size_id INT NOT NULL,
+        consulted_at        DATETIME2(0) NOT NULL CONSTRAINT DF_scl_consulted DEFAULT GETDATE(),
+        CONSTRAINT PK_size_consultation_logs PRIMARY KEY (consultation_id),
+        CONSTRAINT FK_scl_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+        CONSTRAINT FK_scl_product FOREIGN KEY (product_id) REFERENCES products(product_id),
+        CONSTRAINT FK_scl_size FOREIGN KEY (recommended_size_id) REFERENCES sizes(size_id)
+    );
+END
+GO
+
+-- 14. user_size_feedbacks
+IF OBJECT_ID('dbo.user_size_feedbacks', 'U') IS NULL
+BEGIN
+    CREATE TABLE user_size_feedbacks (
+        feedback_id INT IDENTITY(1,1) NOT NULL,
+        user_id     INT NOT NULL,
+        variant_id  INT NOT NULL,
+        fit_result  VARCHAR(30) NOT NULL,
+        comment     NVARCHAR(300) NULL,
+        created_at  DATETIME2(0) NOT NULL CONSTRAINT DF_usf_created DEFAULT GETDATE(),
+        CONSTRAINT PK_user_size_feedbacks PRIMARY KEY (feedback_id),
+        CONSTRAINT FK_usf_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+        CONSTRAINT FK_usf_variant FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
+    );
+END
+GO
+
+-- 15. styling_engine_analytics
+IF OBJECT_ID('dbo.styling_engine_analytics', 'U') IS NULL
+BEGIN
+    CREATE TABLE styling_engine_analytics (
+        stat_id                    INT IDENTITY(1,1) NOT NULL,
+        stat_date                  DATE NOT NULL,
+        total_outfit_recommendations INT NOT NULL CONSTRAINT DF_sea_total DEFAULT 0,
+        outfit_to_cart_conversions INT NOT NULL CONSTRAINT DF_sea_conv DEFAULT 0,
+        conversion_rate_percent    DECIMAL(5,2) NOT NULL CONSTRAINT DF_sea_rate DEFAULT 0,
+        CONSTRAINT PK_styling_engine_analytics PRIMARY KEY (stat_id),
+        CONSTRAINT UQ_styling_engine_analytics_date UNIQUE (stat_date)
+    );
+END
+GO
+
+-- 16. outfit_performance_analytics
+IF OBJECT_ID('dbo.outfit_performance_analytics', 'U') IS NULL
+BEGIN
+    CREATE TABLE outfit_performance_analytics (
+        perf_id                 INT IDENTITY(1,1) NOT NULL,
+        outfit_id               INT NOT NULL,
+        view_count              INT NOT NULL CONSTRAINT DF_opa_views DEFAULT 0,
+        add_to_cart_count       INT NOT NULL CONSTRAINT DF_opa_cart DEFAULT 0,
+        purchased_count         INT NOT NULL CONSTRAINT DF_opa_purch DEFAULT 0,
+        total_revenue_generated DECIMAL(15,0) NOT NULL CONSTRAINT DF_opa_rev DEFAULT 0,
+        stat_month              VARCHAR(7) NOT NULL,
+        CONSTRAINT PK_outfit_performance_analytics PRIMARY KEY (perf_id),
+        CONSTRAINT FK_opa_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- Optional nullable FK columns on existing tables for combo outfit & body shape linkage
+IF COL_LENGTH('dbo.cart_items', 'outfit_id') IS NULL
+    ALTER TABLE cart_items ADD outfit_id INT NULL CONSTRAINT FK_cart_items_outfit FOREIGN KEY REFERENCES outfits(outfit_id);
+GO
+IF COL_LENGTH('dbo.order_items', 'outfit_id') IS NULL
+    ALTER TABLE order_items ADD outfit_id INT NULL CONSTRAINT FK_order_items_outfit FOREIGN KEY REFERENCES outfits(outfit_id);
+GO
+IF COL_LENGTH('dbo.customer_measurements', 'body_shape_id') IS NULL
+    ALTER TABLE customer_measurements ADD body_shape_id INT NULL CONSTRAINT FK_cm_body_shape FOREIGN KEY REFERENCES body_shapes(body_shape_id);
+GO
+IF COL_LENGTH('dbo.customer_measurements', 'updated_at') IS NULL
+    ALTER TABLE customer_measurements ADD updated_at DATETIME2(0) NULL;
+GO
+
+-- ============================================================================
+-- SEED DATA CHO 16 BẢNG MỚI & CÁC BẢNG HỖ TRỢ USE CASE NHÓM 6
+-- ============================================================================
+IF NOT EXISTS (SELECT 1 FROM payment_methods WHERE method_code = 'CASH')
+    INSERT INTO payment_methods (method_code, method_name, is_online, display_order, is_active) VALUES ('CASH', N'Tiền mặt tại quầy POS', 0, 4, 1);
+IF NOT EXISTS (SELECT 1 FROM payment_methods WHERE method_code = 'VIETQR')
+    INSERT INTO payment_methods (method_code, method_name, is_online, display_order, is_active) VALUES ('VIETQR', N'Chuyển khoản VietQR Napas 247', 1, 5, 1);
+IF NOT EXISTS (SELECT 1 FROM payment_methods WHERE method_code = 'CREDIT_CARD')
+    INSERT INTO payment_methods (method_code, method_name, is_online, display_order, is_active) VALUES ('CREDIT_CARD', N'Thẻ tín dụng / POS', 1, 6, 1);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM vouchers WHERE voucher_code = 'DUNA50K')
+    INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, min_order_value, usage_limit, per_user_limit, used_count, start_date, end_date, is_active)
+    VALUES ('DUNA50K', N'Giảm 50K đơn từ 500K', 'FIXED', 50000, 50000, 500000, 500, 2, 12, DATEADD(MONTH, -1, GETDATE()), DATEADD(MONTH, 3, GETDATE()), 1);
+IF NOT EXISTS (SELECT 1 FROM vouchers WHERE voucher_code = 'DUNAVIP15')
+    INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, min_order_value, usage_limit, per_user_limit, used_count, start_date, end_date, is_active)
+    VALUES ('DUNAVIP15', N'Ưu đãi thành viên VIP 15%', 'PERCENT', 15, 250000, 800000, 200, 1, 5, DATEADD(MONTH, -1, GETDATE()), DATEADD(MONTH, 3, GETDATE()), 1);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM occasions)
+BEGIN
+    INSERT INTO occasions (occasion_code, occasion_name, formal_level, season, weather_condition, description) VALUES
+        ('OFFICE_WORK', N'Đi làm Công sở hàng ngày', 4, 'ALL_SEASON', 'MILD', N'Thanh lịch, gọn gàng phù hợp môi trường văn phòng'),
+        ('GALA_PARTY', N'Dự tiệc & Sự kiện trang trọng', 5, 'ALL_SEASON', 'COOL', N'Lịch lãm với Blazer và quần âu cao cấp'),
+        ('WEEKEND_CAFE', N'Dạo phố & Cà phê cuối tuần', 2, 'SPRING_SUMMER', 'WARM', N'Trẻ trung, năng động với Polo hoặc Linen'),
+        ('BUSINESS_MEETING', N'Gặp gỡ Đối tác & Thuyết trình', 5, 'ALL_SEASON', 'MILD', N'Chuyên nghiệp, tạo thiện cảm tin cậy'),
+        ('SPORT_ACTIVE', N'Thể thao & Vận động nhẹ', 1, 'ALL_SEASON', 'HOT', N'Co giãn thoáng khí, thấm hút mồ hôi tốt');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM body_shapes)
+BEGIN
+    INSERT INTO body_shapes (shape_code, shape_name, description, styling_tip) VALUES
+        ('RECTANGLE', N'Thân hình Chữ Nhật (Cân đối)', N'Tỷ lệ vai, ngực và hông tương đối cân bằng.', N'Phù hợp hầu hết dáng Regular Fit và Slim Fit'),
+        ('INVERTED_TRIANGLE', N'Thân hình Tam Giác Ngược (Vai rộng)', N'Phần vai và ngực nở rộng hơn so với vòng eo.', N'Ưu tiên áo Polo cổ đứng, quần âu dáng suông cân tỷ lệ'),
+        ('OVAL', N'Thân hình Đầy Đặn (Oval)', N'Vòng bụng lớn hơn vai và hông.', N'Chọn tông màu tối gọn dáng, sơ mi Regular Fit chất thoáng'),
+        ('TRAPEZOID', N'Thân hình Hình Thang (Thể thao)', N'Vai hơi rộng, eo gọn, cơ bắp cân đối.', N'Mặc đẹp mọi kiểu Blazer 2 khuy và áo sơ mi Slim Fit');
+END
+GO
+
+UPDATE customer_measurements SET body_shape_id = 1, updated_at = GETDATE() WHERE body_shape_id IS NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM outfits)
+BEGIN
+    INSERT INTO outfits (outfit_code, outfit_name, occasion_id, style_type, target_body_shape_id, thumbnail_url, banner_url, description, is_active) VALUES
+        ('OUTFIT-001', N'Lịch Lãm Công Sở Oxford & Quần Âu', 1, 'SMART_CASUAL', 1, '/uploads/outfits/of1_thumb.jpg', '/uploads/outfits/of1_banner.jpg', N'Set đồ tiêu chuẩn cho dân văn phòng nam DUNA', 1),
+        ('OUTFIT-002', N'Quý Ông Dự Tiệc Blazer Navy', 2, 'FORMAL', 4, '/uploads/outfits/of2_thumb.jpg', '/uploads/outfits/of2_banner.jpg', N'Phối Blazer 2 khuy với sơ mi trắng tinh tế', 1),
+        ('OUTFIT-003', N'Cuối Tuần Trẻ Trung Polo Pima & Khaki', 3, 'CASUAL', 2, '/uploads/outfits/of3_thumb.jpg', '/uploads/outfits/of3_banner.jpg', N'Thoải mái dạo phố, hẹn hò mà vẫn chỉn chu', 1),
+        ('OUTFIT-004', N'Doanh Nhân Gặp Đối Tác Đen Tuyền', 4, 'FORMAL', 1, '/uploads/outfits/of4_thumb.jpg', '/uploads/outfits/of4_banner.jpg', N'Phong thái đĩnh đạc, sang trọng tầm trung chuẩn mực', 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM outfit_items)
+BEGIN
+    INSERT INTO outfit_items (outfit_id, product_id, item_role, is_optional, display_order) VALUES
+        (1, 1, N'Áo chính', 0, 1),
+        (1, 5, N'Quần', 0, 2),
+        (2, 1, N'Áo trong', 0, 1),
+        (2, 4, N'Quần âu', 0, 2),
+        (3, 2, N'Áo polo', 0, 1),
+        (3, 6, N'Quần khaki', 0, 2),
+        (4, 3, N'Áo sơ mi', 0, 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM color_matching_rules)
+BEGIN
+    INSERT INTO color_matching_rules (top_color_id, bottom_color_id, matching_harmony_score, style_note) VALUES
+        (1, 3, 5, N'Trắng phối Đen là bộ đôi kinh điển, hợp mọi dáng người'),
+        (1, 2, 5, N'Trắng phối Xanh Navy tạo vẻ thanh lịch công sở'),
+        (2, 4, 4, N'Xanh Navy kết hợp Xám ghi mang lại nét hiện đại tinh tế'),
+        (4, 3, 4, N'Xám tro phối Đen dễ mặc hàng ngày, tôn da nam giới'),
+        (1, 5, 4, N'Trắng phối Be/Kaki nhẹ nhàng, phù hợp đi chơi và gặp gỡ');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_verifications)
+BEGIN
+    INSERT INTO user_verifications (user_id, type, code, expires_at, is_verified) VALUES
+        (1, 'EMAIL', '482910', DATEADD(HOUR, 24, GETDATE()), 0),
+        (4, 'PHONE', '739204', DATEADD(HOUR, 24, GETDATE()), 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM outfit_recommendation_logs)
+BEGIN
+    INSERT INTO outfit_recommendation_logs (user_id, occasion_id, height_cm, weight_kg, recommended_outfit_id, is_accepted) VALUES
+        (4, 1, 172.0, 66.0, 1, 1),
+        (5, 3, 175.0, 70.0, 3, 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_saved_outfits)
+BEGIN
+    INSERT INTO user_saved_outfits (user_id, outfit_name, outfit_id) VALUES
+        (4, N'Set đồ đi làm thứ Hai', 1),
+        (5, N'Set cà phê cuối tuần', 3);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_outfit_wishlists)
+BEGIN
+    INSERT INTO user_outfit_wishlists (user_id, outfit_id) VALUES
+        (4, 2),
+        (5, 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_weight_histories)
+BEGIN
+    INSERT INTO user_weight_histories (user_id, weight_kg, height_cm, recorded_at) VALUES
+        (4, 68.0, 172.0, DATEADD(MONTH, -2, GETDATE())),
+        (4, 66.5, 172.0, DATEADD(MONTH, -1, GETDATE())),
+        (5, 70.0, 175.0, DATEADD(DAY, -15, GETDATE()));
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_style_preferences)
+BEGIN
+    INSERT INTO user_style_preferences (user_id, preferred_style, preferred_colors_json, disliked_colors_json) VALUES
+        (4, 'SMART_CASUAL', N'["NAVY","WHITE","GREY"]', N'["PINK","YELLOW"]'),
+        (5, 'FORMAL', N'["BLACK","WHITE","CHARCOAL"]', N'["ORANGE"]');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_favorite_sizes)
+BEGIN
+    INSERT INTO user_favorite_sizes (user_id, category_type, preferred_size_code, preferred_fit_form) VALUES
+        (4, 'SHIRT', 'L', 'REGULAR_FIT'),
+        (4, 'PANTS', '31', 'SLIM_FIT'),
+        (5, 'SHIRT', 'M', 'SLIM_FIT');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM size_consultation_logs)
+BEGIN
+    INSERT INTO size_consultation_logs (user_id, product_id, input_height_cm, input_weight_kg, recommended_size_id) VALUES
+        (4, 1, 172.0, 66.0, 3),
+        (5, 2, 175.0, 70.0, 3);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM user_size_feedbacks)
+BEGIN
+    INSERT INTO user_size_feedbacks (user_id, variant_id, fit_result, comment) VALUES
+        (4, 1, 'FIT_PERFECTLY', N'Áo Oxford vừa vai, mặc rất gọn'),
+        (5, 2, 'SLIGHTLY_TIGHT', N'Cổ áo hơi ôm nhẹ nhưng chất vải đẹp');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM styling_engine_analytics)
+BEGIN
+    INSERT INTO styling_engine_analytics (stat_date, total_outfit_recommendations, outfit_to_cart_conversions, conversion_rate_percent) VALUES
+        (CAST(DATEADD(DAY, -2, GETDATE()) AS DATE), 120, 28, 23.33),
+        (CAST(DATEADD(DAY, -1, GETDATE()) AS DATE), 145, 39, 26.90),
+        (CAST(GETDATE() AS DATE), 84, 24, 28.57);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM outfit_performance_analytics)
+BEGIN
+    INSERT INTO outfit_performance_analytics (outfit_id, view_count, add_to_cart_count, purchased_count, total_revenue_generated, stat_month) VALUES
+        (1, 1280, 210, 96, 86400000, '2026-11'),
+        (2, 860, 140, 58, 92800000, '2026-11'),
+        (3, 940, 165, 72, 57600000, '2026-11'),
+        (4, 620, 95, 41, 61500000, '2026-11');
+END
+GO
+
+-- Seed missing sample rows in existing tables referenced by Excel UCs (carts, cart_items, return_requests, blog_categories, blog_posts, audit_logs, daily_sales_summaries, order_status_histories)
+IF NOT EXISTS (SELECT 1 FROM carts)
+BEGIN
+    INSERT INTO carts (user_id, session_token, voucher_id, status) VALUES (4, 'SESS-USER4-DUNA', NULL, 'ACTIVE');
+    DECLARE @cid INT = SCOPE_IDENTITY();
+    INSERT INTO cart_items (cart_id, variant_id, outfit_id, quantity, unit_price) VALUES (@cid, 1, 1, 1, 350000);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM blog_categories)
+BEGIN
+    INSERT INTO blog_categories (category_name, slug) VALUES (N'Cẩm nang phối đồ nam', 'cam-nang-phoi-do-nam');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM blog_posts)
+BEGIN
+    DECLARE @bcid INT = (SELECT TOP 1 blog_category_id FROM blog_categories);
+    INSERT INTO blog_posts (blog_category_id, title, slug, summary, content, thumbnail_url, author_id, status, published_at, view_count) VALUES
+        (@bcid, N'Bí quyết chọn áo sơ mi Oxford tôn dáng nam giới', 'bi-quyet-chon-so-mi-oxford', N'Hướng dẫn chọn form dáng và chất liệu thoáng mát', N'Chi tiết cách chọn áo sơ mi DUNA phù hợp vóc dáng và hoàn cảnh công sở.', '/uploads/articles/art1.jpg', 1, 'PUBLISHED', GETDATE(), 150),
+        (@bcid, N'Cách phối màu quần âu & áo polo công sở thanh lịch', 'phoi-mau-quan-au-polo', N'Các cặp màu Navy, Trắng, Xám ghi dễ ứng dụng', N'Nguyên tắc tương phản nhẹ giúp quý ông mặc đẹp mỗi ngày.', '/uploads/articles/art2.jpg', 1, 'PUBLISHED', GETDATE(), 95),
+        (@bcid, N'Bảo quản quần áo cotton & linen bền màu', 'bao-quan-cotton-linen', N'Mẹo giặt ủi giữ form dáng lâu dài', N'Giặt nước lạnh, lộn trái và phơi râm để bảo vệ sợi vải tự nhiên.', '/uploads/articles/art3.jpg', 1, 'DRAFT', NULL, 12);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM return_requests)
+BEGIN
+    DECLARE @oid BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
+    DECLARE @oiid BIGINT = (SELECT TOP 1 order_item_id FROM order_items WHERE order_id = @oid);
+    DECLARE @vid INT = (SELECT TOP 1 variant_id FROM product_variants WHERE variant_id > 1 ORDER BY variant_id ASC);
+    INSERT INTO return_requests (return_code, order_id, customer_id, request_type, reason, status, handled_by) VALUES
+        ('RET-202611-01', @oid, 1, 'EXCHANGE', N'Khách muốn đổi sang size L rộng hơn', 'APPROVED', 1),
+        ('RET-202611-02', @oid, 2, 'RETURN', N'Áo bị lỗi chỉ vai nhẹ khi nhận hàng', 'PENDING', 1);
+    DECLARE @rid INT = (SELECT TOP 1 return_id FROM return_requests ORDER BY return_id ASC);
+    IF @oiid IS NOT NULL AND @vid IS NOT NULL
+        INSERT INTO return_request_items (return_id, order_item_id, quantity, exchange_variant_id, condition_note)
+        VALUES (@rid, @oiid, 1, @vid, N'Còn nguyên tem mác DUNA');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM order_status_histories)
+BEGIN
+    DECLARE @oid2 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
+    INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note)
+    VALUES (@oid2, 'PENDING', 'CONFIRMED', 1, N'Xác nhận đơn hàng tại quầy POS DUNA');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM refunds)
+BEGIN
+    DECLARE @oid3 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
+    DECLARE @rid2 INT = (SELECT TOP 1 return_id FROM return_requests ORDER BY return_id ASC);
+    DECLARE @pid3 BIGINT = (SELECT TOP 1 payment_id FROM payments ORDER BY payment_id ASC);
+    INSERT INTO refunds (order_id, return_id, payment_id, amount, refund_method, status, processed_at)
+    VALUES (@oid3, @rid2, @pid3, 150000, 'BANK_TRANSFER', 'COMPLETED', GETDATE());
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM audit_logs)
+BEGIN
+    INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value, ip_address) VALUES
+        (1, 'UPDATE_PRICE', 'products', '1', N'350000', N'370000', '127.0.0.1'),
+        (2, 'APPROVE_VOUCHER', 'vouchers', '1', N'0', N'1', '127.0.0.1');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM daily_sales_summaries)
+BEGIN
+    INSERT INTO daily_sales_summaries (summary_date, store_id, channel, total_orders, total_revenue, total_cost, total_discount, total_refund) VALUES
+        (CAST(DATEADD(DAY, -1, GETDATE()) AS DATE), 1, 'POS', 18, 12500000, 7400000, 450000, 0),
+        (CAST(GETDATE() AS DATE), 1, 'POS', 12, 8600000, 5100000, 200000, 150000);
+END
+GO
+
+SELECT COUNT(*) AS TotalBaseTables FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'sysdiagrams';
 GO

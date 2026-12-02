@@ -36,6 +36,10 @@ public class InventoryProcurementService {
         return inventoryDAO.uc076_listVariantInventories(warehouseId);
     }
 
+    public List<Map<String, Object>> listInventoriesFiltered(int warehouseId, int productId, String keyword) {
+        return inventoryDAO.listVariantInventoriesFiltered(warehouseId, productId, keyword);
+    }
+
     public List<Map<String, Object>> searchInventoryBySku(String query) {
         return inventoryDAO.uc077_findInventoryBySkuOrBarcode(query);
     }
@@ -48,6 +52,14 @@ public class InventoryProcurementService {
         return inventoryDAO.helper_updateLowStockThreshold(variantId, whId, threshold);
     }
 
+    public int restockInventory(int variantId, int whId, int addQty, String reason, int userId) {
+        return inventoryDAO.restockInventory(variantId, whId, addQty, reason, userId);
+    }
+
+    public int exportSampleOrDamage(int variantId, int whId, int qty, String changeType, String reason, int userId) {
+        return inventoryDAO.exportInventorySampleOrDamage(variantId, whId, qty, changeType, reason, userId);
+    }
+
     public int reserveStock(int variantId, int whId, int qty) {
         return inventoryDAO.uc079_reserveStock(variantId, whId, qty);
     }
@@ -58,6 +70,18 @@ public class InventoryProcurementService {
 
     public List<Map<String, Object>> listInventoryLogs(String skuKw) {
         return inventoryDAO.uc080_listInventoryLogs(skuKw);
+    }
+
+    public List<Map<String, Object>> listInventoryLogsFiltered(String skuKw, String changeType, String fromDate, String toDate, int variantId) {
+        return inventoryDAO.listInventoryLogsFiltered(skuKw, changeType, fromDate, toDate, variantId);
+    }
+
+    public List<Map<String, Object>> listParentProductStockSummary() {
+        return inventoryDAO.listParentProductStockSummary();
+    }
+
+    public int syncParentProductStock(int productId) {
+        return inventoryDAO.syncParentProductStock(productId);
     }
 
     public List<Map<String, Object>> filterLogs(String type, String from, String to) {

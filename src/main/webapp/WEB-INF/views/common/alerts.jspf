@@ -6,15 +6,14 @@
 <c:if test="${not empty flashError}">
     <div class="alert alert-danger"><c:out value="${flashError}"/></div>
 </c:if>
-<c:if test="${param.msg == 'ok' or not empty param.success}">
-    <div class="alert alert-success">Thao tác đã được lưu thành công vào CSDL <b>DUNA_MensWear</b>.</div>
-</c:if>
-<c:if test="${param.msg == 'skip'}">
-    <div class="alert alert-warning">Không có dòng nào thay đổi (kiểm tra trùng mã hoặc điều kiện ràng buộc).</div>
-</c:if>
 <c:if test="${param.error == 'access_denied'}">
     <div class="alert alert-danger">Từ chối truy cập: Tài khoản không có quyền vào chức năng quản trị này (RBAC).</div>
 </c:if>
 <c:if test="${not empty param.error and param.error != 'access_denied'}">
-    <div class="alert alert-danger"><c:out value="${param.error}"/></div>
+    <div class="alert alert-danger">
+        <c:choose>
+            <c:when test="${param.error == 'duplicate_variant'}">Cặp Màu sắc &amp; Size này đã tồn tại trên sản phẩm!</c:when>
+            <c:otherwise><c:out value="${param.error}"/></c:otherwise>
+        </c:choose>
+    </div>
 </c:if>
