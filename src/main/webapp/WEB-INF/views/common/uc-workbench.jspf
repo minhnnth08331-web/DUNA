@@ -85,7 +85,7 @@
                                         <c:set var="minAttrWb" value="${p.type eq 'number' and not allowNegWb ? ((p.name eq 'quantity' or p.name eq 'score' or p.name eq 'rating' or p.name eq 'formalLevel' or p.name eq 'minScore' or p.name eq 'usageLimit') ? 'min=\"1\"' : 'min=\"0\"') : ''}"/>
                                         <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} ${minAttrWb}
                                                ${p.name ne 'keyword' ? 'required' : ''}
-                                               ${not empty p.lookupKey ? 'list=\"dlwb_' += m.code += '_' += p.name += '\"' : ''}
+                                               <c:if test="${not empty p.lookupKey}">list="dlwb_${m.code}_${p.name}"</c:if>
                                                name="${p.name}" value="<c:out value='${p.defaultValue}'/>" placeholder="<c:out value='${p.label}'/>">
                                         <c:if test="${not empty p.lookupKey}">
                                             <datalist id="dlwb_${m.code}_${p.name}">

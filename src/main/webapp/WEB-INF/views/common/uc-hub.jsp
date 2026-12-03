@@ -170,7 +170,7 @@
                                                 <c:set var="minAttr" value="${p.type eq 'number' and not allowNeg ? ((p.name eq 'quantity' or p.name eq 'score' or p.name eq 'rating' or p.name eq 'formalLevel' or p.name eq 'minScore' or p.name eq 'usageLimit') ? 'min=\"1\"' : 'min=\"0\"') : ''}"/>
                                                 <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} ${minAttr}
                                                        ${p.name ne 'keyword' ? 'required' : ''}
-                                                       ${not empty p.lookupKey ? 'list=\"dl_' += u.code += '_' += p.name += '\"' : ''}
+                                                       <c:if test="${not empty p.lookupKey}">list="dl_${u.code}_${p.name}"</c:if>
                                                        name="${p.name}" value="<c:out value='${p.defaultValue}'/>"
                                                        placeholder="<c:out value='${p.label}'/>"
                                                        style="height:32px;padding:0 8px;font-size:12px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);min-width:140px;">
