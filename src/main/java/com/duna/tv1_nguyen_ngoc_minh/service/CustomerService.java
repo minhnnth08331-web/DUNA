@@ -93,4 +93,41 @@ public class CustomerService {
     public Map<String, Object> getLatestMeasurement(int customerId) {
         return customerDAO.uc038_getLatestMeasurement(customerId);
     }
+
+    public List<Map<String, Object>> listCustomerDropdown() { return customerDAO.listCustomerDropdown(); }
+    public List<Map<String, Object>> listBodyShapes() { return customerDAO.listBodyShapes(); }
+    public List<Map<String, Object>> listSimpleProducts() { return customerDAO.listSimpleProducts(); }
+    public List<Map<String, Object>> listSimpleOutfits() { return customerDAO.listSimpleOutfits(); }
+    public List<Map<String, Object>> listMeasurements(int cid) { return customerDAO.listMeasurements(cid); }
+    public int saveBodyMeasurement(int cid, double h, double w, double ch, double wa, double hi, double sh, Integer shape) {
+        return customerDAO.saveBodyMeasurement(cid, h, w, ch, wa, hi, sh, shape);
+    }
+    public int autoClassifyBodyShape(int cid) { return customerDAO.autoClassifyBodyShape(cid); }
+    public List<Map<String, Object>> listWeightHistories(int cid) { return customerDAO.listWeightHistories(cid); }
+    public int addWeightHistory(int cid, double w, double h) { return customerDAO.addWeightHistory(cid, w, h); }
+    public Map<String, Object> getStylePreference(int cid) { return customerDAO.getStylePreference(cid); }
+    public int saveStylePreference(int cid, String style, String prefCol, String disCol) {
+        return customerDAO.saveStylePreference(cid, style, prefCol, disCol);
+    }
+    public List<Map<String, Object>> listProductWishlist(int cid) { return customerDAO.listProductWishlist(cid); }
+    public int addProductWishlist(int cid, int pid) { return customerDAO.addProductWishlist(cid, pid); }
+    public int removeProductWishlist(int wid) { return customerDAO.removeProductWishlist(wid); }
+    public List<Map<String, Object>> listOutfitWishlist(int cid) { return customerDAO.listOutfitWishlist(cid); }
+    public int addOutfitWishlist(int cid, int oid) { return customerDAO.addOutfitWishlist(cid, oid); }
+    public int removeOutfitWishlist(int wid) { return customerDAO.removeOutfitWishlist(wid); }
+    public List<Map<String, Object>> listFavoriteSizes(int cid) { return customerDAO.listFavoriteSizes(cid); }
+    public int addFavoriteSize(int cid, String cat, String sz, String fit) { return customerDAO.addFavoriteSize(cid, cat, sz, fit); }
+    public int deleteFavoriteSize(int fid) { return customerDAO.deleteFavoriteSize(fid); }
+    public List<Map<String, Object>> listSizeConsultationLogs(int cid) { return customerDAO.listSizeConsultationLogs(cid); }
+    public List<Map<String, Object>> listLoyaltyAccounts(String kw) { return customerDAO.listLoyaltyAccounts(kw); }
+    public int earnLoyaltyByOrderAmount(int cid, long amt, String note) { return customerDAO.earnLoyaltyByOrderAmount(cid, amt, note); }
+    public String redeemPointsToVoucher(int cid, int pts) { return customerDAO.redeemPointsToVoucher(cid, pts); }
+    public int adjustLoyaltyPoints(int cid, int delta, String reason) { return customerDAO.adjustLoyaltyPoints(cid, delta, reason); }
+    public List<Map<String, Object>> listLoyaltyTransactions(int cid) { return customerDAO.listLoyaltyTransactions(cid); }
+    public List<Map<String, Object>> listFitFeedbackSummary() { return customerDAO.listFitFeedbackSummary(); }
+    public List<Map<String, Object>> listMaterialReviewStats() { return customerDAO.listMaterialReviewStats(); }
+    public List<Map<String, Object>> listCustomerReviewsFiltered(String kw, String fit, String sort) {
+        return customerDAO.listCustomerReviewsFiltered(kw, fit, sort);
+    }
+    public int setReviewStatus(int revId, String status) { return customerDAO.setReviewStatus(revId, status); }
 }

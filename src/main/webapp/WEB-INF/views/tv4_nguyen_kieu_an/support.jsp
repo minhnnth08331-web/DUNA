@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<c:set var="pageTitle" value="Hỗ Trợ Khách Hàng & FAQ — DUNA Men's Wear" scope="request"/>
+<c:set var="pageTitle" value="Hỗ Trợ Khách Hàng &amp; FAQ — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="support" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>
 <%@ include file="/WEB-INF/views/common/navbar.jspf" %>
@@ -9,27 +9,230 @@
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
     <div class="page-header">
         <div>
-            <h1 class="page-title">Hỗ Trợ Khách Hàng &amp; Câu Hỏi Thường Gặp</h1>
-            <p class="page-subtitle">Tiếp nhận yêu cầu hỗ trợ đổi size, giao hàng và cập nhật kho câu hỏi thường gặp (FAQ)</p>
+            <h1 class="page-title">Chăm Sóc Khách Hàng &amp; FAQ</h1>
+            <p class="page-subtitle">Tiếp nhận ticket hỗ trợ, phân công nhân viên, khung chat xử lý trực tiếp và quản lý câu hỏi thường gặp</p>
         </div>
+        <a href="${pageContext.request.contextPath}/reviews" class="btn btn-outline btn-sm">Chuyển Đánh giá SP</a>
     </div>
 
     <div class="duna-tabs">
-        <a href="${pageContext.request.contextPath}/support?uc=UC191" class="duna-tab ${activeUc == 'UC191' ? 'active' : ''}">Danh sách Ticket hỗ trợ</a>
+        <a href="${pageContext.request.contextPath}/support?uc=UC191" class="duna-tab ${activeUc != 'UC195' ? 'active' : ''}">Danh sách Ticket hỗ trợ</a>
         <a href="${pageContext.request.contextPath}/support?uc=UC195" class="duna-tab ${activeUc == 'UC195' ? 'active' : ''}">Câu hỏi thường gặp (FAQ)</a>
     </div>
 
-    <div class="toolbar-section">
-        <form method="post" action="${pageContext.request.contextPath}/support" class="filter-form" style="width:100%;">
-            <input type="hidden" name="action" value="addFaq">
-            <input type="text" name="faqGroup" class="form-control" style="max-width:150px;" value="Đổi trả" placeholder="Nhóm FAQ">
-            <input type="text" name="question" class="form-control" style="max-width:260px;" placeholder="Câu hỏi thường gặp" required>
-            <input type="text" name="answer" class="form-control" style="max-width:300px;" placeholder="Nội dung giải đáp" required>
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm FAQ mới</button>
-        </form>
-    </div>
+    <c:choose>
+        <c:when test="${activeUc == 'UC195'}">
+            <div class="toolbar-section" style="flex-direction:column; align-items:stretch; gap:12px;">
+                <form method="get" action="${pageContext.request.contextPath}/support" class="filter-form">
+                    <input type="hidden" name="uc" value="UC195">
+                    <input type="text" name="keyword" value="<c:out value='${keyword}'/>" class="form-control" style="max-width:260px;" placeholder="Tìm câu hỏi hoặc nhóm FAQ...">
+                    <select name="sortBy" class="form-control" style="max-width:240px;">
+                        <option value="default" ${sortBy == 'default' ? 'selected' : ''}>Sắp xếp: Nhóm &amp; Thứ tự</option>
+                        <option value="most_asked" ${sortBy == 'most_asked' ? 'selected' : ''}>Thường được hỏi nhiều nhất</option>
+                        <option value="best_rated" ${sortBy == 'best_rated' ? 'selected' : ''}>Đánh giá hữu ích cao nhất</option>
+                        <option value="worst_rated" ${sortBy == 'worst_rated' ? 'selected' : ''}>Phản hồi chưa hài lòng nhiều</option>
+                        <option value="least_viewed" ${sortBy == 'least_viewed' ? 'selected' : ''}>Ít được quan tâm nhất</option>
+                    </select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Tìm &amp; Sắp xếp</button>
+                </form>
 
-    <%@ include file="/WEB-INF/views/common/result-table.jspf" %>
+                <form method="post" action="${pageContext.request.contextPath}/support" class="filter-form" style="border-top:1px solid var(--border); padding-top:10px;">
+                    <input type="hidden" name="action" value="addFaq">
+                    <input type="hidden" name="uc" value="UC195">
+                    <input type="text" name="faqGroup" class="form-control" style="max-width:140px;" value="Đổi trả" placeholder="Nhóm FAQ">
+                    <input type="text" name="question" class="form-control" style="min-width:220px;" placeholder="Câu hỏi thường gặp mới" required>
+                    <input type="text" name="answer" class="form-control" style="min-width:260px;" placeholder="Nội dung giải đáp chi tiết" required>
+                    <input type="number" name="displayOrder" class="form-control" style="max-width:85px;" value="1" min="1" title="Thứ tự hiển thị">
+                    <button type="submit" class="btn btn-primary btn-sm">+ Thêm FAQ mới</button>
+                </form>
+            </div>
+
+            <div class="duna-card" style="padding:16px; margin-bottom:18px;">
+                <h3 style="margin:0 0 12px 0; font-size:15px;">Danh sách Câu hỏi thường gặp (FAQ)</h3>
+                <div class="table-responsive">
+                    <table class="duna-table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nhóm</th>
+                            <th>Thứ tự</th>
+                            <th>Câu hỏi</th>
+                            <th>Nội dung giải đáp</th>
+                            <th>Lượt xem</th>
+                            <th>Hữu ích</th>
+                            <th>Chưa ổn</th>
+                            <th>Đánh giá FAQ</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <c:forEach items="${resultRows}" var="f">
+                            <tr>
+                                <td>#${f.faq_id}</td>
+                                <td><span class="badge badge-secondary"><c:out value="${f.faq_group}"/></span></td>
+                                <td>${f.display_order}</td>
+                                <td><strong><c:out value="${f.question}"/></strong></td>
+                                <td><c:out value="${f.answer}"/></td>
+                                <td>${f.view_count}</td>
+                                <td style="color:var(--success); font-weight:700;">+${f.helpful_count}</td>
+                                <td style="color:var(--danger); font-weight:700;">${f.bad_feedback_count}</td>
+                                <td style="white-space:nowrap;">
+                                    <form method="post" action="${pageContext.request.contextPath}/support" style="display:inline;">
+                                        <input type="hidden" name="action" value="voteFaq">
+                                        <input type="hidden" name="faqId" value="${f.faq_id}">
+                                        <input type="hidden" name="voteType" value="helpful">
+                                        <button type="submit" class="btn btn-outline btn-xs">Hữu ích (+1)</button>
+                                    </form>
+                                    <form method="post" action="${pageContext.request.contextPath}/support" style="display:inline;">
+                                        <input type="hidden" name="action" value="voteFaq">
+                                        <input type="hidden" name="faqId" value="${f.faq_id}">
+                                        <input type="hidden" name="voteType" value="bad">
+                                        <button type="submit" class="btn btn-outline btn-xs" style="color:var(--danger);">Chưa ổn</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                        <c:if test="${empty resultRows}">
+                            <tr><td colspan="9" class="text-center">Không tìm thấy câu hỏi phù hợp.</td></tr>
+                        </c:if>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </c:when>
+
+        <c:otherwise>
+            <div class="toolbar-section" style="flex-direction:column; align-items:stretch; gap:12px;">
+                <form method="get" action="${pageContext.request.contextPath}/support" class="filter-form">
+                    <input type="hidden" name="uc" value="UC191">
+                    <input type="text" name="keyword" value="<c:out value='${keyword}'/>" class="form-control" style="max-width:240px;" placeholder="Tìm mã ticket, tiêu đề, khách...">
+                    <select name="status" class="form-control" style="max-width:190px;">
+                        <option value="">-- Mọi trạng thái --</option>
+                        <option value="OPEN" ${status == 'OPEN' ? 'selected' : ''}>Mới mở (OPEN)</option>
+                        <option value="IN_PROGRESS" ${status == 'IN_PROGRESS' ? 'selected' : ''}>Đang xử lý (IN_PROGRESS)</option>
+                        <option value="RESOLVED" ${status == 'RESOLVED' ? 'selected' : ''}>Đã xử lý (RESOLVED)</option>
+                        <option value="CLOSED" ${status == 'CLOSED' ? 'selected' : ''}>Đã đóng (CLOSED)</option>
+                    </select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Lọc Ticket</button>
+                </form>
+
+                <details style="background:rgba(15,23,42,0.03); padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
+                    <summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--primary);">+ Tạo Ticket hỗ trợ mới (UC190)</summary>
+                    <form method="post" action="${pageContext.request.contextPath}/support" class="filter-form" style="margin-top:10px;">
+                        <input type="hidden" name="action" value="createTicket">
+                        <input type="text" name="subject" class="form-control" style="min-width:220px;" placeholder="Tiêu đề yêu cầu hỗ trợ" required>
+                        <select name="priority" class="form-control" style="max-width:140px;">
+                            <option value="NORMAL">Thường</option>
+                            <option value="HIGH">Cao</option>
+                            <option value="URGENT">Khẩn cấp</option>
+                            <option value="LOW">Thấp</option>
+                        </select>
+                        <input type="text" name="message" class="form-control" style="min-width:260px;" placeholder="Nội dung mô tả từ khách hàng" required>
+                        <button type="submit" class="btn btn-primary btn-sm">Tiếp nhận Ticket</button>
+                    </form>
+                </details>
+            </div>
+
+            <div class="duna-card" style="padding:16px; margin-bottom:18px;">
+                <h3 style="margin:0 0 12px 0; font-size:15px;">Danh sách Ticket hỗ trợ khách hàng</h3>
+                <div class="table-responsive">
+                    <table class="duna-table">
+                        <thead>
+                        <tr>
+                            <th>Mã Ticket</th>
+                            <th>Khách hàng</th>
+                            <th>Tiêu đề</th>
+                            <th>Ưu tiên</th>
+                            <th>Trạng thái</th>
+                            <th>Phân công nhân viên (UC192)</th>
+                            <th>Xử lý &amp; Chat</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <c:forEach items="${resultRows}" var="t">
+                            <tr style="${t.ticket_id == selectedTicketId ? 'background:rgba(37,99,235,0.06);' : ''}">
+                                <td><strong><c:out value="${t.ticket_code}"/></strong><br><small>#${t.ticket_id}</small></td>
+                                <td><c:out value="${t.full_name != null ? t.full_name : 'Khách vãng lai'}"/></td>
+                                <td>
+                                    <strong><c:out value="${t.subject}"/></strong>
+                                    <c:if test="${t.category_name != null}"><br><small class="text-muted">${t.category_name}</small></c:if>
+                                </td>
+                                <td><span class="badge ${t.priority == 'URGENT' || t.priority == 'HIGH' ? 'badge-danger' : 'badge-secondary'}">${t.priority}</span></td>
+                                <td><span class="badge ${t.status == 'CLOSED' ? 'badge-secondary' : (t.status == 'OPEN' ? 'badge-warning' : 'badge-info')}">${t.status}</span></td>
+                                <td>
+                                    <form method="post" action="${pageContext.request.contextPath}/support" style="display:flex; gap:6px; align-items:center;">
+                                        <input type="hidden" name="action" value="assignTicket">
+                                        <input type="hidden" name="ticketId" value="${t.ticket_id}">
+                                        <select name="staffUserId" class="form-control" style="max-width:170px; font-size:12px; padding:4px 6px;">
+                                            <c:forEach items="${staffList}" var="st">
+                                                <option value="${st.user_id}" ${t.assigned_to == st.user_id ? 'selected' : ''}>
+                                                    ${st.username} - ${st.full_name}
+                                                </option>
+                                            </c:forEach>
+                                        </select>
+                                        <button type="submit" class="btn btn-outline btn-xs">Giao</button>
+                                    </form>
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    <a href="${pageContext.request.contextPath}/support?uc=UC191&amp;ticketId=${t.ticket_id}#chatBox" class="btn btn-primary btn-xs">Mở Chat</a>
+                                    <c:if test="${t.status != 'IN_PROGRESS'}">
+                                        <form method="post" action="${pageContext.request.contextPath}/support" style="display:inline;">
+                                            <input type="hidden" name="action" value="updateTicketStatus">
+                                            <input type="hidden" name="ticketId" value="${t.ticket_id}">
+                                            <input type="hidden" name="newStatus" value="${t.status == 'CLOSED' ? 'OPEN' : 'IN_PROGRESS'}">
+                                            <button type="submit" class="btn btn-secondary btn-xs">${t.status == 'CLOSED' ? 'Mở lại' : 'Xử lý'}</button>
+                                        </form>
+                                    </c:if>
+                                    <c:if test="${t.status != 'CLOSED'}">
+                                        <form method="post" action="${pageContext.request.contextPath}/support" style="display:inline;">
+                                            <input type="hidden" name="action" value="closeTicket">
+                                            <input type="hidden" name="ticketId" value="${t.ticket_id}">
+                                            <button type="submit" class="btn btn-outline btn-xs" style="color:var(--danger); border-color:var(--danger);">Đóng</button>
+                                        </form>
+                                    </c:if>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                        <c:if test="${empty resultRows}">
+                            <tr><td colspan="7" class="text-center">Chưa có Ticket hỗ trợ nào.</td></tr>
+                        </c:if>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <c:if test="${selectedTicketId > 0}">
+                <div id="chatBox" class="duna-card" style="padding:16px; margin-bottom:18px; border:1px solid var(--primary);">
+                    <h3 style="margin:0 0 12px 0; font-size:15px;">Khung Chat &amp; Trao đổi Ticket #${selectedTicketId} (UC193 &amp; UC194)</h3>
+                    <div style="max-height:300px; overflow-y:auto; padding:10px; background:rgba(15,23,42,0.03); border-radius:8px; margin-bottom:12px;">
+                        <c:forEach items="${chatMessages}" var="m">
+                            <div style="margin-bottom:10px; padding:8px 12px; border-radius:8px; ${m.is_staff == 1 || m.is_staff == true ? 'background:#eef2ff; border-left:3px solid #4f46e5;' : 'background:#ffffff; border-left:3px solid #10b981;'}">
+                                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;">
+                                    <strong>
+                                        <c:choose>
+                                            <c:when test="${m.is_staff == 1 || m.is_staff == true}">[NV: <c:out value="${m.sender_code}"/>] <c:out value="${m.full_name}"/></c:when>
+                                            <c:otherwise>[Khách hàng] <c:out value="${m.full_name}"/></c:otherwise>
+                                        </c:choose>
+                                    </strong>
+                                    <span>Thời gian: ${m.created_at}</span>
+                                </div>
+                                <div style="font-size:13.5px;"><c:out value="${m.message_content}"/></div>
+                            </div>
+                        </c:forEach>
+                        <c:if test="${empty chatMessages}">
+                            <div class="text-muted" style="font-size:13px;">Chưa có tin nhắn trong hội thoại của Ticket #${selectedTicketId}.</div>
+                        </c:if>
+                    </div>
+                    <form method="post" action="${pageContext.request.contextPath}/support" class="filter-form">
+                        <input type="hidden" name="action" value="replyTicket">
+                        <input type="hidden" name="ticketId" value="${selectedTicketId}">
+                        <input type="text" name="messageContent" class="form-control" style="flex:1; min-width:280px;" placeholder="Nhập nội dung phản hồi tới khách hàng..." required>
+                        <button type="submit" class="btn btn-primary btn-sm">Gửi tin nhắn phản hồi</button>
+                    </form>
+                </div>
+            </c:if>
+        </c:otherwise>
+    </c:choose>
+
     <%@ include file="/WEB-INF/views/common/uc-workbench.jspf" %>
 </div>
 <jsp:include page="/footer.jsp" />

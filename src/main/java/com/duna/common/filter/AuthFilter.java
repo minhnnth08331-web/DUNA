@@ -129,6 +129,7 @@ public class AuthFilter implements Filter {
     private boolean isCustomerAllowedPath(String path) {
         return "/shop".equals(path) || "/san-pham".equals(path) || "/chi-tiet-san-pham".equals(path)
                 || "/gio-hang".equals(path) || "/thanh-toan".equals(path) || "/don-mua".equals(path)
+                || "/account".equals(path)
                 || "/auth".equals(path) || "/LoginServlet".equals(path) || "/LogoutServlet".equals(path)
                 || "/QRConfirmServlet".equals(path);
     }

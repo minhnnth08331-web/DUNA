@@ -383,6 +383,35 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
+        if ("cancelExpiredPosOrders".equalsIgnoreCase(action)) {
+            int hours = RequestUtil.getInt(req, "hours", 2);
+            int cancelled = orderDAO.cancelExpiredPosOrders(hours, userId);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("success", true);
+            out.put("cancelled", cancelled);
+            out.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+            out.put("message", cancelled > 0
+                    ? "Đã hủy " + cancelled + " hóa đơn chờ quá hạn (>" + hours + " giờ) và hoàn trả tồn kho."
+                    : "Không có hóa đơn chờ nào quá hạn >" + hours + " giờ.");
+            writeJson(resp, 200, out);
+            return;
+        }
+
+        if ("shipOrder".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
+            String tracking = RequestUtil.getString(req, "trackingCode", RequestUtil.getString(req, "note", ""));
+            int affected = orderDAO.markOrderShipping(orderId, tracking, userId);
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + orderId + (affected > 0 ? "&success=updated" : "&error=status_update_failed"));
+            return;
+        }
+
+        if ("completeShippingOrder".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
+            int affected = orderDAO.completeShippedOrder(orderId, userId);
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + orderId + (affected > 0 ? "&success=completed" : "&error=status_update_failed"));
+            return;
+        }
+
         if ("finalizeDetail".equalsIgnoreCase(action)) {
             long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
             String payMethod = RequestUtil.getString(req, "payMethod", "Tiền mặt");

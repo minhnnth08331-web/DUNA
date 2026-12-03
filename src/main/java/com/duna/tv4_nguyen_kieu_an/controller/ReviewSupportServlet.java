@@ -9,6 +9,8 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -26,20 +28,20 @@ public class ReviewSupportServlet extends BaseServlet {
         boolean isSupport = "/support".equals(servletPath);
         String uc = RequestUtil.getString(req, "uc", isSupport ? "UC191" : "UC186");
         String keyword = RequestUtil.getString(req, "keyword", "");
+        String statusFilter = RequestUtil.getString(req, "status", "");
+        String sortBy = RequestUtil.getString(req, "sortBy", "default");
         int productId = RequestUtil.getInt(req, "productId", 0);
-        int ticketId = RequestUtil.getInt(req, "ticketId", 1);
+        int ticketId = RequestUtil.getInt(req, "ticketId", 0);
 
         List<Map<String, Object>> rows;
         if ("UC184".equalsIgnoreCase(uc)) {
             rows = service.listApprovedReviews(productId);
         } else if ("UC189".equalsIgnoreCase(uc)) {
             rows = service.getReviewSummary();
-        } else if ("UC191".equalsIgnoreCase(uc) || (isSupport && !"UC194".equalsIgnoreCase(uc) && !"UC195".equalsIgnoreCase(uc))) {
-            rows = service.listTickets(keyword);
-        } else if ("UC194".equalsIgnoreCase(uc)) {
-            rows = service.listTicketMessages(ticketId, keyword);
         } else if ("UC195".equalsIgnoreCase(uc)) {
-            rows = service.listFaqs(keyword);
+            rows = service.listFaqs(keyword, sortBy);
+        } else if (isSupport) {
+            rows = service.listTickets(keyword, statusFilter);
         } else {
             rows = service.listPendingReviews(keyword);
         }
@@ -47,6 +49,20 @@ public class ReviewSupportServlet extends BaseServlet {
             writeOkJson(resp, uc, "Thanh cong", rows);
             return;
         }
+
+        if (isSupport && !"UC195".equalsIgnoreCase(uc)) {
+            req.setAttribute("staffList", service.listStaffMembers());
+            if (ticketId <= 0 && !rows.isEmpty() && rows.get(0).get("ticket_id") != null) {
+                ticketId = ((Number) rows.get(0).get("ticket_id")).intValue();
+            }
+            req.setAttribute("selectedTicketId", ticketId);
+            if (ticketId > 0) {
+                req.setAttribute("chatMessages", service.listTicketMessages(ticketId, ""));
+            }
+        }
+        req.setAttribute("keyword", keyword);
+        req.setAttribute("status", statusFilter);
+        req.setAttribute("sortBy", sortBy);
         setResultRows(req, uc, (isSupport ? "Hỗ trợ khách hàng" : "Đánh giá sản phẩm") + " (" + uc + ")", rows);
         forwardView(req, resp, isSupport
                 ? "/WEB-INF/views/tv4_nguyen_kieu_an/support.jsp"
@@ -56,29 +72,80 @@ public class ReviewSupportServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String action = RequestUtil.getString(req, "action", "");
+        String ucTab = RequestUtil.getString(req, "uc", "");
         int userId = getSessionUserId(req, 1);
         long res = 0;
+        String msg = "Thao tác hoàn tất";
+        String extraParams = "";
+
         if ("approveReview".equals(action)) {
             res = service.approveReview(RequestUtil.getInt(req, "reviewId", 0));
+            msg = res > 0 ? "Đã duyệt hiển thị đánh giá" : "Không tìm thấy đánh giá chờ duyệt";
         } else if ("rejectReview".equals(action)) {
             res = service.rejectReview(RequestUtil.getInt(req, "reviewId", 0));
+            msg = res > 0 ? "Đã từ chối / ẩn đánh giá" : "Không thể cập nhật đánh giá";
         } else if ("createTicket".equals(action)) {
-            res = service.createTicket("TK-" + System.currentTimeMillis(),
-                    null, null, null,
-                    RequestUtil.getString(req, "subject", "Ho tro don hang"),
-                    RequestUtil.getString(req, "priority", "NORMAL"),
-                    userId, RequestUtil.getString(req, "message", ""));
+            String subject = RequestUtil.getString(req, "subject", "");
+            String message = RequestUtil.getString(req, "message", "");
+            if (subject.isEmpty()) {
+                msg = "Vui lòng nhập tiêu đề Ticket";
+            } else {
+                res = service.createTicket("TK-" + (System.currentTimeMillis() % 1000000L),
+                        null, null, null,
+                        subject,
+                        RequestUtil.getString(req, "priority", "NORMAL"),
+                        userId, message.isEmpty() ? subject : message);
+                msg = res > 0 ? "Đã tiếp nhận Ticket hỗ trợ mới" : "Không thể tạo Ticket";
+            }
+        } else if ("assignTicket".equals(action)) {
+            int ticketId = RequestUtil.getInt(req, "ticketId", 0);
+            int staffId = RequestUtil.getInt(req, "staffUserId", 0);
+            if (ticketId > 0 && staffId > 0) {
+                res = service.assignTicket(ticketId, staffId);
+            }
+            msg = res > 0 ? "Đã phân công nhân viên phụ trách Ticket" : "Không thể phân công Ticket";
+            extraParams = "&ticketId=" + ticketId;
+        } else if ("updateTicketStatus".equals(action)) {
+            int ticketId = RequestUtil.getInt(req, "ticketId", 0);
+            String newStatus = RequestUtil.getString(req, "newStatus", "OPEN");
+            res = service.updateTicketStatus(ticketId, newStatus);
+            msg = res > 0 ? "Đã cập nhật trạng thái Ticket -> " + newStatus : "Không thể đổi trạng thái Ticket";
+            extraParams = "&ticketId=" + ticketId;
+        } else if ("replyTicket".equals(action)) {
+            int ticketId = RequestUtil.getInt(req, "ticketId", 0);
+            String replyMsg = RequestUtil.getString(req, "messageContent", "");
+            res = service.addTicketMessage(ticketId, userId, replyMsg, true);
+            msg = res > 0 ? "Đã gửi phản hồi trực tuyến trong Ticket" : "Vui lòng nhập nội dung phản hồi";
+            extraParams = "&ticketId=" + ticketId;
         } else if ("closeTicket".equals(action)) {
-            res = service.closeTicket(RequestUtil.getInt(req, "ticketId", 0));
+            int ticketId = RequestUtil.getInt(req, "ticketId", 0);
+            res = service.closeTicket(ticketId);
+            msg = res > 0 ? "Đã đóng Ticket hỗ trợ" : "Không thể đóng Ticket";
+            extraParams = "&ticketId=" + ticketId;
         } else if ("addFaq".equals(action)) {
+            ucTab = "UC195";
             res = service.addFaq(RequestUtil.getString(req, "faqGroup", "Chung"),
                     RequestUtil.getString(req, "question", ""),
-                    RequestUtil.getString(req, "answer", ""), 1);
+                    RequestUtil.getString(req, "answer", ""),
+                    RequestUtil.getInt(req, "displayOrder", 1));
+            msg = res > 0 ? "Đã thêm câu hỏi thường gặp (FAQ)" : "Vui lòng nhập đầy đủ câu hỏi và nội dung giải đáp";
+        } else if ("voteFaq".equals(action)) {
+            ucTab = "UC195";
+            res = service.voteFaq(RequestUtil.getInt(req, "faqId", 0), RequestUtil.getString(req, "voteType", "helpful"));
+            msg = res > 0 ? "Đã ghi nhận đánh giá cho câu hỏi FAQ" : "Không cập nhật được FAQ";
         }
+
         if (wantsJson(req)) {
-            writeOkJson(resp, action, "Thanh cong", res);
+            writeOkJson(resp, action, msg, res);
         } else {
-            resp.sendRedirect(req.getContextPath() + req.getServletPath() + "?msg=" + (res > 0 ? "ok" : "skip"));
+            StringBuilder redirect = new StringBuilder(req.getContextPath()).append(req.getServletPath()).append("?");
+            if (!ucTab.isEmpty()) {
+                redirect.append("uc=").append(URLEncoder.encode(ucTab, StandardCharsets.UTF_8.name())).append("&");
+            }
+            redirect.append("flashType=").append(res > 0 ? "success" : "error")
+                    .append("&flashMessage=").append(URLEncoder.encode(msg, StandardCharsets.UTF_8.name()))
+                    .append(extraParams);
+            resp.sendRedirect(redirect.toString());
         }
     }
 }

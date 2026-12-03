@@ -52,13 +52,13 @@
 
     <!-- Thanh chuyển Tab -->
     <div class="duna-tabs">
-        <a href="${pageContext.request.contextPath}/users?uc=UC010"
-           class="duna-tab ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' ? 'active' : ''}">
+        <a href="${pageContext.request.contextPath}/users?uc=UC084"
+           class="duna-tab ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' || activeUc == 'UC071' || activeUc == 'UC076' || activeUc == 'UC077' || activeUc == 'UC084' || activeUc == 'UC085' || activeUc == 'UC086' || activeUc == 'UC087' || activeUc == 'UC088' ? 'active' : ''}">
             Danh sách Tài khoản
         </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC021"
-           class="duna-tab ${activeUc == 'UC021' ? 'active' : ''}">
-            Sổ địa chỉ nhận hàng
+        <a href="${pageContext.request.contextPath}/users?uc=UC079"
+           class="duna-tab ${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083' ? 'active' : ''}">
+            Sổ địa chỉ nhận hàng (UC079–UC083)
         </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC014"
            class="duna-tab ${activeUc == 'UC014' ? 'active' : ''}">
@@ -76,10 +76,10 @@
 
     <!-- Thanh lọc riêng theo từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC021'}">
+        <c:when test="${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083'}">
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
-                    <input type="hidden" name="uc" value="UC021">
+                    <input type="hidden" name="uc" value="UC079">
                     <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Lọc theo Mã TK:</label>
                     <input type="number" name="userId" class="form-control" style="max-width:140px;" value="${selectedUserId > 0 ? selectedUserId : ''}" placeholder="Tất cả TK">
                     <button type="submit" class="btn btn-primary btn-sm">Xem Sổ địa chỉ</button>
@@ -139,7 +139,7 @@
 
     <!-- Nội dung chính từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC021'}">
+        <c:when test="${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083'}">
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -165,6 +165,8 @@
                             <td>${not empty a.ward_name ? a.ward_name : ''} ${not empty a.province_name ? '— '.concat(a.province_name) : ''}</td>
                             <td><span class="badge ${a.is_default == 'Mặc định' ? 'badge-success' : 'badge-neutral'}">${a.is_default}</span></td>
                             <td style="text-align:center;white-space:nowrap;">
+                                <button type="button" class="btn btn-outline btn-sm" style="height:26px;padding:0 8px;"
+                                        onclick="openEditAddress('${a.address_id}', '${a.user_id}', '${a.receiver_name}', '${a.receiver_phone}', '${a.address_line}')">Sửa (UC081)</button>
                                 <c:if test="${a.is_default != 'Mặc định'}">
                                     <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;">
                                         <input type="hidden" name="action" value="setDefaultAddress">
@@ -230,7 +232,23 @@
                             </td>
                             <td>
                                 <div style="font-weight:600;color:var(--text-primary);">${u.full_name}</div>
-                                <div style="font-size:12px;color:var(--muted);">${u.email}${not empty u.phone ? ' • '.concat(u.phone) : ''}</div>
+                                <div style="font-size:12px;color:var(--muted);">
+                                    ${u.email}${not empty u.phone ? ' • '.concat(u.phone) : ''}
+                                    <c:if test="${not empty u.phone}">
+                                        <c:choose>
+                                            <c:when test="${u.is_phone_verified == 1 || u.is_phone_verified == true}">
+                                                <span class="badge badge-success" style="font-size:10px;padding:1px 5px;margin-left:4px;">SĐT đã xác thực</span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;margin-left:4px;">
+                                                    <input type="hidden" name="action" value="verifyPhone">
+                                                    <input type="hidden" name="userId" value="${u.user_id}">
+                                                    <button type="submit" class="btn btn-outline btn-sm" style="height:20px;padding:0 6px;font-size:10.5px;" title="Đánh dấu xác thực SĐT (UC071)">Xác thực SĐT</button>
+                                                </form>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </c:if>
+                                </div>
                             </td>
                             <td>
                                 <span class="badge ${u.role_code == 'ADMIN' || u.role_code == 'MANAGER' ? 'badge-warning' : 'badge-neutral'}">
@@ -250,8 +268,8 @@
                             </td>
                             <td style="text-align:center; white-space:nowrap;">
                                 <div style="display:inline-flex; gap:4px; flex-wrap:nowrap; align-items:center;">
-                                    <button type="button" class="btn-icon-sm" title="Sửa hồ sơ &amp; mật khẩu"
-                                            onclick="openEditUser('${u.user_id}','${u.full_name}','${u.phone}','${u.email}')">
+                                    <button type="button" class="btn-icon-sm" title="Sửa hồ sơ, vai trò, avatar &amp; mật khẩu"
+                                            onclick="openEditUser('${u.user_id}','${u.full_name}','${u.phone}','${u.email}','${u.role_id}','${u.avatar_url}')">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                                     </button>
                                     <a href="${pageContext.request.contextPath}/users?uc=UC021&userId=${u.user_id}" class="btn-icon-sm" title="Xem sổ địa chỉ">
@@ -328,6 +346,15 @@
                 <div class="form-group"><label>Họ và tên *</label><input type="text" name="fullName" id="euName" class="form-control" required></div>
                 <div class="form-group"><label>Email *</label><input type="email" name="email" id="euEmail" class="form-control" required></div>
                 <div class="form-group"><label>Số điện thoại</label><input type="text" name="phone" id="euPhone" class="form-control"></div>
+                <div class="form-group">
+                    <label>Vai trò phân quyền (Gán / Thu hồi vai trò — UC076/UC077)</label>
+                    <select name="roleId" id="euRoleId" class="form-control">
+                        <c:forEach items="${rolesList}" var="rl">
+                            <option value="${rl.role_id}">${rl.role_code} — ${rl.role_name}</option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="form-group"><label>URL Ảnh đại diện Avatar (UC088)</label><input type="text" name="avatarUrl" id="euAvatarUrl" class="form-control" placeholder="/uploads/avatars/u4.jpg"></div>
                 <div class="form-group"><label>Đặt lại mật khẩu mới (bỏ trống nếu giữ nguyên)</label><input type="password" name="newPassword" class="form-control" placeholder=">= 6 ký tự gồm chữ và số"></div>
             </div>
             <div class="modal-footer">
@@ -377,16 +404,49 @@
     </div>
 </div>
 
+<div class="modal-bg" id="modalEditAddress">
+    <div class="modal-box" style="max-width:480px;">
+        <button type="button" class="close-btn" onclick="closeModal('modalEditAddress')">&times;</button>
+        <div class="modal-header"><h3 class="modal-title">Cập nhật Địa chỉ nhận hàng (UC081)</h3></div>
+        <form method="post" action="${pageContext.request.contextPath}/users">
+            <input type="hidden" name="action" value="editAddress">
+            <input type="hidden" name="addressId" id="eaAddrId">
+            <input type="hidden" name="userId" id="eaUserId">
+            <div class="modal-body">
+                <div class="form-group"><label>Người nhận *</label><input type="text" name="receiverName" id="eaName" class="form-control" required></div>
+                <div class="form-group"><label>Số điện thoại nhận *</label><input type="text" name="receiverPhone" id="eaPhone" class="form-control" required></div>
+                <div class="form-group"><label>Địa chỉ chi tiết *</label><input type="text" name="addressLine" id="eaLine" class="form-control" required></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modalEditAddress')">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 function openModal(id) { var el = document.getElementById(id); if (el) el.classList.add('open'); }
 function closeModal(id) { var el = document.getElementById(id); if (el) el.classList.remove('open'); }
-function openEditUser(id, name, phone, email) {
+function openEditUser(id, name, phone, email, roleId, avatarUrl) {
     document.getElementById('euId').value = id;
     document.getElementById('euName').value = name || '';
     document.getElementById('euPhone').value = phone || '';
     document.getElementById('euEmail').value = email || '';
     document.getElementById('euTokenEmail').value = email || '';
+    var roleSel = document.getElementById('euRoleId');
+    if (roleSel && roleId) roleSel.value = roleId;
+    var avInp = document.getElementById('euAvatarUrl');
+    if (avInp) avInp.value = avatarUrl || '';
     openModal('modalEditUser');
+}
+function openEditAddress(addrId, uid, name, phone, line) {
+    document.getElementById('eaAddrId').value = addrId;
+    document.getElementById('eaUserId').value = uid || '';
+    document.getElementById('eaName').value = name || '';
+    document.getElementById('eaPhone').value = phone || '';
+    document.getElementById('eaLine').value = line || '';
+    openModal('modalEditAddress');
 }
 function openAddAddress(uid) {
     document.getElementById('addrUserId').value = uid || 4;

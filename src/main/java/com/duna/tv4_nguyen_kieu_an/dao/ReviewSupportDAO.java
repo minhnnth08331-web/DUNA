@@ -97,52 +97,126 @@ public class ReviewSupportDAO extends BaseDAO {
 
     // UC191: Xem danh sach yeu cau ho tro theo trang thai va muc uu tien
     public List<Map<String, Object>> uc191_listTickets(String codeKeyword) {
+        return uc191_listTickets(codeKeyword, "");
+    }
+
+    public List<Map<String, Object>> uc191_listTickets(String codeKeyword, String statusFilter) {
+        String st = statusFilter == null ? "" : statusFilter.trim().toUpperCase();
+        String kw = likePattern(codeKeyword);
         String sql = "SELECT t.ticket_id, t.ticket_code, c.full_name, tc.category_name, t.subject, "
-                + "t.priority, t.status, u.full_name AS assigned_name, t.created_at "
+                + "t.priority, t.status, t.assigned_to, u.username AS assigned_username, u.full_name AS assigned_name, t.created_at, t.updated_at "
                 + "FROM support_tickets t LEFT JOIN customers c ON t.customer_id = c.customer_id "
                 + "LEFT JOIN ticket_categories tc ON t.ticket_category_id = tc.ticket_category_id "
                 + "LEFT JOIN users u ON t.assigned_to = u.user_id "
-                + "WHERE t.status IN ('OPEN', 'IN_PROGRESS') AND t.ticket_code LIKE ? "
-                + "ORDER BY t.priority DESC, t.created_at ASC";
-        return queryRows(sql, likePattern(codeKeyword));
+                + "WHERE (? = '' OR t.status = ?) "
+                + "AND (t.ticket_code LIKE ? OR t.subject LIKE ? OR ISNULL(c.full_name, N'') LIKE ?) "
+                + "ORDER BY CASE t.status WHEN 'OPEN' THEN 1 WHEN 'IN_PROGRESS' THEN 2 WHEN 'RESOLVED' THEN 3 ELSE 4 END, "
+                + "t.priority DESC, t.created_at DESC";
+        return queryRows(sql, st, st, kw, kw, kw);
     }
 
     // UC192: Phan cong nhan vien cham soc xu ly yeu cau ho tro
     public int uc192_assignTicket(int ticketId, int staffUserId) {
-        return executeUpdate("UPDATE support_tickets SET assigned_to = ?, status = 'IN_PROGRESS', updated_at = GETDATE() WHERE ticket_id = ? AND status = 'OPEN'",
+        return executeUpdate(
+                "UPDATE support_tickets SET assigned_to = ?, "
+                        + "status = CASE WHEN status = 'OPEN' THEN 'IN_PROGRESS' ELSE status END, "
+                        + "updated_at = GETDATE() WHERE ticket_id = ?",
                 staffUserId, ticketId);
     }
 
     // UC193: Gui tin nhan phan hoi trong yeu cau ho tro
     public int uc193_addTicketMessage(int ticketId, int senderUserId, String content, boolean isStaff) {
-        return executeUpdate("INSERT INTO support_ticket_messages (ticket_id, sender_user_id, message_content, is_staff) VALUES (?, ?, ?, ?)",
-                ticketId, senderUserId, content, isStaff ? 1 : 0);
+        if (content == null || content.trim().isEmpty()) {
+            return 0;
+        }
+        int inserted = executeUpdate(
+                "INSERT INTO support_ticket_messages (ticket_id, sender_user_id, message_content, is_staff) VALUES (?, ?, ?, ?)",
+                ticketId, senderUserId, content.trim(), isStaff ? 1 : 0);
+        if (inserted > 0 && isStaff) {
+            executeUpdate(
+                    "UPDATE support_tickets SET status = CASE WHEN status = 'OPEN' THEN 'IN_PROGRESS' ELSE status END, "
+                            + "updated_at = GETDATE() WHERE ticket_id = ?",
+                    ticketId);
+        }
+        return inserted;
     }
 
     // UC194: Xem toan bo hoi thoai cua mot yeu cau ho tro
     public List<Map<String, Object>> uc194_listTicketMessages(int ticketId, String keyword) {
-        String sql = "SELECT m.message_id, u.full_name, m.message_content, m.is_staff, m.attachment_url, m.created_at "
+        String sql = "SELECT m.message_id, m.sender_user_id, ISNULL(u.username, 'KH') AS sender_code, "
+                + "ISNULL(u.full_name, N'Khách hàng') AS full_name, m.message_content, m.is_staff, m.attachment_url, m.created_at "
                 + "FROM support_ticket_messages m LEFT JOIN users u ON m.sender_user_id = u.user_id "
-                + "WHERE m.ticket_id = ? AND m.message_content LIKE ? ORDER BY m.created_at ASC";
+                + "WHERE m.ticket_id = ? AND m.message_content LIKE ? ORDER BY m.created_at ASC, m.message_id ASC";
         return queryRows(sql, ticketId, likePattern(keyword));
+    }
+
+    // Helper: Cap nhat trang thai ticket (Mo lai / Dang xu ly / Da giai quyet / Dong)
+    public int helper_updateTicketStatus(int ticketId, String status) {
+        String st = status == null ? "" : status.trim().toUpperCase();
+        if (!"OPEN".equals(st) && !"IN_PROGRESS".equals(st) && !"RESOLVED".equals(st) && !"CLOSED".equals(st)) {
+            return 0;
+        }
+        return executeUpdate("UPDATE support_tickets SET status = ?, updated_at = GETDATE() WHERE ticket_id = ?", st, ticketId);
     }
 
     // Helper: Dong yeu cau ho tro sau khi giai quyet xong
     public int helper_closeTicket(int ticketId) {
-        return executeUpdate("UPDATE support_tickets SET status = 'CLOSED', updated_at = GETDATE() WHERE ticket_id = ? AND status IN ('IN_PROGRESS', 'RESOLVED')",
+        return executeUpdate("UPDATE support_tickets SET status = 'CLOSED', updated_at = GETDATE() WHERE ticket_id = ?",
                 ticketId);
     }
 
-    // UC195: Xem danh sach cau hoi thuong gap theo nhom
+    public List<Map<String, Object>> helper_listStaffMembers() {
+        String sql = "SELECT DISTINCT u.user_id, u.username, u.full_name "
+                + "FROM users u LEFT JOIN user_roles ur ON u.user_id = ur.user_id "
+                + "LEFT JOIN roles r ON ur.role_id = r.role_id "
+                + "WHERE u.is_active = 1 AND (r.role_code IS NULL OR UPPER(r.role_code) <> 'CUSTOMER') "
+                + "ORDER BY u.user_id ASC";
+        return queryRows(sql);
+    }
+
+    // UC195: Xem danh sach cau hoi thuong gap theo nhom va sap xep theo muc do quan tam / phan hoi
     public List<Map<String, Object>> uc195_listFaqs(String keyword) {
-        String sql = "SELECT faq_id, faq_group, question, answer, display_order FROM faqs "
-                + "WHERE is_active = 1 AND question LIKE ? ORDER BY faq_group, display_order";
-        return queryRows(sql, likePattern(keyword));
+        return uc195_listFaqs(keyword, "default");
+    }
+
+    public List<Map<String, Object>> uc195_listFaqs(String keyword, String sortBy) {
+        String orderClause;
+        if ("most_asked".equalsIgnoreCase(sortBy)) {
+            orderClause = "ISNULL(view_count, 0) DESC, display_order ASC, faq_id ASC";
+        } else if ("best_rated".equalsIgnoreCase(sortBy)) {
+            orderClause = "ISNULL(helpful_count, 0) DESC, ISNULL(bad_feedback_count, 0) ASC, faq_id ASC";
+        } else if ("worst_rated".equalsIgnoreCase(sortBy)) {
+            orderClause = "ISNULL(bad_feedback_count, 0) DESC, ISNULL(helpful_count, 0) ASC, faq_id ASC";
+        } else if ("least_viewed".equalsIgnoreCase(sortBy)) {
+            orderClause = "ISNULL(view_count, 0) ASC, display_order ASC, faq_id ASC";
+        } else {
+            orderClause = "faq_group ASC, display_order ASC, faq_id ASC";
+        }
+        String kw = likePattern(keyword);
+        String sql = "SELECT faq_id, faq_group, question, answer, display_order, "
+                + "ISNULL(view_count, 0) AS view_count, ISNULL(helpful_count, 0) AS helpful_count, "
+                + "ISNULL(bad_feedback_count, 0) AS bad_feedback_count "
+                + "FROM faqs WHERE is_active = 1 AND (question LIKE ? OR ISNULL(faq_group, N'') LIKE ?) "
+                + "ORDER BY " + orderClause;
+        return queryRows(sql, kw, kw);
+    }
+
+    public int helper_voteFaq(int faqId, String voteType) {
+        if ("helpful".equalsIgnoreCase(voteType)) {
+            return executeUpdate("UPDATE faqs SET helpful_count = ISNULL(helpful_count, 0) + 1, view_count = ISNULL(view_count, 0) + 1 WHERE faq_id = ?", faqId);
+        }
+        if ("bad".equalsIgnoreCase(voteType)) {
+            return executeUpdate("UPDATE faqs SET bad_feedback_count = ISNULL(bad_feedback_count, 0) + 1, view_count = ISNULL(view_count, 0) + 1 WHERE faq_id = ?", faqId);
+        }
+        return executeUpdate("UPDATE faqs SET view_count = ISNULL(view_count, 0) + 1 WHERE faq_id = ?", faqId);
     }
 
     // UC196: Them moi cau hoi thuong gap
     public int uc196_addFaq(String group, String question, String answer, int displayOrder) {
+        if (question == null || question.trim().isEmpty() || answer == null || answer.trim().isEmpty()) {
+            return 0;
+        }
         return executeUpdate("INSERT INTO faqs (faq_group, question, answer, display_order) VALUES (?, ?, ?, ?)",
-                group, question, answer, displayOrder);
+                (group == null || group.trim().isEmpty()) ? "Chung" : group.trim(), question.trim(), answer.trim(), displayOrder);
     }
 }

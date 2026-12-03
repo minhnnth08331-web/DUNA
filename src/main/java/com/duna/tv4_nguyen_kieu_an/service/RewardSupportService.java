@@ -62,6 +62,10 @@ public class RewardSupportService {
         return reviewSupportDAO.uc191_listTickets(kw);
     }
 
+    public List<Map<String, Object>> listTickets(String kw, String statusFilter) {
+        return reviewSupportDAO.uc191_listTickets(kw, statusFilter);
+    }
+
     public int assignTicket(int ticketId, int staffId) {
         return reviewSupportDAO.uc192_assignTicket(ticketId, staffId);
     }
@@ -74,12 +78,28 @@ public class RewardSupportService {
         return reviewSupportDAO.uc194_listTicketMessages(ticketId, kw);
     }
 
+    public int updateTicketStatus(int ticketId, String status) {
+        return reviewSupportDAO.helper_updateTicketStatus(ticketId, status);
+    }
+
     public int closeTicket(int ticketId) {
         return reviewSupportDAO.helper_closeTicket(ticketId);
     }
 
+    public List<Map<String, Object>> listStaffMembers() {
+        return reviewSupportDAO.helper_listStaffMembers();
+    }
+
     public List<Map<String, Object>> listFaqs(String kw) {
         return reviewSupportDAO.uc195_listFaqs(kw);
+    }
+
+    public List<Map<String, Object>> listFaqs(String kw, String sortBy) {
+        return reviewSupportDAO.uc195_listFaqs(kw, sortBy);
+    }
+
+    public int voteFaq(int faqId, String voteType) {
+        return reviewSupportDAO.helper_voteFaq(faqId, voteType);
     }
 
     public int addFaq(String group, String q, String a, int order) {

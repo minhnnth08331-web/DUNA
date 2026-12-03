@@ -87,9 +87,14 @@
                             <span class="badge badge-warning" style="font-size: 11px;">Tất cả nhân viên</span>
                             <span id="pendingCountBadge" class="badge badge-neutral font-mono" style="font-size: 11px;">Đang chờ: ${fn:length(pendingOrders)}/20</span>
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()" style="white-space: nowrap;">
-                            + Tạo hóa đơn mới
-                        </button>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="cancelExpiredPosOrders()" title="Hủy các hóa đơn chờ quá 2 giờ (UC101)" style="white-space: nowrap;">
+                                Hủy đơn quá hạn
+                            </button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()" style="white-space: nowrap;">
+                                + Tạo hóa đơn mới
+                            </button>
+                        </div>
                     </div>
                     <div id="posPendingTabs" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <c:forEach items="${pendingOrders}" var="po">
@@ -134,7 +139,8 @@
                         <div style="background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px;">
                             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                                 <div style="flex: 1; min-width: 220px; position: relative;">
-                                    <input type="text" id="posBarcodeInput" class="form-control font-mono" placeholder="Quét mã vạch hoặc nhập SKU (Enter)" autocomplete="off" onkeydown="handlePosBarcodeInput(event)" style="height: 38px; font-size: 13.5px; font-weight: 500; background: var(--surface);">
+                                    <input type="text" id="posBarcodeInput" class="form-control font-mono" placeholder="Quét mã vạch, nhập SKU hoặc gõ tên sản phẩm (Auto-complete)..." autocomplete="off" oninput="handlePosAutocomplete(this.value)" onkeydown="handlePosBarcodeInput(event)" style="height: 38px; font-size: 13.5px; font-weight: 500; background: var(--surface);">
+                                    <div id="posAutocompleteDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:120;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);max-height:280px;overflow-y:auto;margin-top:4px;"></div>
                                 </div>
                                 <button type="button" class="btn btn-secondary no-print" onclick="openBarcodeScanner()" style="height: 38px;" title="Mở camera quét mã trực tiếp">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -415,18 +421,22 @@
                                 <fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ
                             </td>
                             <td id="stock_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:${sp.soLuong > 0 ? 'var(--positive)' : 'var(--negative)'};">
-                                ${sp.soLuong}
+                                <c:choose>
+                                    <c:when test="${sp.soLuong > 0}">${sp.soLuong}</c:when>
+                                    <c:otherwise><span class="badge badge-danger font-mono">Hết hàng (0)</span></c:otherwise>
+                                </c:choose>
                             </td>
                             <td class="text-center">
                                 <div style="display:inline-flex; gap:6px; align-items:center;">
-                                    <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong}" value="1" class="form-control font-mono" style="width:52px; height:30px; text-align:center; padding:0 4px; font-size:12.5px;">
+                                    <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong > 0 ? sp.soLuong : 1}" value="1" ${sp.soLuong <= 0 ? 'disabled' : ''} class="form-control font-mono" style="width:52px; height:30px; text-align:center; padding:0 4px; font-size:12.5px;">
                                     <button type="button" class="btn btn-primary btn-sm" style="height:30px; padding:0 10px; font-size:12.5px;"
+                                            ${sp.soLuong <= 0 ? 'disabled' : ''}
                                             data-id="${sp.id}"
                                             data-masp="${fn:escapeXml(sp.maSP)}"
                                             data-name="${fn:escapeXml(sp.tenSP)}"
                                             data-price="${sp.giaBan}"
                                             data-stock="${sp.soLuong}"
-                                            onclick="addProductFromButton(this)">+ Thêm</button>
+                                            onclick="addProductFromButton(this)">${sp.soLuong > 0 ? '+ Thêm' : 'Hết hàng'}</button>
                                 </div>
                             </td>
                         </tr>
@@ -1605,6 +1615,118 @@ function openManualProductModal() {
         var inp = document.getElementById('productSearch');
         if (inp) inp.focus();
     }, 200);
+}
+
+var _posVariantIndex = null;
+function getPosVariantIndex() {
+    if (_posVariantIndex) return _posVariantIndex;
+    _posVariantIndex = [];
+    var rows = document.querySelectorAll('tr.pos-manual-row');
+    for (var i = 0; i < rows.length; i++) {
+        var btn = rows[i].querySelector('button[data-id]');
+        if (!btn) continue;
+        var pid = btn.getAttribute('data-id');
+        var pname = btn.getAttribute('data-name') || '';
+        var pcode = btn.getAttribute('data-masp') || '';
+        var jsonEl = document.getElementById('vjson_' + pid);
+        if (!jsonEl) continue;
+        try {
+            var vars = JSON.parse(jsonEl.textContent || '[]');
+            vars.forEach(function(v) {
+                _posVariantIndex.push({
+                    id: Number(pid),
+                    idBT: Number(v.idBT || v.idBienThe || v.id || 0),
+                    maSP: pcode,
+                    sku: v.maBienThe || '',
+                    barcode: v.barcode || '',
+                    tenSP: pname,
+                    mauSac: v.mauSac || v.mau || '',
+                    trongLuong: v.trongLuong || v.size || '',
+                    giaBan: Number(v.giaBan || v.gia || 0),
+                    soLuong: Number(v.soLuong || v.sl || 0)
+                });
+            });
+        } catch (e) {}
+    }
+    return _posVariantIndex;
+}
+
+function handlePosAutocomplete(q) {
+    var box = document.getElementById('posAutocompleteDropdown');
+    if (!box) return;
+    var kw = (q || '').trim().toLowerCase();
+    if (kw.length < 1) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+    var idx = getPosVariantIndex();
+    var hits = idx.filter(function(item) {
+        return (item.tenSP && item.tenSP.toLowerCase().indexOf(kw) !== -1)
+            || (item.maSP && item.maSP.toLowerCase().indexOf(kw) !== -1)
+            || (item.sku && item.sku.toLowerCase().indexOf(kw) !== -1)
+            || (item.barcode && item.barcode.toLowerCase().indexOf(kw) !== -1);
+    }).slice(0, 10);
+    if (!hits.length) {
+        box.innerHTML = '<div style="padding:10px 12px;font-size:12.5px;color:var(--muted);">Không tìm thấy biến thể phù hợp.</div>';
+        box.style.display = 'block';
+        return;
+    }
+    box.innerHTML = hits.map(function(h, i) {
+        var stockTxt = h.soLuong > 0
+            ? '<span style="color:var(--positive);font-weight:600;">Còn ' + h.soLuong + '</span>'
+            : '<span style="color:var(--negative);font-weight:600;">Hết hàng (0)</span>';
+        return '<div onclick="selectPosAutocompleteItem(' + i + ')" data-ac-idx="' + i + '" style="padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">'
+            + '<div><div style="font-weight:600;color:var(--text-primary);">' + h.tenSP + ' (' + h.mauSac + ' - ' + h.trongLuong + ')</div>'
+            + '<div class="font-mono" style="font-size:11px;color:var(--muted);">' + h.sku + (h.barcode ? ' | ' + h.barcode : '') + '</div></div>'
+            + '<div style="text-align:right;white-space:nowrap;"><div class="font-mono" style="font-weight:700;">' + Number(h.giaBan).toLocaleString('vi-VN') + ' đ</div><div>' + stockTxt + '</div></div>'
+            + '</div>';
+    }).join('');
+    window._lastPosAcHits = hits;
+    box.style.display = 'block';
+}
+
+function selectPosAutocompleteItem(i) {
+    var box = document.getElementById('posAutocompleteDropdown');
+    var inp = document.getElementById('posBarcodeInput');
+    if (box) box.style.display = 'none';
+    var hits = window._lastPosAcHits || [];
+    var item = hits[i];
+    if (!item) return;
+    if (item.soLuong <= 0) {
+        showFeedbackToast('Sản phẩm đã hết hàng (0)!', true);
+        return;
+    }
+    if (addToCartByBarcode(item)) {
+        playBeep();
+        showFeedbackToast('Đã thêm: ' + item.tenSP + ' (' + item.mauSac + ' - ' + item.trongLuong + ')');
+        if (inp) inp.value = '';
+    }
+}
+
+document.addEventListener('click', function(ev) {
+    var box = document.getElementById('posAutocompleteDropdown');
+    var inp = document.getElementById('posBarcodeInput');
+    if (box && ev.target !== inp && !box.contains(ev.target)) {
+        box.style.display = 'none';
+    }
+});
+
+function cancelExpiredPosOrders() {
+    if (!confirm('Hủy toàn bộ hóa đơn chờ POS quá hạn trên 2 giờ và hoàn trả tồn kho?')) return;
+    var body = new URLSearchParams();
+    body.set('action', 'cancelExpiredPosOrders');
+    body.set('hours', '2');
+    fetch(scannerContextPath + '/OrderServlet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: body.toString()
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        showFeedbackToast(d.message || 'Đã xử lý đơn chờ quá hạn');
+        if (d.cancelled > 0) {
+            setTimeout(function() { window.location.reload(); }, 600);
+        }
+    });
 }
 
 function handlePosBarcodeInput(event) {

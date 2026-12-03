@@ -57,6 +57,8 @@ public class FinanceReportServlet extends BaseServlet {
             rows = financeService.grossProfitByProduct(keyword, sort);
         } else if ("UC241".equalsIgnoreCase(uc)) {
             rows = financeService.inventoryValuation();
+        } else if ("UC244".equalsIgnoreCase(uc) || "UC245".equalsIgnoreCase(uc)) {
+            rows = financeService.listStaffAuditLogs(keyword, from, to);
         } else {
             rows = financeService.topVipCustomers();
         }
@@ -102,6 +104,14 @@ public class FinanceReportServlet extends BaseServlet {
             }
         } else if ("summarizeYesterday".equals(action)) {
             affected = financeService.summarizeYesterday();
+        } else if ("recordAudit".equals(action)) {
+            targetUc = "UC245";
+            affected = financeService.recordStaffAuditLog(getSessionUserId(req, 1),
+                    RequestUtil.getString(req, "auditAction", "PAYMENT_CHECK"),
+                    RequestUtil.getString(req, "entityName", "payments"),
+                    RequestUtil.getString(req, "entityId", "1"),
+                    RequestUtil.getString(req, "oldValue", ""),
+                    RequestUtil.getString(req, "newValue", "Kiểm soát giao dịch quầy"));
         }
         if (wantsJson(req)) {
             writeOkJson(resp, action, "Thanh cong", affected);
@@ -120,6 +130,8 @@ public class FinanceReportServlet extends BaseServlet {
             raw = financeService.inventoryValuation();
         } else if ("UC242".equalsIgnoreCase(uc)) {
             raw = financeService.topVipCustomers();
+        } else if ("UC244".equalsIgnoreCase(uc) || "UC245".equalsIgnoreCase(uc)) {
+            raw = financeService.listStaffAuditLogs(keyword, from, to);
         } else {
             raw = financeService.grossProfitByProduct(keyword, sort);
         }

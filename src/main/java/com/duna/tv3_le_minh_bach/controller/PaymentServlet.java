@@ -30,8 +30,12 @@ public class PaymentServlet extends BaseServlet {
         List<Map<String, Object>> rows;
         if ("UC130".equalsIgnoreCase(uc)) {
             rows = service.getOrderStatsByStatus();
-        } else if ("UC138".equalsIgnoreCase(uc)) {
+        } else if ("UC139".equalsIgnoreCase(uc)) {
+            rows = service.getDailyReconciliationSummary();
+        } else if ("UC138".equalsIgnoreCase(uc) || "UC133".equalsIgnoreCase(uc)) {
             rows = service.listTransactions(orderId, keyword);
+        } else if ("UC127".equalsIgnoreCase(uc)) {
+            rows = service.listPayableOrders();
         } else {
             rows = service.listPaymentMethods(keyword);
         }
@@ -40,6 +44,7 @@ public class PaymentServlet extends BaseServlet {
             return;
         }
         req.setAttribute("paymentMethods", service.listPaymentMethods(""));
+        req.setAttribute("payableOrders", service.listPayableOrders());
         setResultRows(req, uc, "Thanh toán, Hoàn tiền & Đối soát COD (" + uc + ")", rows);
         forwardView(req, resp, "/WEB-INF/views/tv3_le_minh_bach/payments.jsp");
     }
@@ -48,7 +53,21 @@ public class PaymentServlet extends BaseServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String action = RequestUtil.getString(req, "action", "");
         long res = 0;
-        if ("addMethod".equals(action)) {
+        if ("payOrder".equals(action)) {
+            long orderId = RequestUtil.getLong(req, "orderId", 0L);
+            String mc = RequestUtil.getString(req, "methodCode", "CASH");
+            double amt = RequestUtil.getDouble(req, "amount", 0);
+            String txRef = RequestUtil.getString(req, "txRef", "");
+            Map<String, Object> payRes = service.processPosPayment(orderId, mc, amt, txRef, getSessionUserId(req, 1));
+            boolean ok = Boolean.TRUE.equals(payRes.get("ok"));
+            if (wantsJson(req)) {
+                writeOkJson(resp, action, String.valueOf(payRes.get("message")), payRes);
+            } else {
+                String msgParam = ok ? "ok" : "pay_error&err=" + java.net.URLEncoder.encode(String.valueOf(payRes.get("message")), "UTF-8");
+                resp.sendRedirect(req.getContextPath() + "/payments?uc=UC127&msg=" + msgParam);
+            }
+            return;
+        } else if ("addMethod".equals(action)) {
             res = service.addPaymentMethod(RequestUtil.getString(req, "methodCode", ""),
                     RequestUtil.getString(req, "methodName", ""),
                     "1".equals(req.getParameter("isOnline")),

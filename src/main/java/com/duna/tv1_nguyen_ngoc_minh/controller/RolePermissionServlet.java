@@ -29,14 +29,16 @@ public class RolePermissionServlet extends BaseServlet {
             forwardView(req, resp, "/WEB-INF/views/tv1_nguyen_ngoc_minh/them-vai-tro.jsp");
             return;
         }
-        String uc = RequestUtil.getString(req, "uc", "UC001");
+        String uc = RequestUtil.getString(req, "uc", "UC001").toUpperCase();
         String keyword = RequestUtil.getString(req, "keyword", "");
         int roleId = RequestUtil.getInt(req, "roleId", 1);
         List<Map<String, Object>> rows;
-        if ("UC004".equalsIgnoreCase(uc)) {
+        if ("UC004".equalsIgnoreCase(uc) || "UC075".equalsIgnoreCase(uc)) {
             rows = authService.listPermissions(keyword);
         } else if ("UC008".equalsIgnoreCase(uc)) {
             rows = authService.getRoleMatrix(roleId);
+        } else if ("UC078".equalsIgnoreCase(uc)) {
+            rows = buildRbacUrlMatrix(keyword);
         } else {
             rows = authService.listRoles(keyword);
         }
@@ -120,5 +122,29 @@ public class RolePermissionServlet extends BaseServlet {
         int[] result = new int[idx];
         System.arraycopy(parsed, 0, result, 0, idx);
         return result;
+    }
+
+    private List<Map<String, Object>> buildRbacUrlMatrix(String keyword) {
+        List<Map<String, Object>> list = new java.util.ArrayList<>();
+        String[][] rules = {
+            {"/roles, /users, /hr, /finance, /system, /marketing, /uc-hub", "ADMIN, MANAGER", "Khu vực quản trị toàn hệ thống (ADMIN_ONLY_PATHS)"},
+            {"/payments, /refunds, /returns, /promotions, /vouchers, /loyalty, /reviews, /support", "ADMIN, MANAGER", "Nghiệp vụ tài chính, đổi trả, khuyến mãi & hỗ trợ"},
+            {"/OrderServlet, /orders, /ThanhVien2Servlet", "ADMIN, MANAGER, STAFF", "Quầy thu ngân POS, hóa đơn & quét Barcode"},
+            {"/CustomerServlet, /customers, /inventory, /warehouses, /pos", "ADMIN, MANAGER, STAFF", "Tra cứu khách hàng & kiểm tra tồn kho cửa hàng"},
+            {"/account", "ADMIN, MANAGER, STAFF, CUSTOMER", "Hồ sơ cá nhân, Đổi mật khẩu, OTP & Sổ địa chỉ"},
+            {"/shop, /san-pham, /chi-tiet-san-pham, /gio-hang, /thanh-toan, /don-mua", "PUBLIC / CUSTOMER", "Kênh mua sắm trực tuyến Storefront DUNA"}
+        };
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        for (String[] r : rules) {
+            if (!kw.isEmpty() && !r[0].toLowerCase().contains(kw) && !r[1].toLowerCase().contains(kw) && !r[2].toLowerCase().contains(kw)) {
+                continue;
+            }
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("url_pattern", r[0]);
+            m.put("allowed_roles", r[1]);
+            m.put("description", r[2]);
+            list.add(m);
+        }
+        return list;
     }
 }

@@ -190,4 +190,43 @@ public class AuthAccountService {
     public List<Map<String, Object>> listAuditLogs(String fromDate, String toDate, String actionKeyword) {
         return userDAO.uc025_listAuditLogs(fromDate, toDate, actionKeyword);
     }
+
+    public Map<String, Object> getUserProfile(int userId) {
+        return userDAO.findUserProfileById(userId);
+    }
+
+    public int updateUserRole(int userId, int roleId) {
+        return userDAO.updateUserRole(userId, roleId);
+    }
+
+    public int markPhoneVerified(int userId) {
+        return userDAO.markPhoneVerified(userId);
+    }
+
+    public String generateAndStoreOtp(int userId, String channel) {
+        int codeNum = 100000 + new java.security.SecureRandom().nextInt(900000);
+        String code = String.valueOf(codeNum);
+        int rows = userDAO.createOtpVerification(userId, channel, code);
+        return rows > 0 ? code : null;
+    }
+
+    public boolean verifyOtp(int userId, String code) {
+        return userDAO.verifyOtpCode(userId, code);
+    }
+
+    public Map<String, Object> getLatestOtp(int userId) {
+        return userDAO.getLatestOtp(userId);
+    }
+
+    public int updateAddressFull(int addressId, int userId, String receiverName, String receiverPhone, String addressLine) {
+        String normPhone = RequestUtil.normalizePhone(receiverPhone);
+        if (!normPhone.isEmpty() && !RequestUtil.isValidVnPhone(normPhone)) {
+            return -3;
+        }
+        return userDAO.updateAddressFull(addressId, userId, receiverName, normPhone.isEmpty() ? receiverPhone : normPhone, addressLine);
+    }
+
+    public int updateUserAvatar(int userId, String avatarUrl) {
+        return userDAO.updateUserAvatar(userId, avatarUrl);
+    }
 }

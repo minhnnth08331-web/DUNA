@@ -52,6 +52,7 @@
         <a href="${pageContext.request.contextPath}/finance?uc=UC236" class="duna-tab ${activeUc == 'UC236' ? 'active' : ''}">Doanh thu theo tháng</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC240" class="duna-tab ${activeUc == 'UC240' ? 'active' : ''}">Lợi nhuận gộp sản phẩm</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC241" class="duna-tab ${activeUc == 'UC241' ? 'active' : ''}">Định giá tồn kho</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC245" class="duna-tab ${activeUc == 'UC244' || activeUc == 'UC245' ? 'active' : ''}">Nhật ký thao tác NV (UC245)</a>
     </div>
 
     <div class="toolbar-section">
@@ -90,6 +91,17 @@
                         <option value="name_asc" ${sort == 'name_asc' ? 'selected' : ''}>Sắp xếp: Tên sản phẩm A &rarr; Z</option>
                     </select>
                     <button type="submit" class="btn btn-outline btn-sm">Lọc</button>
+                </form>
+            </c:when>
+            <c:when test="${activeUc == 'UC244' || activeUc == 'UC245'}">
+                <form method="get" action="${pageContext.request.contextPath}/finance" class="filter-form">
+                    <input type="hidden" name="uc" value="UC245">
+                    <div class="search-box-wrap" style="min-width:220px;">
+                        <input type="text" name="keyword" class="search-box" placeholder="Tìm mã NV, tên NV, hành động (PAYMENT, PRICE)..." value="<c:out value='${keyword}'/>">
+                    </div>
+                    <input type="date" name="fromDate" class="form-control" style="width:auto;" value="${fromDate}">
+                    <input type="date" name="toDate" class="form-control" style="width:auto;" value="${toDate}">
+                    <button type="submit" class="btn btn-outline btn-sm">Tra cứu nhật ký</button>
                 </form>
             </c:when>
             <c:otherwise>

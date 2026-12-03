@@ -86,6 +86,7 @@
                         <a href="${ctx}/EmployeeManagementServlet" class="${activeNav == 'hr' ? 'active' : ''}">Danh sách nhân sự</a>
                         <a href="${ctx}/users" class="${activeNav == 'users' ? 'active' : ''}">Tài khoản hệ thống</a>
                         <a href="${ctx}/roles" class="${activeNav == 'roles' ? 'active' : ''}">Phân quyền RBAC</a>
+                        <a href="${ctx}/account" class="${activeNav == 'account' ? 'active' : ''}">Hồ sơ &amp; Bảo mật</a>
                     </div>
                 </div>
 
@@ -115,6 +116,9 @@
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span><span>Tồn kho</span>
                 </a>
                 <div class="duna-sb-section-label">Tài khoản</div>
+                <a href="${ctx}/account" class="duna-sb-link ${activeNav == 'account' ? 'active' : ''}">
+                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Hồ sơ &amp; Bảo mật</span>
+                </a>
                 <a href="${ctx}/EmployeeDetailServlet?id=${not empty sessionScope.nhanVienID ? sessionScope.nhanVienID : 1}&mode=view" class="duna-sb-link ${activeNav == 'profile' ? 'active' : ''}">
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="9" x2="17" y2="9"/><line x1="15" y1="13" x2="17" y2="13"/></svg></span><span>Thông tin cá nhân</span>
                 </a>

@@ -82,13 +82,115 @@ public class PaymentDAO extends BaseDAO {
                 paymentId, gateway, responseCode, amount);
     }
 
-    // UC138: Xem lich su cac giao dich thanh toan cua mot don hang
+    // UC138: Xem lich su cac giao dich thanh toan cua mot don hang (du thong tin cong TT, ma GD, thoi gian)
     public List<Map<String, Object>> uc138_listPaymentTransactions(long orderId, String methodKeyword) {
-        String sql = "SELECT p.payment_id, m.method_name, p.amount, p.status, t.gateway, t.gateway_txn_no, t.response_code, t.created_at "
-                + "FROM payments p JOIN payment_methods m ON p.method_id = m.method_id "
+        String sql = "SELECT TOP 100 p.payment_id, o.order_code, m.method_name, m.method_code, "
+                + "ISNULL(NULLIF(p.transaction_ref, ''), '-') AS transaction_ref, "
+                + "p.amount, p.status, "
+                + "ISNULL(t.gateway, m.method_code) AS gateway, "
+                + "ISNULL(t.gateway_txn_no, ISNULL(NULLIF(p.transaction_ref, ''), 'POS-' + CAST(p.payment_id AS VARCHAR(20)))) AS gateway_txn_no, "
+                + "ISNULL(t.response_code, CASE WHEN p.status = 'SUCCESS' THEN '00' WHEN p.status = 'PENDING' THEN 'WAIT' ELSE 'ERR' END) AS response_code, "
+                + "CONVERT(VARCHAR(16), ISNULL(t.created_at, p.paid_at), 120) AS created_at, "
+                + "CONVERT(VARCHAR(16), p.paid_at, 120) AS paid_at "
+                + "FROM payments p "
+                + "JOIN orders o ON p.order_id = o.order_id "
+                + "JOIN payment_methods m ON p.method_id = m.method_id "
                 + "LEFT JOIN payment_transactions t ON p.payment_id = t.payment_id "
-                + "WHERE (? <= 0 OR p.order_id = ?) AND m.method_name LIKE ? ORDER BY p.payment_id DESC";
-        return queryRows(sql, orderId, orderId, likePattern(methodKeyword));
+                + "WHERE (? <= 0 OR p.order_id = ?) "
+                + "AND (m.method_name LIKE ? OR m.method_code LIKE ? OR o.order_code LIKE ? OR ISNULL(p.transaction_ref, '') LIKE ?) "
+                + "ORDER BY p.payment_id DESC";
+        String pat = likePattern(methodKeyword);
+        return queryRows(sql, orderId, orderId, pat, pat, pat, pat);
+    }
+
+    public List<Map<String, Object>> listPayableOrders() {
+        return queryRows(
+                "SELECT TOP 50 o.order_id, o.order_code, o.receiver_name, CAST(o.total_amount AS BIGINT) AS total_amount, "
+                        + "o.status, o.payment_status, CONVERT(VARCHAR(16), o.ordered_at, 120) AS ordered_at "
+                        + "FROM orders o WHERE o.status <> 'CANCELLED' "
+                        + "ORDER BY CASE WHEN o.payment_status = 'UNPAID' THEN 0 ELSE 1 END, o.order_id DESC");
+    }
+
+    public List<Map<String, Object>> getDailyReconciliationSummary() {
+        return queryRows(
+                "SELECT m.method_code, m.method_name, COUNT(p.payment_id) AS trans_count, "
+                        + "ISNULL(SUM(p.amount), 0) AS total_collected, "
+                        + "ISNULL(SUM(CASE WHEN CAST(ISNULL(p.paid_at, o.ordered_at) AS DATE) = CAST(GETDATE() AS DATE) THEN p.amount ELSE 0 END), 0) AS revenue_today "
+                        + "FROM payment_methods m "
+                        + "LEFT JOIN payments p ON m.method_id = p.method_id AND p.status = 'SUCCESS' "
+                        + "LEFT JOIN orders o ON p.order_id = o.order_id "
+                        + "GROUP BY m.method_code, m.method_name, m.display_order "
+                        + "ORDER BY m.display_order");
+    }
+
+    public Map<String, Object> processPosPayment(long orderId, String methodCode, double amountReceived, String txRef, int staffUserId) {
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        if (orderId <= 0 || amountReceived <= 0) {
+            result.put("ok", false);
+            result.put("message", "Số tiền thanh toán phải lớn hơn 0!");
+            return result;
+        }
+        String mc = (methodCode == null || methodCode.trim().isEmpty()) ? "CASH" : methodCode.trim().toUpperCase();
+        if ("CREDIT_CARD".equals(mc) && (txRef == null || txRef.trim().isEmpty())) {
+            result.put("ok", false);
+            result.put("message", "Thanh toán thẻ POS bắt buộc phải nhập Mã chuẩn chi!");
+            return result;
+        }
+        Map<String, Object> ord = queryFirstRow(
+                "SELECT order_id, order_code, status, payment_status, CAST(total_amount AS DECIMAL(18,0)) AS total_amount FROM orders WHERE order_id = ?",
+                orderId);
+        if (ord == null) {
+            result.put("ok", false);
+            result.put("message", "Không tìm thấy đơn hàng #" + orderId);
+            return result;
+        }
+        if ("CANCELLED".equalsIgnoreCase(String.valueOf(ord.get("status")))) {
+            result.put("ok", false);
+            result.put("message", "Không thể thanh toán đơn hàng đã bị hủy!");
+            return result;
+        }
+        if ("PAID".equalsIgnoreCase(String.valueOf(ord.get("payment_status")))
+                || queryInt("SELECT COUNT(*) FROM payments WHERE order_id = ? AND status = 'SUCCESS'", orderId) > 0) {
+            result.put("ok", false);
+            result.put("message", "Đơn hàng " + ord.get("order_code") + " đã thanh toán trước đó (không cho phép thu trùng)!");
+            return result;
+        }
+        double orderTotal = ((Number) ord.get("total_amount")).doubleValue();
+        if (amountReceived < orderTotal) {
+            result.put("ok", false);
+            result.put("message", String.format("Số tiền thu (%,.0f đ) nhỏ hơn tổng đơn hàng (%,.0f đ)!", amountReceived, orderTotal));
+            return result;
+        }
+        String finalRef = (txRef != null && !txRef.trim().isEmpty())
+                ? txRef.trim()
+                : mc + "-POS-" + orderId + "-" + (System.currentTimeMillis() % 10000);
+        long payId = executeInsertGetId(
+                "INSERT INTO payments (order_id, method_id, transaction_ref, amount, status, paid_at) "
+                        + "SELECT ?, method_id, ?, ?, 'SUCCESS', GETDATE() FROM payment_methods WHERE method_code = ?",
+                orderId, finalRef, orderTotal, mc);
+        if (payId <= 0) {
+            result.put("ok", false);
+            result.put("message", "Không tìm thấy phương thức thanh toán " + mc);
+            return result;
+        }
+        executeUpdate("INSERT INTO payment_transactions (payment_id, gateway, gateway_txn_no, response_code, amount) VALUES (?, ?, ?, '00', ?)",
+                payId, mc, finalRef, orderTotal);
+        String oldStatus = String.valueOf(ord.get("status"));
+        executeUpdate("UPDATE orders SET payment_status = 'PAID', status = CASE WHEN status = 'PENDING' THEN 'COMPLETED' ELSE status END, updated_at = GETDATE() WHERE order_id = ?",
+                orderId);
+        executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'COMPLETED', ?, ?)",
+                orderId, oldStatus, staffUserId > 0 ? staffUserId : 1, "Thu tiền " + mc + " (" + finalRef + ")");
+
+        result.put("ok", true);
+        result.put("payment_id", payId);
+        result.put("order_code", ord.get("order_code"));
+        result.put("method_code", mc);
+        result.put("transaction_ref", finalRef);
+        result.put("total_amount", orderTotal);
+        result.put("cash_received", amountReceived);
+        result.put("change_due", Math.max(0, amountReceived - orderTotal));
+        result.put("message", "Thanh toán thành công đơn " + ord.get("order_code"));
+        return result;
     }
 
     // UC139: Tao phien doi soat COD voi don vi van chuyen theo ky

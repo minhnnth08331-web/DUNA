@@ -283,6 +283,114 @@
     colLabels.put("ketqua", "Kết quả");
     colLabels.put("mauc", "Mã UC");
     colLabels.put("trangthai", "Trạng thái");
+    colLabels.put("ghichu", "Ghi chú");
+    colLabels.put("banghianhhuong", "Bản ghi ảnh hưởng");
+    colLabels.put("transaction_ref", "Mã tham chiếu GD");
+    colLabels.put("paid_at", "Thời gian thanh toán");
+    colLabels.put("cash_received", "Tiền khách đưa");
+    colLabels.put("change_due", "Tiền thối lại");
+    colLabels.put("total_cash_trans", "Số GD tiền mặt");
+    colLabels.put("total_cash_revenue", "Doanh thu tiền mặt");
+    colLabels.put("total_qr_trans", "Số GD VietQR");
+    colLabels.put("total_qr_revenue", "Doanh thu VietQR");
+    colLabels.put("trans_count", "Số giao dịch");
+    colLabels.put("total_collected", "Tổng thực thu");
+    colLabels.put("quantity", "Số lượng");
+    colLabels.put("price_diff", "Chênh lệch giá");
+    colLabels.put("refund_due", "Tiền hoàn lại");
+    colLabels.put("return_item_id", "Mã chi tiết ĐT");
+    colLabels.put("new_sku", "Mã SKU mới");
+    colLabels.put("total_count", "Tổng số phiếu");
+    colLabels.put("original_total", "Tổng giá gốc");
+    colLabels.put("combo_discount_price", "Giá combo ưu đãi");
+    colLabels.put("bank_bin", "Mã ngân hàng (BIN)");
+    colLabels.put("account_no", "Số tài khoản");
+    colLabels.put("qr_url", "Mã VietQR");
+    colLabels.put("days_since_purchase", "Số ngày từ khi mua");
+    colLabels.put("processed_at", "Thời gian xử lý");
+    colLabels.put("refund_id", "Mã hoàn tiền");
+    colLabels.put("refund_method", "Kênh hoàn tiền");
+    colLabels.put("occasion_id", "Mã hoàn cảnh");
+    colLabels.put("occasion_code", "Mã code HC");
+    colLabels.put("occasion_name", "Hoàn cảnh diện đồ");
+    colLabels.put("formal_level", "Độ trang trọng");
+    colLabels.put("weather_condition", "Thời tiết");
+    colLabels.put("body_shape_id", "Mã vóc dáng");
+    colLabels.put("shape_code", "Mã code dáng");
+    colLabels.put("shape_name", "Tên vóc dáng");
+    colLabels.put("styling_tip", "Lời khuyên phối đồ");
+    colLabels.put("outfit_id", "Mã Outfit");
+    colLabels.put("outfit_code", "Mã bộ phối");
+    colLabels.put("outfit_name", "Tên bộ phối đồ");
+    colLabels.put("style_type", "Phong cách");
+    colLabels.put("top_color", "Màu áo");
+    colLabels.put("bottom_color", "Màu quần");
+    colLabels.put("matching_harmony_score", "Điểm hài hòa");
+    colLabels.put("style_note", "Mẹo phối màu");
+    colLabels.put("thumbnail_url", "Ảnh đại diện");
+    colLabels.put("banner_url", "Ảnh banner");
+    colLabels.put("saved_outfit_id", "Mã lưu");
+    colLabels.put("consultation_id", "Mã tư vấn");
+    colLabels.put("input_height_cm", "Chiều cao (cm)");
+    colLabels.put("input_weight_kg", "Cân nặng (kg)");
+    colLabels.put("consulted_at", "Thời gian tư vấn");
+    colLabels.put("preferred_style", "Phong cách yêu thích");
+    colLabels.put("preferred_colors_json", "Gam màu ưa thích");
+    colLabels.put("disliked_colors_json", "Gam màu không thích");
+    colLabels.put("fav_size_id", "Mã cấu hình");
+    colLabels.put("preferred_size_code", "Size ưu thích");
+    colLabels.put("preferred_fit_form", "Form dáng ưu tiên");
+    colLabels.put("fit_result", "Độ vừa vặn");
+    colLabels.put("feedback_count", "Số phản hồi");
+    colLabels.put("percentage", "Tỷ lệ (%)");
+    colLabels.put("comment", "Nhận xét");
+    colLabels.put("staff_name", "Nhân viên thao tác");
+    colLabels.put("old_value", "Giá trị cũ");
+    colLabels.put("old_status", "Trạng thái cũ");
+    colLabels.put("new_status", "Trạng thái mới");
+    colLabels.put("changed_by", "Người thao tác");
+    colLabels.put("generated_sku", "Mã SKU tự sinh");
+    colLabels.put("net_revenue", "Doanh thu thuần");
+    colLabels.put("total_cogs", "Tổng giá vốn (COGS)");
+    colLabels.put("total_discount_given", "Tổng giảm giá");
+    colLabels.put("orders_with_discount", "Số đơn áp mã");
+    colLabels.put("sales_month", "Tháng");
+    colLabels.put("monthly_revenue", "Doanh thu tháng");
+    colLabels.put("total_success", "Đơn thành công");
+    colLabels.put("total_refund", "Tổng hoàn tiền");
+    colLabels.put("stat_date", "Ngày thống kê");
+    colLabels.put("total_outfit_recommendations", "Lượt gợi ý Outfit");
+    colLabels.put("outfit_to_cart_conversions", "Lượt đưa vào giỏ");
+    colLabels.put("conversion_rate_percent", "Tỷ lệ chuyển đổi (%)");
+    colLabels.put("add_to_cart_count", "Thêm vào giỏ");
+    colLabels.put("purchased_count", "Lượt mua");
+    colLabels.put("total_revenue_generated", "Doanh thu mang lại");
+    colLabels.put("stat_month", "Tháng TK");
+    colLabels.put("total_completed_orders", "Tổng đơn hoàn tất");
+    colLabels.put("total_sales", "Tổng doanh thu");
+    colLabels.put("total_inventory_items", "Tổng tồn kho");
+    colLabels.put("total_outfits", "Số bộ phối");
+    colLabels.put("published_at", "Ngày xuất bản");
+    colLabels.put("summary", "Tóm tắt");
+    colLabels.put("is_phone_verified", "Xác thực SĐT");
+    colLabels.put("email_verified", "Xác thực Email");
+    colLabels.put("avatar_url", "Ảnh đại diện");
+    colLabels.put("recommended_size_id", "Mã size gợi ý");
+    colLabels.put("rule_id", "Mã quy tắc");
+    colLabels.put("total_vouchers", "Số chương trình");
+    colLabels.put("total_issued", "Tổng phát hành");
+    colLabels.put("total_used", "Đã sử dụng");
+    colLabels.put("total_remaining", "Còn lại");
+    colLabels.put("total_inventory_value", "Giá trị tồn kho");
+    colLabels.put("unit_price", "Đơn giá");
+    colLabels.put("line_total", "Thành tiền");
+    colLabels.put("tax_amount", "Thuế VAT");
+    colLabels.put("condition_note", "Tình trạng hàng");
+    colLabels.put("exchange_variant_id", "Biến thể đổi sang");
+    colLabels.put("outfit_item_id", "Mã món phối");
+    colLabels.put("item_role", "Vai trò món đồ");
+    colLabels.put("is_optional", "Tùy chọn");
+    colLabels.put("stat_date_label", "Ngày");
     request.setAttribute("_dunaColLabels", colLabels);
 %>
 <div class="table-wrap" style="margin-top: 12px;">
@@ -366,10 +474,31 @@
                                             </c:otherwise>
                                         </c:choose>
                                     </c:when>
-                                    <c:when test="${not empty cv && (ck == 'base_price' || ck == 'cost_price' || ck == 'sell_price' || ck == 'price' || ck == 'subtotal' || ck == 'discount_amount' || ck == 'shipping_fee' || ck == 'total_amount' || ck == 'final_price' || ck == 'min_order_value' || ck == 'max_discount_amount' || ck == 'min_spend' || ck == 'total_spent' || ck == 'revenue' || ck == 'cogs' || ck == 'gross_profit' || ck == 'operating_expenses' || ck == 'amount' || ck == 'base_salary' || ck == 'total_discount' || ck == 'revenue_with_voucher' || ck == 'inventory_value' || ck == 'total_value' || ck == 'revenue_today' || ck == 'old_price' || ck == 'new_price')}">
+                                    <c:when test="${not empty cv && (ck == 'base_price' || ck == 'cost_price' || ck == 'sell_price' || ck == 'price' || ck == 'subtotal' || ck == 'discount_amount' || ck == 'shipping_fee' || ck == 'total_amount' || ck == 'final_price' || ck == 'min_order_value' || ck == 'max_discount_amount' || ck == 'min_spend' || ck == 'total_spent' || ck == 'revenue' || ck == 'cogs' || ck == 'gross_profit' || ck == 'operating_expenses' || ck == 'amount' || ck == 'base_salary' || ck == 'total_discount' || ck == 'revenue_with_voucher' || ck == 'inventory_value' || ck == 'total_value' || ck == 'revenue_today' || ck == 'old_price' || ck == 'new_price' || ck == 'cash_received' || ck == 'change_due' || ck == 'total_cash_revenue' || ck == 'total_qr_revenue' || ck == 'total_collected' || ck == 'price_diff' || ck == 'refund_due' || ck == 'original_total' || ck == 'combo_discount_price' || ck == 'net_revenue' || ck == 'total_cogs' || ck == 'total_discount_given' || ck == 'monthly_revenue' || ck == 'total_refund' || ck == 'total_revenue_generated' || ck == 'total_sales' || ck == 'total_inventory_value' || ck == 'unit_price' || ck == 'line_total' || ck == 'tax_amount')}">
                                         <span class="tabular font-semibold"><fmt:formatNumber value="${cv}" type="number" maxFractionDigits="0"/> đ</span>
                                     </c:when>
-                                    <c:when test="${ck == 'form_fit' || ck == 'formdang'}">
+                                    <c:when test="${ck == 'qr_url' && not empty cv}">
+                                        <button type="button" class="btn btn-primary btn-sm"
+                                                onclick="window.dunaShowQrModal('<c:out value="${cv}"/>', '<c:out value="${row['order_code']}"/>', '<c:out value="${row['total_amount']}"/>')">
+                                            Xem mã QR
+                                        </button>
+                                    </c:when>
+                                    <c:when test="${ck == 'fit_result'}">
+                                        <c:choose>
+                                            <c:when test="${cv == 'FIT_PERFECTLY'}"><span class="badge badge-success">Vừa vặn chuẩn</span></c:when>
+                                            <c:when test="${cv == 'SLIGHTLY_TIGHT'}"><span class="badge badge-warning">Hơi ôm / chật</span></c:when>
+                                            <c:when test="${cv == 'SLIGHTLY_LOOSE'}"><span class="badge badge-info">Hơi rộng</span></c:when>
+                                            <c:otherwise><c:out value="${cv}"/></c:otherwise>
+                                        </c:choose>
+                                    </c:when>
+                                    <c:when test="${ck == 'request_type'}">
+                                        <c:choose>
+                                            <c:when test="${cv == 'EXCHANGE'}"><span class="badge badge-info">Đổi size/màu</span></c:when>
+                                            <c:when test="${cv == 'RETURN'}"><span class="badge badge-warning">Trả hàng hoàn tiền</span></c:when>
+                                            <c:otherwise><c:out value="${cv}"/></c:otherwise>
+                                        </c:choose>
+                                    </c:when>
+                                    <c:when test="${ck == 'form_fit' || ck == 'formdang' || ck == 'preferred_fit_form'}">
                                         <c:choose>
                                             <c:when test="${cv == 'SLIM_FIT'}">Dáng ôm</c:when>
                                             <c:when test="${cv == 'OVERSIZE'}">Form rộng</c:when>
@@ -389,13 +518,13 @@
                                             <c:otherwise><span class="badge badge-info"><c:out value="${cv}"/></span></c:otherwise>
                                         </c:choose>
                                     </c:when>
-                                    <c:when test="${ck == 'is_active' || ck == 'is_featured' || ck == 'is_primary' || ck == 'is_default' || ck == 'is_online'}">
+                                    <c:when test="${ck == 'is_active' || ck == 'is_featured' || ck == 'is_primary' || ck == 'is_default' || ck == 'is_online' || ck == 'is_phone_verified' || ck == 'email_verified' || ck == 'is_optional'}">
                                         <c:choose>
                                             <c:when test="${not empty cv && (cv.toString() == 'true' || cv.toString() == '1')}">Có</c:when>
                                             <c:otherwise>Không</c:otherwise>
                                         </c:choose>
                                     </c:when>
-                                    <c:when test="${ck == 'barcode' || ck == 'sku' || ck == 'linked_code'}">
+                                    <c:when test="${ck == 'barcode' || ck == 'sku' || ck == 'linked_code' || ck == 'transaction_ref' || ck == 'order_code' || ck == 'return_code' || ck == 'outfit_code'}">
                                         <code style="font-weight:700;"><c:out value="${cv}"/></code>
                                     </c:when>
                                     <c:otherwise>
@@ -422,3 +551,35 @@
         </c:otherwise>
     </c:choose>
 </div>
+<script>
+    if (!window.dunaShowQrModal) {
+        window.dunaShowQrModal = function (url, orderCode, amount) {
+            var existing = document.getElementById('dunaQrPreviewOverlay');
+            if (!existing) {
+                existing = document.createElement('div');
+                existing.id = 'dunaQrPreviewOverlay';
+                existing.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+                existing.innerHTML =
+                    '<div style="background:#fff;border-radius:12px;max-width:380px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.2);text-align:center;">' +
+                    '  <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:4px;">Mã VietQR Napas 247</div>' +
+                    '  <div id="dunaQrMeta" style="font-size:13px;color:#64748b;margin-bottom:12px;"></div>' +
+                    '  <img id="dunaQrImg" src="" alt="VietQR" style="max-width:260px;width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:#fff;">' +
+                    '  <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;">' +
+                    '    <a id="dunaQrLink" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Mở ảnh gốc</a>' +
+                    '    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'dunaQrPreviewOverlay\').style.display=\'none\'">Đóng</button>' +
+                    '  </div>' +
+                    '</div>';
+                existing.addEventListener('click', function (e) {
+                    if (e.target === existing) existing.style.display = 'none';
+                });
+                document.body.appendChild(existing);
+            }
+            var amtNum = Number(amount);
+            var amtTxt = (!isNaN(amtNum) && amtNum > 0) ? amtNum.toLocaleString('vi-VN') + ' đ' : '';
+            document.getElementById('dunaQrMeta').textContent = (orderCode ? ('Đơn: ' + orderCode + (amtTxt ? ' • ' : '')) : '') + amtTxt;
+            document.getElementById('dunaQrImg').src = url;
+            document.getElementById('dunaQrLink').href = url;
+            existing.style.display = 'flex';
+        };
+    }
+</script>

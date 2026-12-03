@@ -69,12 +69,12 @@
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M02#explorer">M02 - Số đo, Phong cách &amp; Phản hồi Size</a></td><td>UC189–UC208 (20)</td><td>Nguyễn Kiều An</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/CustomerServlet">Khách hàng (600)</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/customers">Hồ sơ Số đo &amp; Size</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M03#explorer">M03 - Danh mục, Size Chart, Sản phẩm &amp; Biến thể</a></td><td>UC001–UC051 (51)</td><td>Nguyễn Ngọc Minh</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/ProductServlet">Sản phẩm (100)</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/categories">Danh mục &amp; Size</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/variants">Biến thể</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M04#explorer">M04 - Quản lý Tồn kho &amp; Nhật ký kho</a></td><td>UC052–UC063 (12)</td><td>Nguyễn Ngọc Minh</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/inventory">Tồn kho</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/warehouses">Kho hàng</a></td></tr>
-            <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M05#explorer">M05 - POS Barcode &amp; Giỏ hàng</a></td><td>UC089–UC101 (13)</td><td>Nguyễn Đức Anh</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/cart">Giỏ hàng &amp; POS Tab</a></td></tr>
+            <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M05#explorer">M05 - POS Barcode &amp; Giỏ hàng</a></td><td>UC089–UC101 (13)</td><td>Nguyễn Đức Anh</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/OrderServlet?view=sell">Bán hàng tại quầy (POS)</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/account">Hồ sơ &amp; Bảo mật</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M06#explorer">M06 - Đặt hàng, Hóa đơn &amp; Đổi trả</a></td><td>UC108–UC126, UC143–UC158 (35)</td><td>Nguyễn Đức Anh &amp; Lê Minh Bách</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/OrderServlet">Đơn hàng</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/orders">Quản lý Đơn</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/returns">Đổi trả</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M07#explorer">M07 - Thanh toán Tiền mặt, VietQR &amp; Hoàn tiền</a></td><td>UC127–UC142 (16)</td><td>Lê Minh Bách</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/payments">Thanh toán</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M09#explorer">M09 - Voucher, Chiết khấu VIP &amp; POS Coupon</a></td><td>UC102–UC107, UC216–UC228 (19)</td><td>Nguyễn Đức Anh &amp; Nguyễn Kiều An</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/VoucherServlet">Voucher</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/promotions">Voucher &amp; Khuyến mãi</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M10#explorer">M10 - Khách hàng VIP &amp; Tích điểm Loyalty</a></td><td>UC209–UC215 (7)</td><td>Nguyễn Kiều An</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/loyalty">Tích điểm Loyalty</a></td></tr>
-            <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M11#explorer">M11 - Đánh giá, Wishlist &amp; Ticket Hỗ trợ</a></td><td>UC229–UC239 (11)</td><td>Nguyễn Kiều An</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/reviews">Đánh giá</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/support">Ticket Hỗ trợ</a></td></tr>
+            <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M11#explorer">M11 - Đánh giá &amp; Ticket Hỗ trợ</a></td><td>UC229–UC239 (11)</td><td>Nguyễn Kiều An</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/reviews">Đánh giá</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/customers?tab=style">Wishlist (/customers)</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/support">Ticket Hỗ trợ</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M12#explorer">M12 - Phối đồ Outfits, Dáng người, Phối màu &amp; CMS</a></td><td>UC159–UC188, UC240–UC243 (34)</td><td>Lê Minh Bách &amp; Nguyễn Kiều An</td><td><a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/marketing">Styling &amp; Cẩm nang</a></td></tr>
             <tr><td><a href="${pageContext.request.contextPath}/uc-hub?module=M16#explorer">M16 - Audit Log, Báo cáo Doanh thu &amp; Dashboard</a></td><td>UC244–UC250 (7)</td><td>Nguyễn Kiều An</td><td><a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/OrderServlet?view=report">Biểu đồ Doanh thu</a> <a class="btn btn-outline btn-sm" href="${pageContext.request.contextPath}/finance">Tài chính &amp; Styling Analytics</a></td></tr>
             </tbody>
@@ -127,7 +127,13 @@
                         <td style="font-size:12.5px;"><c:out value="${u.owner}"/></td>
                         <td>
                             <div style="font-weight:500;color:var(--text-primary);margin-bottom:10px;"><c:out value="${u.title}"/></div>
-                            <form method="${u.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;">
+                            <c:set var="hasFileParam" value="false"/>
+                            <c:forEach var="chkP" items="${u.params}">
+                                <c:if test="${chkP.type eq 'file'}"><c:set var="hasFileParam" value="true"/></c:if>
+                            </c:forEach>
+                            <form method="${u.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run"
+                                  ${hasFileParam ? 'enctype="multipart/form-data"' : ''}
+                                  style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;">
                                 <input type="hidden" name="uc" value="${u.code}">
                                 <input type="hidden" name="from" value="hub">
                                 <c:forEach var="p" items="${u.params}">
@@ -150,14 +156,38 @@
                                                     </c:choose>
                                                 </select>
                                             </c:when>
+                                            <c:when test="${p.type eq 'file'}">
+                                                <input type="file" name="${p.name}" accept="image/*" required
+                                                       style="height:32px;padding:4px 6px;font-size:11.5px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);max-width:210px;">
+                                            </c:when>
+                                            <c:when test="${p.type eq 'readonly'}">
+                                                <input type="text" name="${p.name}" value="<c:out value='${p.defaultValue}'/>" readonly
+                                                       title="Mã tự động sinh bởi hệ thống"
+                                                       style="height:32px;padding:0 8px;font-size:12px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--raised);color:var(--muted);min-width:140px;cursor:not-allowed;">
+                                            </c:when>
                                             <c:otherwise>
-                                                <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} name="${p.name}" value="<c:out value='${p.defaultValue}'/>"
+                                                <c:set var="allowNeg" value="${u.code eq 'UC214' and p.name eq 'points'}"/>
+                                                <c:set var="minAttr" value="${p.type eq 'number' and not allowNeg ? ((p.name eq 'quantity' or p.name eq 'score' or p.name eq 'rating' or p.name eq 'formalLevel' or p.name eq 'minScore' or p.name eq 'usageLimit') ? 'min=\"1\"' : 'min=\"0\"') : ''}"/>
+                                                <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} ${minAttr}
+                                                       ${p.name ne 'keyword' ? 'required' : ''}
+                                                       ${not empty p.lookupKey ? 'list=\"dl_' += u.code += '_' += p.name += '\"' : ''}
+                                                       name="${p.name}" value="<c:out value='${p.defaultValue}'/>"
                                                        placeholder="<c:out value='${p.label}'/>"
                                                        style="height:32px;padding:0 8px;font-size:12px;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);min-width:140px;">
+                                                <c:if test="${not empty p.lookupKey}">
+                                                    <datalist id="dl_${u.code}_${p.name}">
+                                                        <c:forEach var="opt" items="${ucLookups[p.lookupKey]}">
+                                                            <option value="<c:out value='${opt.value}'/>"><c:out value="${opt.label}"/></option>
+                                                        </c:forEach>
+                                                    </datalist>
+                                                </c:if>
                                             </c:otherwise>
                                         </c:choose>
                                     </div>
                                 </c:forEach>
+                                <c:if test="${u.code eq 'UC127' or u.code eq 'UC130' or u.code eq 'UC131' or u.code eq 'UC132' or u.code eq 'UC136' or u.code eq 'UC140' or u.code eq 'UC150' or u.code eq 'UC151' or u.code eq 'UC152' or u.code eq 'UC153' or u.code eq 'UC154' or u.code eq 'UC155' or u.code eq 'UC161' or u.code eq 'UC162' or u.code eq 'UC167' or u.code eq 'UC168' or u.code eq 'UC169' or u.code eq 'UC170' or u.code eq 'UC173' or u.code eq 'UC176' or u.code eq 'UC177' or u.code eq 'UC178' or u.code eq 'UC179' or u.code eq 'UC181' or u.code eq 'UC188'}">
+                                    <button type="submit" name="preview" value="1" formnovalidate class="btn btn-outline btn-sm" style="height:32px;">Xem trước</button>
+                                </c:if>
                                 <button type="submit" class="btn ${u.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm" style="height:32px;">
                                     ${u.mode eq 'READ' ? 'Xem' : 'Chạy'}
                                 </button>

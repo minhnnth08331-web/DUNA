@@ -205,4 +205,27 @@ public class FinanceReportDAO extends BaseDAO {
         }
         return row;
     }
+
+    // UC245: Tra cuu nhat ky thao tac nhan vien (thanh toan, sua gia, don hang...)
+    public List<Map<String, Object>> uc245_listStaffAuditLogs(String keyword, String fromDate, String toDate) {
+        String kw = likePattern(keyword);
+        String sql = "SELECT TOP 100 al.audit_id, ISNULL(u.username, 'SYSTEM') AS staff_code, "
+                + "ISNULL(u.full_name, N'Hệ thống') AS staff_name, al.action, al.entity_name, al.entity_id, "
+                + "al.old_value, al.new_value, al.created_at "
+                + "FROM audit_logs al LEFT JOIN users u ON al.user_id = u.user_id "
+                + "WHERE CAST(al.created_at AS DATE) BETWEEN ? AND ? "
+                + "AND (al.action LIKE ? OR al.entity_name LIKE ? OR ISNULL(u.full_name, N'') LIKE ? OR ISNULL(u.username, '') LIKE ? OR ISNULL(al.new_value, N'') LIKE ?) "
+                + "ORDER BY al.audit_id DESC";
+        return queryRows(sql, fromDate, toDate, kw, kw, kw, kw, kw);
+    }
+
+    // UC244: Ghi nhan nhat ky hanh dong nhan vien thu ngan / quan ly
+    public int uc244_recordStaffAuditLog(int userId, String actionCode, String entityName, String entityId, String oldVal, String newVal) {
+        if (actionCode == null || actionCode.trim().isEmpty() || entityName == null || entityName.trim().isEmpty()) {
+            return 0;
+        }
+        return executeUpdate(
+                "INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)",
+                userId > 0 ? userId : 1, actionCode.trim(), entityName.trim(), entityId, oldVal, newVal);
+    }
 }

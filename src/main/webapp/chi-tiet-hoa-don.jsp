@@ -247,6 +247,21 @@
                         <button type="submit" class="btn btn-outline btn-sm" style="color:var(--negative); border-color:var(--negative-border);">Hủy hóa đơn</button>
                     </form>
                 </c:if>
+                <c:if test="${order.status == 'PENDING' or order.status == 'CONFIRMED' or order.status == 'PACKING'}">
+                    <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline-flex; gap:6px; align-items:center; margin:0;">
+                        <input type="hidden" name="action" value="shipOrder">
+                        <input type="hidden" name="id" value="${order.id}">
+                        <input type="text" name="trackingCode" class="form-control font-mono" style="height:30px;width:170px;font-size:12px;" placeholder="Mã vận đơn (VD: VNPOST-123)" required>
+                        <button type="submit" class="btn btn-outline btn-sm">Chuyển Đang giao (SHIPPING)</button>
+                    </form>
+                </c:if>
+                <c:if test="${order.status == 'SHIPPING' or order.status == 'DELIVERED' or order.status == 'CONFIRMED' or order.status == 'PACKING'}">
+                    <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đơn ${order.maDH} đã giao thành công &amp; hoàn tất?');">
+                        <input type="hidden" name="action" value="completeShippingOrder">
+                        <input type="hidden" name="id" value="${order.id}">
+                        <button type="submit" class="btn btn-primary btn-sm">Xác nhận hoàn tất (COMPLETED)</button>
+                    </form>
+                </c:if>
             </div>
         </div>
 

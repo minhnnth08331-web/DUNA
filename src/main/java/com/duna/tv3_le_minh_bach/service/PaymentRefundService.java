@@ -85,4 +85,16 @@ public class PaymentRefundService {
     public int refundOnlinePayment(long paymentId, String gateway, String refundTxnNo, double amount) {
         return paymentDAO.uc141_refundOnlinePayment(paymentId, gateway, refundTxnNo, amount);
     }
+
+    public List<Map<String, Object>> listPayableOrders() {
+        return paymentDAO.listPayableOrders();
+    }
+
+    public List<Map<String, Object>> getDailyReconciliationSummary() {
+        return paymentDAO.getDailyReconciliationSummary();
+    }
+
+    public Map<String, Object> processPosPayment(long orderId, String methodCode, double amountReceived, String txRef, int staffUserId) {
+        return paymentDAO.processPosPayment(orderId, methodCode, amountReceived, txRef, staffUserId);
+    }
 }

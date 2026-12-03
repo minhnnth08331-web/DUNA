@@ -326,4 +326,268 @@ public class CustomerDAO extends BaseDAO {
         }
         return updated;
     }
+
+    // === [TV4 - M02/M10/M11 Mo rong Ho so khach hang: So do, So thich, Wishlist, Size, Loyalty, Review] ===
+    public Integer resolveUserIdByCustomerId(int customerId) {
+        return queryOne("SELECT TOP 1 user_id FROM customers WHERE customer_id = ?", rs -> rs.getInt(1), customerId);
+    }
+
+    public List<Map<String, Object>> listCustomerDropdown() {
+        return queryRows("SELECT c.customer_id, ISNULL(c.user_id, 0) AS user_id, c.customer_code, c.full_name, c.phone "
+                + "FROM customers c ORDER BY c.customer_id ASC");
+    }
+
+    public List<Map<String, Object>> listBodyShapes() {
+        return queryRows("SELECT body_shape_id, shape_name FROM body_shapes ORDER BY body_shape_id ASC");
+    }
+
+    public List<Map<String, Object>> listSimpleProducts() {
+        return queryRows("SELECT product_id, product_code, product_name, base_price FROM products ORDER BY product_id ASC");
+    }
+
+    public List<Map<String, Object>> listSimpleOutfits() {
+        return queryRows("SELECT outfit_id, outfit_code, outfit_name FROM outfits ORDER BY outfit_id ASC");
+    }
+
+    public List<Map<String, Object>> listMeasurements(int customerId) {
+        String sql = "SELECT cm.measurement_id, cm.customer_id, c.full_name, cm.height_cm, cm.weight_kg, "
+                + "cm.chest_cm, cm.waist_cm, cm.hip_cm, cm.shoulder_cm, ISNULL(bs.shape_name, N'Chưa phân loại') AS shape_name, cm.measured_at "
+                + "FROM customer_measurements cm JOIN customers c ON cm.customer_id = c.customer_id "
+                + "LEFT JOIN body_shapes bs ON cm.body_shape_id = bs.body_shape_id "
+                + "WHERE (? <= 0 OR cm.customer_id = ?) ORDER BY cm.measured_at DESC, cm.measurement_id DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public int saveBodyMeasurement(int customerId, double h, double w, double chest, double waist, double hip, double shoulder, Integer bodyShapeId) {
+        int autoShape = (bodyShapeId != null && bodyShapeId > 0) ? bodyShapeId : (chest > waist + 15 ? 2 : 1);
+        int affected = executeUpdate(
+                "INSERT INTO customer_measurements (customer_id, height_cm, weight_kg, chest_cm, waist_cm, hip_cm, shoulder_cm, body_shape_id) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                customerId, h, w, chest, waist, hip, shoulder, autoShape);
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (affected > 0 && uid != null && uid > 0) {
+            executeUpdate("INSERT INTO user_weight_histories (user_id, weight_kg, height_cm) VALUES (?, ?, ?)", uid, w, h);
+        }
+        return affected;
+    }
+
+    public int autoClassifyBodyShape(int customerId) {
+        return executeUpdate(
+                "UPDATE customer_measurements SET body_shape_id = CASE "
+                        + "WHEN chest_cm > (waist_cm + 18) THEN 2 "
+                        + "WHEN waist_cm >= chest_cm - 6 THEN 3 ELSE 1 END "
+                        + "WHERE customer_id = ?",
+                customerId);
+    }
+
+    public List<Map<String, Object>> listWeightHistories(int customerId) {
+        String sql = "SELECT wh.history_id, c.full_name, wh.weight_kg, wh.height_cm, wh.recorded_at "
+                + "FROM user_weight_histories wh JOIN customers c ON wh.user_id = c.user_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY wh.recorded_at DESC, wh.history_id DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public int addWeightHistory(int customerId, double weightKg, double heightCm) {
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (uid == null || uid <= 0) return 0;
+        return executeUpdate("INSERT INTO user_weight_histories (user_id, weight_kg, height_cm) VALUES (?, ?, ?)", uid, weightKg, heightCm);
+    }
+
+    public Map<String, Object> getStylePreference(int customerId) {
+        String sql = "SELECT TOP 1 sp.*, c.customer_id, c.full_name FROM user_style_preferences sp "
+                + "JOIN customers c ON sp.user_id = c.user_id WHERE c.customer_id = ?";
+        return queryFirstRow(sql, customerId);
+    }
+
+    public int saveStylePreference(int customerId, String preferredStyle, String preferredColors, String dislikedColors) {
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (uid == null || uid <= 0) return 0;
+        String style = (preferredStyle == null || preferredStyle.trim().isEmpty()) ? "SMART_CASUAL" : preferredStyle.trim();
+        String prefCol = (preferredColors == null || preferredColors.trim().isEmpty()) ? "[\"NAVY\",\"WHITE\"]" : preferredColors.trim();
+        String disCol = (dislikedColors == null || dislikedColors.trim().isEmpty()) ? "[\"PINK\"]" : dislikedColors.trim();
+        String sql = "IF EXISTS (SELECT 1 FROM user_style_preferences WHERE user_id = ?) "
+                + "UPDATE user_style_preferences SET preferred_style = ?, preferred_colors_json = ?, disliked_colors_json = ?, updated_at = GETDATE() WHERE user_id = ? "
+                + "ELSE INSERT INTO user_style_preferences (user_id, preferred_style, preferred_colors_json, disliked_colors_json) VALUES (?, ?, ?, ?)";
+        return executeUpdate(sql, uid, style, prefCol, disCol, uid, uid, style, prefCol, disCol);
+    }
+
+    public List<Map<String, Object>> listProductWishlist(int customerId) {
+        String sql = "SELECT w.wishlist_id, c.customer_id, c.full_name, p.product_id, p.product_code, p.product_name, p.base_price, w.created_at "
+                + "FROM wishlists w JOIN products p ON w.product_id = p.product_id "
+                + "JOIN customers c ON w.user_id = c.user_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY w.created_at DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public int addProductWishlist(int customerId, int productId) {
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (uid == null || uid <= 0 || productId <= 0) return 0;
+        return executeUpdate(
+                "IF NOT EXISTS (SELECT 1 FROM wishlists WHERE user_id = ? AND product_id = ?) INSERT INTO wishlists (user_id, product_id) VALUES (?, ?)",
+                uid, productId, uid, productId);
+    }
+
+    public int removeProductWishlist(int wishlistId) {
+        return executeUpdate("DELETE FROM wishlists WHERE wishlist_id = ?", wishlistId);
+    }
+
+    public List<Map<String, Object>> listOutfitWishlist(int customerId) {
+        String sql = "SELECT ow.wishlist_id, c.customer_id, c.full_name, o.outfit_id, o.outfit_code, o.outfit_name, ow.created_at "
+                + "FROM user_outfit_wishlists ow JOIN outfits o ON ow.outfit_id = o.outfit_id "
+                + "JOIN customers c ON ow.user_id = c.user_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY ow.created_at DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public int addOutfitWishlist(int customerId, int outfitId) {
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (uid == null || uid <= 0 || outfitId <= 0) return 0;
+        return executeUpdate(
+                "IF NOT EXISTS (SELECT 1 FROM user_outfit_wishlists WHERE user_id = ? AND outfit_id = ?) INSERT INTO user_outfit_wishlists (user_id, outfit_id) VALUES (?, ?)",
+                uid, outfitId, uid, outfitId);
+    }
+
+    public int removeOutfitWishlist(int wishlistId) {
+        return executeUpdate("DELETE FROM user_outfit_wishlists WHERE wishlist_id = ?", wishlistId);
+    }
+
+    public List<Map<String, Object>> listFavoriteSizes(int customerId) {
+        String sql = "SELECT fs.fav_size_id, c.customer_id, c.full_name, fs.category_type, fs.preferred_size_code, fs.preferred_fit_form, fs.updated_at "
+                + "FROM user_favorite_sizes fs JOIN customers c ON fs.user_id = c.user_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY fs.category_type ASC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public int addFavoriteSize(int customerId, String categoryType, String sizeCode, String fitForm) {
+        Integer uid = resolveUserIdByCustomerId(customerId);
+        if (uid == null || uid <= 0 || sizeCode == null || sizeCode.trim().isEmpty()) return 0;
+        String cat = (categoryType == null || categoryType.trim().isEmpty()) ? "SHIRT" : categoryType.trim().toUpperCase();
+        String fit = (fitForm == null || fitForm.trim().isEmpty()) ? "REGULAR_FIT" : fitForm.trim().toUpperCase();
+        return executeUpdate(
+                "IF EXISTS (SELECT 1 FROM user_favorite_sizes WHERE user_id = ? AND category_type = ?) "
+                        + "UPDATE user_favorite_sizes SET preferred_size_code = ?, preferred_fit_form = ?, updated_at = GETDATE() WHERE user_id = ? AND category_type = ? "
+                        + "ELSE INSERT INTO user_favorite_sizes (user_id, category_type, preferred_size_code, preferred_fit_form) VALUES (?, ?, ?, ?)",
+                uid, cat, sizeCode.trim().toUpperCase(), fit, uid, cat, uid, cat, sizeCode.trim().toUpperCase(), fit);
+    }
+
+    public int deleteFavoriteSize(int favSizeId) {
+        return executeUpdate("DELETE FROM user_favorite_sizes WHERE fav_size_id = ?", favSizeId);
+    }
+
+    public List<Map<String, Object>> listSizeConsultationLogs(int customerId) {
+        String sql = "SELECT scl.consultation_id, u.full_name, p.product_code, p.product_name, "
+                + "scl.input_height_cm, scl.input_weight_kg, s.size_code, scl.consulted_at "
+                + "FROM size_consultation_logs scl JOIN users u ON scl.user_id = u.user_id "
+                + "LEFT JOIN customers c ON c.user_id = u.user_id "
+                + "JOIN products p ON scl.product_id = p.product_id "
+                + "JOIN sizes s ON scl.recommended_size_id = s.size_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY scl.consulted_at DESC, scl.consultation_id DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public List<Map<String, Object>> listLoyaltyAccounts(String keyword) {
+        String kw = likePattern(keyword);
+        String sql = "SELECT la.account_id, c.customer_id, c.customer_code, c.full_name, c.phone, "
+                + "la.points_balance, la.lifetime_points, c.total_spent, mt.tier_name, mt.discount_percent "
+                + "FROM customers c LEFT JOIN loyalty_accounts la ON c.customer_id = la.customer_id "
+                + "LEFT JOIN membership_tiers mt ON c.tier_id = mt.tier_id "
+                + "WHERE c.full_name LIKE ? OR ISNULL(c.phone, '') LIKE ? OR c.customer_code LIKE ? "
+                + "ORDER BY ISNULL(la.points_balance, 0) DESC, c.total_spent DESC";
+        return queryRows(sql, kw, kw, kw);
+    }
+
+    public int earnLoyaltyByOrderAmount(int customerId, long orderAmountVnd, String note) {
+        int points = (int) Math.max(1L, orderAmountVnd / 10000L);
+        executeUpdate("IF NOT EXISTS (SELECT 1 FROM loyalty_accounts WHERE customer_id = ?) INSERT INTO loyalty_accounts (customer_id, points_balance, lifetime_points) VALUES (?, 0, 0)",
+                customerId, customerId);
+        int updated = executeUpdate("UPDATE loyalty_accounts SET points_balance = points_balance + ?, lifetime_points = lifetime_points + ?, updated_at = GETDATE() WHERE customer_id = ?",
+                points, points, customerId);
+        if (updated > 0) {
+            executeUpdate("INSERT INTO loyalty_transactions (account_id, points, txn_type, description, expires_at) "
+                            + "SELECT account_id, ?, 'EARN', ?, DATEADD(MONTH, 12, GETDATE()) FROM loyalty_accounts WHERE customer_id = ?",
+                    points, (note == null || note.trim().isEmpty()) ? ("Tích điểm đơn " + orderAmountVnd + "đ (10k=1đ)") : note.trim(), customerId);
+            executeUpdate("UPDATE customers SET total_spent = total_spent + ?, "
+                    + "tier_id = ISNULL((SELECT TOP 1 tier_id FROM membership_tiers WHERE min_spend <= (customers.total_spent + ?) ORDER BY min_spend DESC), tier_id), "
+                    + "updated_at = GETDATE() WHERE customer_id = ?", orderAmountVnd, orderAmountVnd, customerId);
+        }
+        return points;
+    }
+
+    public String redeemPointsToVoucher(int customerId, int points) {
+        if (points <= 0) return "INVALID";
+        Map<String, Object> acc = queryFirstRow("SELECT account_id, points_balance FROM loyalty_accounts WHERE customer_id = ?", customerId);
+        if (acc == null) return "NO_ACCOUNT";
+        int bal = ((Number) acc.get("points_balance")).intValue();
+        int accId = ((Number) acc.get("account_id")).intValue();
+        if (bal < points) return "INSUFFICIENT";
+        long voucherVal = Math.max(10000L, points * 500L);
+        String code = "DUNA-PTS-" + customerId + "-" + (System.currentTimeMillis() % 10000L);
+        executeUpdate("UPDATE loyalty_accounts SET points_balance = points_balance - ?, updated_at = GETDATE() WHERE account_id = ?", points, accId);
+        executeUpdate("INSERT INTO loyalty_transactions (account_id, points, txn_type, description) VALUES (?, ?, 'REDEEM', ?)",
+                accId, -points, "Đổi " + points + " điểm lấy Voucher " + code);
+        executeUpdate("INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, min_order_value, max_discount_amount, start_date, end_date, usage_limit, used_count, is_active) "
+                + "VALUES (?, ?, 'FIXED', ?, 0, ?, GETDATE(), DATEADD(DAY, 30, GETDATE()), 1, 0, 1)",
+                code, "Voucher Đổi Điểm DUNA", voucherVal, voucherVal);
+        return code;
+    }
+
+    public int adjustLoyaltyPoints(int customerId, int delta, String reason) {
+        if (delta == 0) return 0;
+        Map<String, Object> acc = queryFirstRow("SELECT account_id, points_balance FROM loyalty_accounts WHERE customer_id = ?", customerId);
+        if (acc == null) return 0;
+        int bal = ((Number) acc.get("points_balance")).intValue();
+        int accId = ((Number) acc.get("account_id")).intValue();
+        if (bal + delta < 0) return -1;
+        int upd = executeUpdate("UPDATE loyalty_accounts SET points_balance = points_balance + ?, updated_at = GETDATE() WHERE account_id = ?", delta, accId);
+        if (upd > 0) {
+            executeUpdate("INSERT INTO loyalty_transactions (account_id, points, txn_type, description) VALUES (?, ?, 'ADJUST', ?)",
+                    accId, delta, (reason == null || reason.trim().isEmpty()) ? "Điều chỉnh điểm thủ công" : reason.trim());
+        }
+        return upd;
+    }
+
+    public List<Map<String, Object>> listLoyaltyTransactions(int customerId) {
+        String sql = "SELECT TOP 80 lt.loyalty_txn_id, c.full_name, lt.txn_type, lt.points, lt.description, lt.created_at "
+                + "FROM loyalty_transactions lt JOIN loyalty_accounts la ON lt.account_id = la.account_id "
+                + "JOIN customers c ON la.customer_id = c.customer_id "
+                + "WHERE (? <= 0 OR c.customer_id = ?) ORDER BY lt.loyalty_txn_id DESC";
+        return queryRows(sql, customerId, customerId);
+    }
+
+    public List<Map<String, Object>> listFitFeedbackSummary() {
+        String sql = "SELECT fit_result, COUNT(*) AS feedback_count, "
+                + "ROUND(COUNT(*) * 100.0 / NULLIF((SELECT COUNT(*) FROM user_size_feedbacks), 0), 1) AS percentage "
+                + "FROM user_size_feedbacks GROUP BY fit_result ORDER BY feedback_count DESC";
+        return queryRows(sql);
+    }
+
+    public List<Map<String, Object>> listMaterialReviewStats() {
+        String sql = "SELECT ISNULL(m.material_name, N'Vải tổng hợp DUNA') AS material_name, COUNT(r.review_id) AS review_count, "
+                + "ROUND(AVG(CAST(r.rating AS DECIMAL(4,2))), 2) AS avg_rating "
+                + "FROM product_reviews r JOIN products p ON r.product_id = p.product_id "
+                + "LEFT JOIN materials m ON p.material_id = m.material_id "
+                + "WHERE r.status = 'APPROVED' GROUP BY m.material_name ORDER BY avg_rating DESC, review_count DESC";
+        return queryRows(sql);
+    }
+
+    public List<Map<String, Object>> listCustomerReviewsFiltered(String keyword, String fitFilter, String sortBy) {
+        String fit = fitFilter == null ? "" : fitFilter.trim();
+        String kw = likePattern(keyword);
+        String order = "rating_asc".equalsIgnoreCase(sortBy) ? "r.rating ASC, r.review_id DESC"
+                : ("newest".equalsIgnoreCase(sortBy) ? "r.created_at DESC" : "r.rating DESC, r.review_id DESC");
+        String sql = "SELECT r.review_id, p.product_name, ISNULL(m.material_name, N'-') AS material_name, "
+                + "u.full_name, r.rating, r.fit_feedback, r.title, r.content, r.status, r.created_at "
+                + "FROM product_reviews r JOIN products p ON r.product_id = p.product_id "
+                + "LEFT JOIN materials m ON p.material_id = m.material_id "
+                + "JOIN users u ON r.user_id = u.user_id "
+                + "WHERE (? = '' OR r.fit_feedback = ?) "
+                + "AND (p.product_name LIKE ? OR ISNULL(r.content, N'') LIKE ? OR u.full_name LIKE ?) "
+                + "ORDER BY " + order;
+        return queryRows(sql, fit, fit, kw, kw, kw);
+    }
+
+    public int setReviewStatus(int reviewId, String status) {
+        String st = "REJECTED".equalsIgnoreCase(status) ? "REJECTED" : "APPROVED";
+        return executeUpdate("UPDATE product_reviews SET status = ? WHERE review_id = ?", st, reviewId);
+    }
 }

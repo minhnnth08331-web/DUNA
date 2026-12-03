@@ -28,6 +28,10 @@ public class MarketingService {
         return marketingDAO.helper_hideExpiredBanners();
     }
 
+    public int deleteBanner(int bannerId) {
+        return marketingDAO.helper_deleteBanner(bannerId);
+    }
+
     public List<Map<String, Object>> listBlogPosts(String kw) {
         return marketingDAO.uc199_listPublishedBlogPosts(kw);
     }
@@ -36,8 +40,16 @@ public class MarketingService {
         return marketingDAO.uc200_createDraftPost(catId, title, slug, summary, content, thumb, authorId);
     }
 
+    public int createPost(Integer catId, String title, String slug, String summary, String content, String thumb, int authorId, String status) {
+        return marketingDAO.uc200_createPost(catId, title, slug, summary, content, thumb, authorId, status);
+    }
+
     public int publishPost(int postId) {
         return marketingDAO.uc201_publishPost(postId);
+    }
+
+    public int deletePost(int postId) {
+        return marketingDAO.helper_deletePost(postId);
     }
 
     public Map<String, Object> viewPost(String slug) {

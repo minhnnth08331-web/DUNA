@@ -46,7 +46,13 @@
                             <div class="duna-uc-name"><c:out value="${m.title}"/></div>
                         </div>
                     </div>
-                    <form method="${m.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run" class="duna-uc-form">
+                    <c:set var="hasFileParamWb" value="false"/>
+                    <c:forEach var="chkPWb" items="${m.params}">
+                        <c:if test="${chkPWb.type eq 'file'}"><c:set var="hasFileParamWb" value="true"/></c:if>
+                    </c:forEach>
+                    <form method="${m.mode eq 'READ' ? 'get' : 'post'}" action="${pageContext.request.contextPath}/uc-run"
+                          ${hasFileParamWb ? 'enctype="multipart/form-data"' : ''}
+                          class="duna-uc-form">
                         <input type="hidden" name="uc" value="${m.code}">
                         <c:forEach var="p" items="${m.params}">
                             <div class="duna-uc-field">
@@ -68,12 +74,33 @@
                                             </c:choose>
                                         </select>
                                     </c:when>
+                                    <c:when test="${p.type eq 'file'}">
+                                        <input type="file" name="${p.name}" accept="image/*" required style="padding:4px 6px;font-size:11.5px;">
+                                    </c:when>
+                                    <c:when test="${p.type eq 'readonly'}">
+                                        <input type="text" name="${p.name}" value="<c:out value='${p.defaultValue}'/>" readonly style="background:var(--raised);color:var(--muted);cursor:not-allowed;">
+                                    </c:when>
                                     <c:otherwise>
-                                        <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} name="${p.name}" value="<c:out value='${p.defaultValue}'/>" placeholder="<c:out value='${p.label}'/>">
+                                        <c:set var="allowNegWb" value="${m.code eq 'UC214' and p.name eq 'points'}"/>
+                                        <c:set var="minAttrWb" value="${p.type eq 'number' and not allowNegWb ? ((p.name eq 'quantity' or p.name eq 'score' or p.name eq 'rating' or p.name eq 'formalLevel' or p.name eq 'minScore' or p.name eq 'usageLimit') ? 'min=\"1\"' : 'min=\"0\"') : ''}"/>
+                                        <input type="${p.type}" ${p.type eq 'number' ? 'step="any"' : ''} ${minAttrWb}
+                                               ${p.name ne 'keyword' ? 'required' : ''}
+                                               ${not empty p.lookupKey ? 'list=\"dlwb_' += m.code += '_' += p.name += '\"' : ''}
+                                               name="${p.name}" value="<c:out value='${p.defaultValue}'/>" placeholder="<c:out value='${p.label}'/>">
+                                        <c:if test="${not empty p.lookupKey}">
+                                            <datalist id="dlwb_${m.code}_${p.name}">
+                                                <c:forEach var="opt" items="${ucLookups[p.lookupKey]}">
+                                                    <option value="<c:out value='${opt.value}'/>"><c:out value="${opt.label}"/></option>
+                                                </c:forEach>
+                                            </datalist>
+                                        </c:if>
                                     </c:otherwise>
                                 </c:choose>
                             </div>
                         </c:forEach>
+                        <c:if test="${m.code eq 'UC127' or m.code eq 'UC130' or m.code eq 'UC131' or m.code eq 'UC132' or m.code eq 'UC136' or m.code eq 'UC140' or m.code eq 'UC150' or m.code eq 'UC151' or m.code eq 'UC152' or m.code eq 'UC153' or m.code eq 'UC154' or m.code eq 'UC155' or m.code eq 'UC161' or m.code eq 'UC162' or m.code eq 'UC167' or m.code eq 'UC168' or m.code eq 'UC169' or m.code eq 'UC170' or m.code eq 'UC173' or m.code eq 'UC176' or m.code eq 'UC177' or m.code eq 'UC178' or m.code eq 'UC179' or m.code eq 'UC181' or m.code eq 'UC188'}">
+                            <button type="submit" name="preview" value="1" formnovalidate class="btn btn-outline btn-sm" style="height:30px;">Xem trước</button>
+                        </c:if>
                         <button type="submit" class="btn ${m.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm" style="height:30px;">
                             ${m.mode eq 'READ' ? 'Xem' : 'Chạy'} ${m.code}
                         </button>

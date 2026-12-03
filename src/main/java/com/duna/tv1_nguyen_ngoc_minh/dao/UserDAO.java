@@ -51,7 +51,8 @@ public class UserDAO extends BaseDAO {
         String sql = "SELECT u.user_id, ISNULL(e.employee_code, ISNULL(c.customer_code, '-')) AS linked_code, "
                 + "ISNULL(e.employee_code, ISNULL(c.customer_code, 'TK' + RIGHT('0000' + CAST(u.user_id AS VARCHAR(10)), 4))) AS display_code, "
                 + "e.employee_id AS linked_emp_id, c.customer_id AS linked_cust_id, "
-                + "u.email, u.phone, u.full_name, r.role_code, ISNULL(mt.tier_name, r.role_name) AS linked_info, "
+                + "u.email, u.phone, u.full_name, ISNULL(u.avatar_url, '') AS avatar_url, "
+                + "ISNULL(u.is_phone_verified, 0) AS is_phone_verified, u.role_id, r.role_code, ISNULL(mt.tier_name, r.role_name) AS linked_info, "
                 + "u.status, CONVERT(VARCHAR(16), u.last_login_at, 120) AS last_login_at "
                 + "FROM users u JOIN roles r ON u.role_id = r.role_id "
                 + "LEFT JOIN customers c ON c.user_id = u.user_id "
@@ -332,5 +333,77 @@ public class UserDAO extends BaseDAO {
 
     public Integer findCustomerIdByUserId(int userId) {
         return queryOne("SELECT TOP 1 customer_id FROM customers WHERE user_id = ?", rs -> rs.getInt(1), userId);
+    }
+
+    public Map<String, Object> findUserProfileById(int userId) {
+        return queryFirstRow(
+                "SELECT u.user_id, u.email, u.phone, u.full_name, ISNULL(u.avatar_url, '') AS avatar_url, "
+                        + "u.status, u.email_verified, ISNULL(u.is_phone_verified, 0) AS is_phone_verified, "
+                        + "u.role_id, r.role_code, r.role_name "
+                        + "FROM users u JOIN roles r ON u.role_id = r.role_id WHERE u.user_id = ?",
+                userId);
+    }
+
+    // UC076/UC077: Gan hoac thu hoi vai tro cho tai khoan nguoi dung
+    public int updateUserRole(int userId, int roleId) {
+        if (userId <= 0 || roleId <= 0) return 0;
+        return executeUpdate("UPDATE users SET role_id = ?, updated_at = GETDATE() WHERE user_id = ?", roleId, userId);
+    }
+
+    // UC071: Danh dau xac thuc so dien thoai chinh chu
+    public int markPhoneVerified(int userId) {
+        if (userId <= 0) return 0;
+        return executeUpdate("UPDATE users SET is_phone_verified = 1, updated_at = GETDATE() WHERE user_id = ?", userId);
+    }
+
+    // UC069: Tao ma OTP xac thuc (Email / Phone)
+    public int createOtpVerification(int userId, String otpType, String code) {
+        if (userId <= 0 || code == null || code.trim().isEmpty()) return 0;
+        String ch = "PHONE".equalsIgnoreCase(otpType) ? "PHONE" : "EMAIL";
+        return executeUpdate(
+                "INSERT INTO user_verifications (user_id, type, code, expires_at, is_verified) "
+                        + "VALUES (?, ?, ?, DATEADD(MINUTE, 10, GETDATE()), 0)",
+                userId, ch, code.trim());
+    }
+
+    // UC070: Xac minh ma OTP
+    public boolean verifyOtpCode(int userId, String code) {
+        if (userId <= 0 || code == null || code.trim().isEmpty()) return false;
+        Map<String, Object> row = queryFirstRow(
+                "SELECT TOP 1 verification_id, type FROM user_verifications "
+                        + "WHERE user_id = ? AND code = ? AND is_verified = 0 AND expires_at > GETDATE() "
+                        + "ORDER BY verification_id DESC",
+                userId, code.trim());
+        if (row == null) return false;
+        int vid = ((Number) row.get("verification_id")).intValue();
+        executeUpdate("UPDATE user_verifications SET is_verified = 1 WHERE verification_id = ?", vid);
+        executeUpdate("UPDATE users SET is_phone_verified = 1, updated_at = GETDATE() WHERE user_id = ?", userId);
+        return true;
+    }
+
+    public Map<String, Object> getLatestOtp(int userId) {
+        return queryFirstRow(
+                "SELECT TOP 1 verification_id, type, code, is_verified, CONVERT(VARCHAR(19), expires_at, 120) AS expires_at "
+                        + "FROM user_verifications WHERE user_id = ? ORDER BY verification_id DESC",
+                userId);
+    }
+
+    // UC081: Cap nhat thong tin dia chi nhan hang (ten nguoi nhan, SDT, dia chi)
+    public int updateAddressFull(int addressId, int userId, String receiverName, String receiverPhone, String addressLine) {
+        if (addressId <= 0) return 0;
+        if (userId > 0) {
+            return executeUpdate(
+                    "UPDATE user_addresses SET receiver_name = ?, receiver_phone = ?, address_line = ? WHERE address_id = ? AND user_id = ?",
+                    receiverName, receiverPhone, addressLine, addressId, userId);
+        }
+        return executeUpdate(
+                "UPDATE user_addresses SET receiver_name = ?, receiver_phone = ?, address_line = ? WHERE address_id = ?",
+                receiverName, receiverPhone, addressLine, addressId);
+    }
+
+    public int updateUserAvatar(int userId, String avatarUrl) {
+        if (userId <= 0) return 0;
+        return executeUpdate("UPDATE users SET avatar_url = ?, updated_at = GETDATE() WHERE user_id = ?",
+                avatarUrl == null ? "" : avatarUrl.trim(), userId);
     }
 }

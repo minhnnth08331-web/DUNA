@@ -91,4 +91,12 @@ public class FinanceReportService {
     public Map<String, Object> getDashboard() {
         return financeDAO.uc246_getExecutiveDashboard();
     }
+
+    public List<Map<String, Object>> listStaffAuditLogs(String keyword, String fromDate, String toDate) {
+        return financeDAO.uc245_listStaffAuditLogs(keyword, fromDate, toDate);
+    }
+
+    public int recordStaffAuditLog(int userId, String actionCode, String entityName, String entityId, String oldVal, String newVal) {
+        return financeDAO.uc244_recordStaffAuditLog(userId, actionCode, entityName, entityId, oldVal, newVal);
+    }
 }

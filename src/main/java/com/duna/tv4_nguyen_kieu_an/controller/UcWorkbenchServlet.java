@@ -10,6 +10,7 @@ import com.duna.common.uc.UcRegistry;
 import com.duna.common.util.BaseServlet;
 
 import javax.servlet.ServletException;
+import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -23,6 +24,7 @@ import java.util.Map;
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "UcWorkbenchServlet", urlPatterns = {"/uc-hub", "/uc-run"})
+@MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 15 * 1024 * 1024)
 public class UcWorkbenchServlet extends BaseServlet {
 
     @Override
@@ -78,17 +80,22 @@ public class UcWorkbenchServlet extends BaseServlet {
             return;
         }
 
+        boolean isPreview = "1".equals(req.getParameter("preview"));
         List<Map<String, Object>> rows;
         try {
-            int num = Integer.parseInt(meta.getCode().substring(2));
-            if (num <= 63) {
-                rows = Tv1UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 126) {
-                rows = Tv2UcDispatcher.execute(meta.getCode(), req);
-            } else if (num <= 188) {
-                rows = Tv3UcDispatcher.execute(meta.getCode(), req);
+            if (isPreview) {
+                rows = UcDispatchSupport.previewTarget(meta, req);
             } else {
-                rows = Tv4UcDispatcher.execute(meta.getCode(), req);
+                int num = Integer.parseInt(meta.getCode().substring(2));
+                if (num <= 63) {
+                    rows = Tv1UcDispatcher.execute(meta.getCode(), req);
+                } else if (num <= 126) {
+                    rows = Tv2UcDispatcher.execute(meta.getCode(), req);
+                } else if (num <= 188) {
+                    rows = Tv3UcDispatcher.execute(meta.getCode(), req);
+                } else {
+                    rows = Tv4UcDispatcher.execute(meta.getCode(), req);
+                }
             }
         } catch (Exception ex) {
             rows = UcDispatchSupport.wrapScalar(meta.getCode(), "ERROR", "Lỗi thực thi: " + ex.getMessage());
@@ -97,7 +104,7 @@ public class UcWorkbenchServlet extends BaseServlet {
 
         if (wantsJson(req)) {
             Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("ok", true);
+            payload.put("ok", req.getAttribute("flashError") == null);
             payload.put("uc", meta.getCode());
             payload.put("module", meta.getModule());
             payload.put("title", meta.getTitle());
@@ -107,15 +114,20 @@ public class UcWorkbenchServlet extends BaseServlet {
             return;
         }
 
-        setResultRows(req, meta.getCode(), meta.getCode() + " — " + meta.getTitle(), rows);
+        String titlePrefix = isPreview ? "Xem trước dữ liệu: " : "";
+        setResultRows(req, meta.getCode(), titlePrefix + meta.getCode() + " — " + meta.getTitle(), rows);
         req.setAttribute("executedMeta", meta);
-        if (req.getAttribute("flashError") == null && "WRITE".equalsIgnoreCase(meta.getMode()) && rows != null && !rows.isEmpty()) {
+        if (!isPreview && req.getAttribute("flashError") == null && "WRITE".equalsIgnoreCase(meta.getMode()) && rows != null && !rows.isEmpty()) {
             Object note = rows.get(0).get("ghiChu");
             Object status = rows.get(0).get("status");
-            if ("SKIPPED".equals(status)) {
-                req.setAttribute("flashError", meta.getCode() + ": " + (note != null ? note : "Không có bản ghi nào bị ảnh hưởng"));
+            Object ketQua = rows.get(0).get("ketQua");
+            Object trangThai = rows.get(0).get("trangThai");
+            if ("SKIPPED".equals(status) || "INVALID".equals(ketQua) || "DUPLICATE".equals(ketQua) || "ERROR".equals(ketQua)) {
+                String msg = note != null ? String.valueOf(note) : (trangThai != null ? String.valueOf(trangThai) : "Không thể thực hiện thao tác");
+                req.setAttribute("flashError", meta.getCode() + ": " + msg);
             } else {
-                req.setAttribute("flashSuccess", meta.getCode() + " thành công: " + (note != null ? note : meta.getTitle()));
+                String msg = note != null ? String.valueOf(note) : meta.getTitle() + " (hiển thị " + rows.size() + " bản ghi đối chiếu)";
+                req.setAttribute("flashSuccess", meta.getCode() + " thành công: " + msg);
             }
         }
 

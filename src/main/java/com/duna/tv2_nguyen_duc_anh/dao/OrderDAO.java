@@ -648,6 +648,12 @@ public class OrderDAO extends BaseDAO {
             executeUpdate("INSERT INTO payments (order_id, method_id, amount, status, paid_at) "
                     + "SELECT ?, method_id, ?, 'SUCCESS', GETDATE() FROM payment_methods WHERE method_code = ?",
                     holdId, totalAmount, methodCode);
+            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, NULL, 'COMPLETED', ?, N'Khởi tạo & hoàn tất hóa đơn tại quầy POS')",
+                    holdId, staffUserId);
+        } else {
+            executeUpdate("IF NOT EXISTS (SELECT 1 FROM order_status_histories WHERE order_id = ?) "
+                    + "INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, NULL, 'PENDING', ?, N'Khởi tạo đơn hàng chờ tại quầy POS')",
+                    holdId, holdId, staffUserId);
         }
         return holdId;
     }
@@ -1001,7 +1007,14 @@ public class OrderDAO extends BaseDAO {
                 + "ISNULL(u.full_name, N'Admin') AS tenNV, "
                 + "ISNULL(e.employee_code, 'NV00' + CAST(ISNULL(u.user_id, 1) AS VARCHAR(10))) AS maNV, "
                 + "CASE WHEN EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1) THEN N'Chuyển khoản' ELSE N'Tiền mặt' END AS thanhToan, "
-                + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' WHEN o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED') THEN N'Đã thanh toán' ELSE N'Chưa thanh toán' END AS trangThai, "
+                + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' "
+                + "     WHEN o.status = 'SHIPPING' THEN N'Đang giao' "
+                + "     WHEN o.status = 'PACKING' THEN N'Đang đóng gói' "
+                + "     WHEN o.status = 'DELIVERED' THEN N'Đã giao' "
+                + "     WHEN o.status = 'CONFIRMED' THEN N'Đã xác nhận' "
+                + "     WHEN o.payment_status = 'PAID' OR o.status = 'COMPLETED' THEN N'Đã thanh toán' "
+                + "     ELSE N'Chưa thanh toán' END AS trangThai, "
+                + "o.status AS rawStatus, "
                 + "CAST(o.total_amount AS BIGINT) AS tongTien "
                 + "FROM orders o LEFT JOIN users u ON o.handled_by = u.user_id "
                 + "LEFT JOIN employees e ON u.user_id = e.user_id "
@@ -1012,7 +1025,8 @@ public class OrderDAO extends BaseDAO {
                 + "AND (? = '' OR ? = 'ALL' "
                 + "  OR (? = N'Đã thanh toán' AND (o.payment_status = 'PAID' OR o.status IN ('COMPLETED', 'DELIVERED')) AND o.status <> 'CANCELLED') "
                 + "  OR ((? = N'Chưa thanh toán' OR ? = N'Đang chờ') AND o.payment_status = 'UNPAID' AND o.status <> 'CANCELLED') "
-                + "  OR (? = N'Đã hủy' AND o.status = 'CANCELLED')) "
+                + "  OR (? = N'Đã hủy' AND o.status = 'CANCELLED') "
+                + "  OR o.status = ?) "
                 + "AND (? = '' OR ? = 'ALL' "
                 + "  OR (? = N'Chuyển khoản' AND EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1)) "
                 + "  OR (? = N'Tiền mặt' AND NOT EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1))) "
@@ -1020,7 +1034,7 @@ public class OrderDAO extends BaseDAO {
                 + "  OR (? = 'walkin' AND o.customer_id IS NULL) "
                 + "  OR (? = 'member' AND o.customer_id IS NOT NULL)) "
                 + "ORDER BY o.order_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
-        return queryRows(sql, kw, kw, kw, fd, td, st, st, st, st, st, st, pm, pm, pm, pm, ct, ct, ct, ct, Math.max(0, offset), Math.max(1, limit));
+        return queryRows(sql, kw, kw, kw, fd, td, st, st, st, st, st, st, st, pm, pm, pm, pm, ct, ct, ct, ct, Math.max(0, offset), Math.max(1, limit));
     }
 
     public Map<String, Object> getClassicOrderFullDetail(long orderId) {
@@ -1268,5 +1282,64 @@ public class OrderDAO extends BaseDAO {
             }
             return updated;
         }
+    }
+
+    // UC101: Huy cac tab don hang cho qua han (> hoursAgo gio) va hoan tra ton kho
+    public int cancelExpiredPosOrders(int hoursAgo, int staffUserId) {
+        int hrs = Math.max(1, hoursAgo);
+        List<Map<String, Object>> expired = queryRows(
+                "SELECT order_id FROM orders WHERE channel = 'POS' AND status = 'PENDING' AND payment_status = 'UNPAID' "
+                        + "AND ordered_at < DATEADD(HOUR, ?, GETDATE())",
+                -hrs);
+        int count = 0;
+        for (Map<String, Object> r : expired) {
+            long oid = ((Number) r.get("order_id")).longValue();
+            if (uc116_cancelOrder(oid, "POS_EXPIRED", "Tự động hủy đơn chờ quá hạn (" + hrs + "h)", staffUserId) > 0) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // UC119: Chuyen don hang sang trang thai Dang giao (SHIPPING) kem ma van don
+    public int markOrderShipping(long orderId, String trackingNote, int staffUserId) {
+        if (orderId <= 0) return 0;
+        Map<String, Object> cur = queryFirstRow("SELECT status FROM orders WHERE order_id = ?", orderId);
+        if (cur == null) return 0;
+        String oldSt = String.valueOf(cur.get("status"));
+        if ("CANCELLED".equalsIgnoreCase(oldSt) || "COMPLETED".equalsIgnoreCase(oldSt)) {
+            return 0;
+        }
+        String noteTxt = (trackingNote == null || trackingNote.trim().isEmpty())
+                ? "Bàn giao đơn vị vận chuyển"
+                : "Mã vận đơn / Ghi chú giao: " + trackingNote.trim();
+        int updated = executeUpdate(
+                "UPDATE orders SET status = 'SHIPPING', updated_at = GETDATE() WHERE order_id = ?",
+                orderId);
+        if (updated > 0) {
+            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'SHIPPING', ?, ?)",
+                    orderId, oldSt, staffUserId, noteTxt);
+        }
+        return updated;
+    }
+
+    // UC120: Xac nhan hoan tat giao hang (COMPLETED) tu trang thai SHIPPING / DELIVERED / CONFIRMED / PACKING
+    public int completeShippedOrder(long orderId, int staffUserId) {
+        if (orderId <= 0) return 0;
+        Map<String, Object> cur = queryFirstRow("SELECT status FROM orders WHERE order_id = ?", orderId);
+        if (cur == null) return 0;
+        String oldSt = String.valueOf(cur.get("status"));
+        if (!"SHIPPING".equalsIgnoreCase(oldSt) && !"DELIVERED".equalsIgnoreCase(oldSt)
+                && !"CONFIRMED".equalsIgnoreCase(oldSt) && !"PACKING".equalsIgnoreCase(oldSt)) {
+            return 0;
+        }
+        int updated = executeUpdate(
+                "UPDATE orders SET status = 'COMPLETED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ?",
+                orderId);
+        if (updated > 0) {
+            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'COMPLETED', ?, N'Xác nhận giao thành công & hoàn tất đơn')",
+                    orderId, oldSt, staffUserId);
+        }
+        return updated;
     }
 }

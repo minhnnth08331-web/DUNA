@@ -44,7 +44,7 @@ public class UserServlet extends BaseServlet {
         if ("UC014".equals(uc) || "UC015".equals(uc)) {
             boolean onlyFailed = "UC015".equals(uc) || "1".equals(req.getParameter("onlyFailed"));
             rows = authService.listLoginHistories(keyword, onlyFailed);
-        } else if ("UC021".equals(uc)) {
+        } else if ("UC021".equals(uc) || "UC079".equals(uc) || "UC080".equals(uc) || "UC081".equals(uc) || "UC082".equals(uc) || "UC083".equals(uc)) {
             rows = authService.listAddresses(userId);
         } else if ("UC025".equals(uc)) {
             rows = authService.listAuditLogs(fromDate, toDate, keyword);
@@ -58,6 +58,7 @@ public class UserServlet extends BaseServlet {
         }
 
         req.setAttribute("userStats", authService.getUserStats());
+        req.setAttribute("rolesList", authService.listRoles(""));
         req.setAttribute("provinces", authService.listProvinces());
         req.setAttribute("wards", authService.listWardsByProvince(1));
         req.setAttribute("currentPage", page);
@@ -97,11 +98,36 @@ public class UserServlet extends BaseServlet {
                     RequestUtil.getString(req, "email", ""));
             if (upRes == -3) extra = "&msg=invalid_phone";
             affected = upRes > 0 ? 1 : 0;
+            String avatarUrl = RequestUtil.getString(req, "avatarUrl", "");
+            if (!avatarUrl.isEmpty()) {
+                authService.updateUserAvatar(uid, avatarUrl);
+            }
+            int roleId = RequestUtil.getInt(req, "roleId", 0);
+            if (roleId > 0) {
+                authService.updateUserRole(uid, roleId);
+            }
             String newPw = RequestUtil.getString(req, "newPassword", "");
             if (!newPw.trim().isEmpty()) {
                 int pwRes = authService.adminResetPassword(uid, newPw.trim(), actorId);
                 if (pwRes < 0) extra = "&msg=weak_password";
             }
+        } else if ("verifyPhone".equals(action)) {
+            int uid = RequestUtil.getInt(req, "userId", 0);
+            affected = authService.markPhoneVerified(uid);
+        } else if ("updateRole".equals(action)) {
+            int uid = RequestUtil.getInt(req, "userId", 0);
+            int roleId = RequestUtil.getInt(req, "roleId", 0);
+            affected = authService.updateUserRole(uid, roleId);
+        } else if ("editAddress".equals(action)) {
+            int uid = RequestUtil.getInt(req, "userId", 0);
+            int addrId = RequestUtil.getInt(req, "addressId", 0);
+            int res = authService.updateAddressFull(addrId, uid,
+                    RequestUtil.getString(req, "receiverName", ""),
+                    RequestUtil.getString(req, "receiverPhone", ""),
+                    RequestUtil.getString(req, "addressLine", ""));
+            if (res == -3) extra = "&msg=invalid_phone";
+            affected = res > 0 ? 1 : 0;
+            returnUc = uid > 0 ? ("UC081&userId=" + uid) : "UC081";
         } else if ("adminResetPassword".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
             int res = authService.adminResetPassword(uid, RequestUtil.getString(req, "newPassword", ""), actorId);

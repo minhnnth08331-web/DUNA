@@ -395,7 +395,11 @@
             <h1>Quản lý hóa đơn và giao dịch</h1>
             <p>Theo dõi dòng tiền, đối soát giao dịch bán lẻ và trạng thái đơn hàng</p>
         </div>
-        <div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <a class="btn btn-outline" href="${pageContext.request.contextPath}/order-export" style="color: var(--positive-ink); border-color: var(--positive-border);" title="Xuất danh sách đơn hàng ra Excel (UC126)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l3 4"/><path d="M11 13l-3 4"/></svg>
+                <span>Xuất Excel</span>
+            </a>
             <a class="btn btn-primary" href="${pageContext.request.contextPath}/OrderServlet?view=sell">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 <span>Lập hóa đơn mới</span>
@@ -426,8 +430,21 @@
                         <option value="">Tất cả trạng thái</option>
                         <option value="Đã thanh toán" <c:if test="${p_status == 'Đã thanh toán'}">selected</c:if>>Đã thanh toán</option>
                         <option value="Chưa thanh toán" <c:if test="${p_status == 'Chưa thanh toán' or p_status == 'Đang chờ'}">selected</c:if>>Chờ thanh toán</option>
-                        <option value="Đã hủy" <c:if test="${p_status == 'Đã hủy'}">selected</c:if>>Đã hủy</option>
+                        <option value="CONFIRMED" <c:if test="${p_status == 'CONFIRMED'}">selected</c:if>>Đã xác nhận (CONFIRMED)</option>
+                        <option value="PACKING" <c:if test="${p_status == 'PACKING'}">selected</c:if>>Đang đóng gói (PACKING)</option>
+                        <option value="SHIPPING" <c:if test="${p_status == 'SHIPPING'}">selected</c:if>>Đang giao (SHIPPING)</option>
+                        <option value="DELIVERED" <c:if test="${p_status == 'DELIVERED'}">selected</c:if>>Đã giao (DELIVERED)</option>
+                        <option value="COMPLETED" <c:if test="${p_status == 'COMPLETED'}">selected</c:if>>Hoàn tất (COMPLETED)</option>
+                        <option value="Đã hủy" <c:if test="${p_status == 'Đã hủy' or p_status == 'CANCELLED'}">selected</c:if>>Đã hủy</option>
                     </select>
+                </div>
+                <div class="filter-field" style="width: 145px;">
+                    <label>Từ ngày</label>
+                    <input type="date" name="fromDate" class="filter-select" style="min-width:140px;" value="${p_fromDate}">
+                </div>
+                <div class="filter-field" style="width: 145px;">
+                    <label>Đến ngày</label>
+                    <input type="date" name="toDate" class="filter-select" style="min-width:140px;" value="${p_toDate}">
                 </div>
                 <div class="filter-field" style="width: 175px;">
                     <label>Phân loại khách</label>
