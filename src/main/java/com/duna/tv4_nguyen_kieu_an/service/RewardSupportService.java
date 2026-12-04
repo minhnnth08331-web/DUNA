@@ -54,6 +54,22 @@ public class RewardSupportService {
         return reviewSupportDAO.uc189_getReviewSummaryByProduct();
     }
 
+    public List<Map<String, Object>> listAllReviews(String kw) {
+        return reviewSupportDAO.helper_listAllReviews(kw);
+    }
+
+    public List<Map<String, Object>> listProductsForReview() {
+        return reviewSupportDAO.helper_listProductsForReview();
+    }
+
+    public List<Map<String, Object>> listUsersForReview() {
+        return reviewSupportDAO.helper_listUsersForReview();
+    }
+
+    public long submitReview(int productId, int userId, int rating, String title, String content, String fitFeedback) {
+        return reviewSupportDAO.uc185_submitReview(productId, userId, null, Math.max(1, Math.min(5, rating)), title, content, fitFeedback);
+    }
+
     public long createTicket(String code, Integer custId, Long ordId, Integer catId, String subj, String prio, int uid, String msg) {
         return reviewSupportDAO.uc190_createSupportTicket(code, custId, ordId, catId, subj, prio, uid, msg);
     }

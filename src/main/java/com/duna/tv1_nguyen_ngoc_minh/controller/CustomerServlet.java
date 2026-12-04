@@ -100,6 +100,7 @@ public class CustomerServlet extends BaseServlet {
                 req.setAttribute("fitSummary", customerService.listFitFeedbackSummary());
                 req.setAttribute("materialStats", customerService.listMaterialReviewStats());
                 req.setAttribute("filteredReviews", customerService.listCustomerReviewsFiltered(search, fitFilter, sortBy));
+                req.setAttribute("variantOptions", customerService.listVariantOptionsForFeedback());
             }
 
             setResultRows(req, activeUc, meta != null ? activeUc + " — " + meta.getTitle() : "Hồ sơ Khách hàng & Hạng VIP M02", rows);
@@ -313,6 +314,13 @@ public class CustomerServlet extends BaseServlet {
                 affected = r;
                 successMsg = "Đã điều chỉnh điểm thưởng (" + (delta > 0 ? "+" : "") + delta + " điểm)";
             }
+        } else if ("addSizeFeedback".equals(action)) {
+            tab = "reviews";
+            affected = customerService.addSizeFeedback(cid,
+                    RequestUtil.getInt(req, "variantId", 1),
+                    RequestUtil.getString(req, "fitResult", "FIT_PERFECTLY"),
+                    RequestUtil.getString(req, "comment", "Mặc vừa vặn"));
+            successMsg = affected > 0 ? "Đã lưu phản hồi độ vừa vặn Size (UC205)" : "Không thể lưu phản hồi";
         } else if ("moderateReview".equals(action)) {
             tab = "reviews";
             String st = RequestUtil.getString(req, "newStatus", "APPROVED");

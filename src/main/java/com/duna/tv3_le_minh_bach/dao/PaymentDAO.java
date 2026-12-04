@@ -103,6 +103,45 @@ public class PaymentDAO extends BaseDAO {
         return queryRows(sql, orderId, orderId, pat, pat, pat, pat);
     }
 
+    public List<Map<String, Object>> uc133_135_filterTransactions(String keyword, String methodCode, String payStatus) {
+        String pat = likePattern(keyword);
+        String mc = methodCode == null ? "" : methodCode.trim().toUpperCase();
+        String st = payStatus == null ? "" : payStatus.trim().toUpperCase();
+        String sql = "SELECT TOP 100 p.payment_id, p.order_id, o.order_code, m.method_name, m.method_code, "
+                + "ISNULL(NULLIF(p.transaction_ref, ''), '-') AS transaction_ref, p.amount, p.status, "
+                + "CONVERT(VARCHAR(16), ISNULL(p.paid_at, o.ordered_at), 120) AS paid_at "
+                + "FROM payments p JOIN orders o ON p.order_id = o.order_id JOIN payment_methods m ON p.method_id = m.method_id "
+                + "WHERE (? = '' OR m.method_code = ?) AND (? = '' OR p.status = ?) "
+                + "AND (m.method_name LIKE ? OR m.method_code LIKE ? OR o.order_code LIKE ? OR ISNULL(p.transaction_ref, '') LIKE ?) "
+                + "ORDER BY p.payment_id DESC";
+        return queryRows(sql, mc, mc, st, st, pat, pat, pat, pat);
+    }
+
+    public int uc130_confirmPaymentSuccess(long paymentId) {
+        int u = executeUpdate("UPDATE payments SET status = 'SUCCESS', paid_at = GETDATE() WHERE payment_id = ?", paymentId);
+        if (u > 0) {
+            executeUpdate("UPDATE orders SET payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = (SELECT order_id FROM payments WHERE payment_id = ?)", paymentId);
+        }
+        return u;
+    }
+
+    public int uc132_updateTxRef(long paymentId, String txRef) {
+        if (txRef == null || txRef.trim().isEmpty()) return 0;
+        return executeUpdate("UPDATE payments SET transaction_ref = ? WHERE payment_id = ?", txRef.trim(), paymentId);
+    }
+
+    public int uc136_140_updatePaymentStatus(long paymentId, String status) {
+        String st = status == null ? "" : status.trim().toUpperCase();
+        if (!"SUCCESS".equals(st) && !"PENDING".equals(st) && !"FAILED".equals(st) && !"REFUNDED".equals(st)) return 0;
+        return executeUpdate("UPDATE payments SET status = ? WHERE payment_id = ?", st, paymentId);
+    }
+
+    public List<Map<String, Object>> uc141_listRefunds() {
+        return queryRows("SELECT TOP 100 r.refund_id, r.order_id, o.order_code, r.return_id, r.amount, r.refund_method, r.status, "
+                + "CONVERT(VARCHAR(16), r.processed_at, 120) AS processed_at "
+                + "FROM refunds r LEFT JOIN orders o ON r.order_id = o.order_id ORDER BY r.refund_id DESC");
+    }
+
     public List<Map<String, Object>> listPayableOrders() {
         return queryRows(
                 "SELECT TOP 50 o.order_id, o.order_code, o.receiver_name, CAST(o.total_amount AS BIGINT) AS total_amount, "

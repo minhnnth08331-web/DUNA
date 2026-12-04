@@ -99,4 +99,12 @@ public class FinanceReportService {
     public int recordStaffAuditLog(int userId, String actionCode, String entityName, String entityId, String oldVal, String newVal) {
         return financeDAO.uc244_recordStaffAuditLog(userId, actionCode, entityName, entityId, oldVal, newVal);
     }
+
+    public List<Map<String, Object>> stylingEngineConversion(int topDays) {
+        return financeDAO.uc248_stylingEngineConversion(topDays);
+    }
+
+    public List<Map<String, Object>> topOutfitPerformance(int outfitId) {
+        return financeDAO.uc249_topOutfitPerformance(outfitId);
+    }
 }

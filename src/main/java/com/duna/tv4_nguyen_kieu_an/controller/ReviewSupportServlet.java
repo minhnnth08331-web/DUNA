@@ -26,7 +26,7 @@ public class ReviewSupportServlet extends BaseServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
         boolean isSupport = "/support".equals(servletPath);
-        String uc = RequestUtil.getString(req, "uc", isSupport ? "UC191" : "UC186");
+        String uc = RequestUtil.getString(req, "uc", isSupport ? "UC236" : "UC230").toUpperCase();
         String keyword = RequestUtil.getString(req, "keyword", "");
         String statusFilter = RequestUtil.getString(req, "status", "");
         String sortBy = RequestUtil.getString(req, "sortBy", "default");
@@ -40,14 +40,21 @@ public class ReviewSupportServlet extends BaseServlet {
             rows = service.getReviewSummary();
         } else if ("UC195".equalsIgnoreCase(uc)) {
             rows = service.listFaqs(keyword, sortBy);
+        } else if ("UC186".equalsIgnoreCase(uc)) {
+            rows = service.listPendingReviews(keyword);
         } else if (isSupport) {
             rows = service.listTickets(keyword, statusFilter);
         } else {
-            rows = service.listPendingReviews(keyword);
+            rows = service.listAllReviews(keyword);
         }
         if (wantsJson(req)) {
             writeOkJson(resp, uc, "Thanh cong", rows);
             return;
+        }
+        if (!isSupport) {
+            req.setAttribute("productsList", service.listProductsForReview());
+            req.setAttribute("usersList", service.listUsersForReview());
+            req.setAttribute("reviewSummary", service.getReviewSummary());
         }
 
         if (isSupport && !"UC195".equalsIgnoreCase(uc)) {
@@ -78,12 +85,24 @@ public class ReviewSupportServlet extends BaseServlet {
         String msg = "Thao tác hoàn tất";
         String extraParams = "";
 
-        if ("approveReview".equals(action)) {
+        if ("submitReview".equals(action)) {
+            ucTab = "UC230";
+            res = service.submitReview(
+                    RequestUtil.getInt(req, "productId", 1),
+                    RequestUtil.getInt(req, "reviewUserId", userId),
+                    RequestUtil.getInt(req, "rating", 5),
+                    RequestUtil.getString(req, "title", "Đánh giá sản phẩm DUNA"),
+                    RequestUtil.getString(req, "content", ""),
+                    RequestUtil.getString(req, "fitFeedback", "TRUE_TO_SIZE"));
+            msg = res > 0 ? "Đã gửi đánh giá sản phẩm mới (UC229)" : "Không thể gửi đánh giá";
+        } else if ("approveReview".equals(action)) {
+            if (ucTab.isEmpty()) ucTab = "UC230";
             res = service.approveReview(RequestUtil.getInt(req, "reviewId", 0));
-            msg = res > 0 ? "Đã duyệt hiển thị đánh giá" : "Không tìm thấy đánh giá chờ duyệt";
+            msg = res > 0 ? "Đã duyệt hiển thị đánh giá (UC231)" : "Không tìm thấy đánh giá";
         } else if ("rejectReview".equals(action)) {
+            if (ucTab.isEmpty()) ucTab = "UC230";
             res = service.rejectReview(RequestUtil.getInt(req, "reviewId", 0));
-            msg = res > 0 ? "Đã từ chối / ẩn đánh giá" : "Không thể cập nhật đánh giá";
+            msg = res > 0 ? "Đã ẩn bình luận vi phạm (UC231)" : "Không thể cập nhật đánh giá";
         } else if ("createTicket".equals(action)) {
             String subject = RequestUtil.getString(req, "subject", "");
             String message = RequestUtil.getString(req, "message", "");

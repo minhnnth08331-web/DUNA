@@ -252,13 +252,18 @@ public class OrderServlet extends BaseServlet {
 
         String search = RequestUtil.getString(req, "search", RequestUtil.getString(req, "keyword", ""));
         if ("/orders".equals(req.getServletPath()) && view.isEmpty()) {
-            String uc = RequestUtil.getString(req, "uc", "UC104").toUpperCase();
+            String uc = RequestUtil.getString(req, "uc", "UC108").toUpperCase();
             UcRegistry.UcMeta meta = UcRegistry.findByCode(uc);
-            List<Map<String, Object>> rows = Tv2UcDispatcher.execute(uc, req);
+            List<Map<String, Object>> rows = "UC113".equals(uc)
+                    ? orderDAO.listRecentOrderStatusLogs()
+                    : orderService.listOrders(search, 0, 100);
             if (wantsJson(req)) {
                 writeOkJson(resp, uc, "Thanh cong", rows);
                 return;
             }
+            req.setAttribute("variantsList", orderService.listVariantsForExchange());
+            req.setAttribute("customersList", customerService.listCustomerDropdown());
+            req.setAttribute("vouchersList", promotionService.listVouchers(""));
             setResultRows(req, uc, meta != null ? uc + " — " + meta.getTitle() : "Nghiệp vụ Đơn hàng & Hóa đơn VAT M06", rows);
             forwardView(req, resp, "/WEB-INF/views/tv2_nguyen_duc_anh/orders.jsp");
             return;
@@ -308,6 +313,22 @@ public class OrderServlet extends BaseServlet {
             res.put("newVat", vatPct);
             res.put("message", "Đã lưu mức thuế VAT " + (int) vatPct + "% vào hệ thống thành công!");
             writeJson(resp, 200, res);
+            return;
+        }
+
+        if ("createFullOrder".equalsIgnoreCase(action)) {
+            long oid = orderDAO.createOrderFromVariant(
+                    RequestUtil.getInt(req, "customerId", 1),
+                    userId,
+                    RequestUtil.getInt(req, "variantId", 1),
+                    RequestUtil.getInt(req, "quantity", 1),
+                    RequestUtil.getString(req, "receiverName", "Khách đặt hàng"),
+                    RequestUtil.getString(req, "receiverPhone", "0912345678"),
+                    RequestUtil.getString(req, "shippingAddress", "Hà Nội"),
+                    RequestUtil.getString(req, "voucherCode", ""),
+                    "Đơn đặt đa kênh (UC108–113)");
+            resp.sendRedirect(req.getContextPath() + "/orders?uc=UC109&flashType=" + (oid > 0 ? "success" : "error")
+                    + "&flashMessage=" + java.net.URLEncoder.encode(oid > 0 ? "Đã tạo đơn hàng #" + oid + ", trừ kho & ghi lịch sử trạng thái!" : "Không thể tạo đơn", "UTF-8"));
             return;
         }
 
@@ -376,12 +397,19 @@ public class OrderServlet extends BaseServlet {
         }
 
         if ("createPendingPosOrder".equalsIgnoreCase(action)) {
-            Map<String, Object> created = orderDAO.createEmptyPosOrder(userId);
-            created.put("pendingOrders", orderDAO.listActivePosPendingOrders());
-            created.put("pendingCount", orderDAO.countActivePosPendingOrders());
-            created.put("maxPending", OrderDAO.MAX_POS_PENDING_ORDERS);
-            int statusCode = Boolean.TRUE.equals(created.get("success")) ? 200 : 400;
-            writeJson(resp, statusCode, created);
+            Map<String, Object> created = new LinkedHashMap<>();
+            try {
+                created = orderDAO.createEmptyPosOrder(userId);
+                created.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+                created.put("pendingCount", orderDAO.countActivePosPendingOrders());
+                created.put("maxPending", OrderDAO.MAX_POS_PENDING_ORDERS);
+                int statusCode = Boolean.TRUE.equals(created.get("success")) ? 200 : 400;
+                writeJson(resp, statusCode, created);
+            } catch (Exception ex) {
+                created.put("success", Boolean.FALSE);
+                created.put("message", "Không thể tạo hóa đơn mới: " + ex.getMessage());
+                writeJson(resp, 500, created);
+            }
             return;
         }
 

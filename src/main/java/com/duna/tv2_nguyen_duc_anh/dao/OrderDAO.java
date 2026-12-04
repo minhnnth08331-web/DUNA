@@ -72,13 +72,29 @@ public class OrderDAO extends BaseDAO {
         return queryRows(sql, customerId, likePattern(keyword));
     }
 
-    // UC109: Tao ma don hang tu dong theo ngay (DNyyMMdd-xxxx)
+    // UC109: Tao ma don hang tu dong theo ngay (DNyyMMdd-xxxx), chong trung khi co don nhap bi xoa
     public String uc109_generateNextOrderCode() {
-        String sql = "SELECT 'DN' + CONVERT(VARCHAR(6), GETDATE(), 12) + '-' "
-                + "+ RIGHT('0000' + CAST(COUNT(*) + 1 AS VARCHAR(4)), 4) AS next_order_code "
-                + "FROM orders WHERE CAST(ordered_at AS DATE) = CAST(GETDATE() AS DATE)";
-        Map<String, Object> row = queryFirstRow(sql);
-        return row == null ? "DN000000-0001" : String.valueOf(row.get("next_order_code"));
+        String ymd = queryOne("SELECT CONVERT(VARCHAR(6), GETDATE(), 12)", rs -> rs.getString(1));
+        if (ymd == null || ymd.trim().isEmpty()) {
+            ymd = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"));
+        }
+        String dnPat = "DN" + ymd + "-%";
+        String posPat = "POS" + ymd + "-%";
+        int maxSeq = queryInt(
+                "SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(order_code, CHARINDEX('-', order_code) + 1, 10) AS INT)), 0) "
+                        + "FROM orders WHERE (order_code LIKE ? OR order_code LIKE ?) AND CHARINDEX('-', order_code) > 0",
+                dnPat, posPat);
+        int seq = Math.max(0, maxSeq) + 1;
+        for (int attempt = 0; attempt < 100; attempt++) {
+            String suffix = String.format("%04d", seq);
+            String dnCode = "DN" + ymd + "-" + suffix;
+            String posCode = "POS" + ymd + "-" + suffix;
+            if (queryInt("SELECT COUNT(*) FROM orders WHERE order_code = ? OR order_code = ?", dnCode, posCode) == 0) {
+                return dnCode;
+            }
+            seq++;
+        }
+        return "DN" + ymd + "-" + (System.currentTimeMillis() % 10000L);
     }
 
     // UC110: Dat hang online tu gio hang: tao don, chi tiet don va giu cho ton kho
@@ -115,6 +131,68 @@ public class OrderDAO extends BaseDAO {
                         + "shipping_address, subtotal, shipping_fee, total_amount, note) "
                         + "VALUES (?, ?, ?, 'PHONE', ?, ?, ?, ?, ?, ?, ?)",
                 orderCode, customerId, staffUserId, receiverName, receiverPhone, address, subtotal, shipFee, subtotal + shipFee, note);
+    }
+
+    public long createOrderFromVariant(int customerId, int staffUserId, int variantId, int qty,
+                                       String receiverName, String receiverPhone, String address,
+                                       String voucherCode, String note) {
+        Map<String, Object> v = queryFirstRow(
+                "SELECT pv.variant_id, pv.sku, pv.price, p.product_name FROM product_variants pv "
+                        + "JOIN products p ON pv.product_id = p.product_id WHERE pv.variant_id = ?", variantId);
+        if (v == null || qty <= 0) return 0;
+        double unitPrice = ((Number) v.get("price")).doubleValue();
+        double subtotal = unitPrice * qty;
+        double discount = 0;
+        Integer voucherId = null;
+        if (voucherCode != null && !voucherCode.trim().isEmpty()) {
+            Map<String, Object> vou = queryFirstRow(
+                    "SELECT TOP 1 voucher_id, discount_type, discount_value, ISNULL(max_discount_amount, 0) AS max_disc "
+                            + "FROM vouchers WHERE UPPER(voucher_code) = UPPER(?) AND is_active = 1 AND ISNULL(min_order_value, 0) <= ?",
+                    voucherCode.trim(), subtotal);
+            if (vou != null) {
+                voucherId = ((Number) vou.get("voucher_id")).intValue();
+                double dval = ((Number) vou.get("discount_value")).doubleValue();
+                double maxD = ((Number) vou.get("max_disc")).doubleValue();
+                if ("PERCENT".equalsIgnoreCase(String.valueOf(vou.get("discount_type")))) {
+                    discount = Math.round(subtotal * dval / 100.0);
+                    if (maxD > 0 && discount > maxD) discount = maxD;
+                } else {
+                    discount = Math.min(subtotal, dval);
+                }
+            }
+        }
+        double afterDisc = Math.max(0, subtotal - discount);
+        double tax = Math.round(afterDisc * 0.08);
+        double total = afterDisc + tax;
+        String orderCode = uc109_generateNextOrderCode();
+        long orderId = executeInsertGetId(
+                "INSERT INTO orders (order_code, customer_id, user_id, handled_by, channel, receiver_name, receiver_phone, "
+                        + "shipping_address, subtotal, discount_amount, tax_amount, total_amount, voucher_id, note, status, payment_status) "
+                        + "VALUES (?, ?, ISNULL((SELECT user_id FROM customers WHERE customer_id = ?), ?), ?, 'WEB', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 'UNPAID')",
+                orderCode, customerId > 0 ? customerId : null, customerId, staffUserId, staffUserId,
+                receiverName, receiverPhone, address, subtotal, discount, tax, total, voucherId, note);
+        if (orderId > 0) {
+            executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    orderId, variantId, v.get("product_name"), v.get("sku"), qty, unitPrice, subtotal);
+            executeUpdate("UPDATE inventories SET stock_quantity = CASE WHEN stock_quantity >= ? THEN stock_quantity - ? ELSE 0 END WHERE variant_id = ?",
+                    qty, qty, variantId);
+            if (voucherId != null) {
+                executeUpdate("INSERT INTO voucher_usages (voucher_id, user_id, order_id, discount_amount) "
+                        + "VALUES (?, ISNULL((SELECT user_id FROM customers WHERE customer_id = ?), ?), ?, ?)",
+                        voucherId, customerId, staffUserId, orderId, discount);
+                executeUpdate("UPDATE vouchers SET used_count = used_count + 1 WHERE voucher_id = ?", voucherId);
+            }
+            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, NULL, 'PENDING', ?, N'Khởi tạo đơn hàng mới (UC108–113)')",
+                    orderId, staffUserId);
+        }
+        return orderId;
+    }
+
+    public List<Map<String, Object>> listRecentOrderStatusLogs() {
+        return queryRows("SELECT TOP 50 h.history_id, o.order_code, h.old_status, h.new_status, "
+                + "ISNULL(u.full_name, N'Hệ thống') AS changed_by_name, h.note, h.changed_at "
+                + "FROM order_status_histories h JOIN orders o ON h.order_id = o.order_id "
+                + "LEFT JOIN users u ON h.changed_by = u.user_id ORDER BY h.history_id DESC");
     }
 
     // UC112-UC113: Cap nhat trang thai don hang va ghi nhan lich su

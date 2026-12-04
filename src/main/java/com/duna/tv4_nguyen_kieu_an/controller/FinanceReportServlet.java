@@ -59,6 +59,12 @@ public class FinanceReportServlet extends BaseServlet {
             rows = financeService.inventoryValuation();
         } else if ("UC244".equalsIgnoreCase(uc) || "UC245".equalsIgnoreCase(uc)) {
             rows = financeService.listStaffAuditLogs(keyword, from, to);
+        } else if ("UC247".equalsIgnoreCase(uc) || "UC243".equalsIgnoreCase(uc)) {
+            rows = financeService.cancellationReturnRate(year);
+        } else if ("UC248".equalsIgnoreCase(uc)) {
+            rows = financeService.stylingEngineConversion(30);
+        } else if ("UC249".equalsIgnoreCase(uc)) {
+            rows = financeService.topOutfitPerformance(RequestUtil.getInt(req, "outfitId", 0));
         } else {
             rows = financeService.topVipCustomers();
         }

@@ -51,19 +51,44 @@ public class ReturnRequestDAO extends BaseDAO {
         return returnId;
     }
 
-    // UC123: Xem danh sach yeu cau doi tra dang cho xu ly
+    // UC123 / UC147-149 / UC156-157: Xem danh sach yeu cau doi tra kem so ngay mua, bien the doi & chenh lech gia
     public List<Map<String, Object>> uc123_listReturnRequests(String status, String codeKeyword) {
-        String sql = "SELECT r.return_id, r.return_code, o.order_code, c.full_name, r.request_type, r.reason, r.status, "
-                + "ISNULL(ri.variant_id, 1) AS variant_id, ISNULL(ri.quantity, 1) AS quantity, r.created_at "
+        String sql = "SELECT r.return_id, r.return_code, r.order_id, o.order_code, c.full_name, r.request_type, r.reason, r.status, "
+                + "DATEDIFF(DAY, o.created_at, GETDATE()) AS days_since_purchase, "
+                + "ISNULL(ri.variant_id, 1) AS variant_id, ISNULL(ri.quantity, 1) AS quantity, "
+                + "ISNULL(ri.exchange_variant_id, 0) AS exchange_variant_id, "
+                + "ISNULL(ri.old_price, 0) AS old_price, ISNULL(ri.new_price, 0) AS new_price, "
+                + "ISNULL((ri.new_price - ri.old_price) * ABS(ri.quantity), 0) AS price_diff, "
+                + "ISNULL(ri.new_label, '-') AS exchange_label, ISNULL(ri.condition_note, '') AS condition_note, r.created_at "
                 + "FROM return_requests r JOIN orders o ON r.order_id = o.order_id "
                 + "LEFT JOIN customers c ON r.customer_id = c.customer_id "
-                + "OUTER APPLY (SELECT TOP 1 rri.quantity, oi.variant_id FROM return_request_items rri "
-                + "  JOIN order_items oi ON rri.order_item_id = oi.order_item_id WHERE rri.return_id = r.return_id) ri "
+                + "OUTER APPLY (SELECT TOP 1 rri.quantity, rri.exchange_variant_id, rri.condition_note, oi.variant_id, oi.unit_price AS old_price, "
+                + "  exv.price AS new_price, (p2.product_name + ' (' + c2.color_name + '/' + s2.size_code + ')') AS new_label "
+                + "  FROM return_request_items rri "
+                + "  JOIN order_items oi ON rri.order_item_id = oi.order_item_id "
+                + "  LEFT JOIN product_variants exv ON rri.exchange_variant_id = exv.variant_id "
+                + "  LEFT JOIN products p2 ON exv.product_id = p2.product_id "
+                + "  LEFT JOIN colors c2 ON exv.color_id = c2.color_id "
+                + "  LEFT JOIN sizes s2 ON exv.size_id = s2.size_id "
+                + "  WHERE rri.return_id = r.return_id) ri "
                 + "WHERE (? = '' OR r.status = ?) AND (r.return_code LIKE ? OR o.order_code LIKE ? OR ISNULL(c.full_name, N'') LIKE ?) "
                 + "ORDER BY r.created_at DESC";
         String st = status == null ? "" : status.trim();
         String kw = likePattern(codeKeyword);
         return queryRows(sql, st, st, kw, kw, kw);
+    }
+
+    public List<Map<String, Object>> helper_listVariantsForExchange() {
+        return queryRows("SELECT TOP 200 pv.variant_id, p.product_code, p.product_name, c.color_name, s.size_code, "
+                + "CAST(pv.price AS BIGINT) AS price, ISNULL(inv.stock_quantity, 0) AS stock_qty "
+                + "FROM product_variants pv JOIN products p ON pv.product_id = p.product_id "
+                + "JOIN colors c ON pv.color_id = c.color_id JOIN sizes s ON pv.size_id = s.size_id "
+                + "LEFT JOIN inventories inv ON pv.variant_id = inv.variant_id "
+                + "WHERE pv.is_active = 1 ORDER BY p.product_code ASC, pv.variant_id ASC");
+    }
+
+    public int uc146_setExchangeVariant(int returnId, int exchangeVariantId) {
+        return executeUpdate("UPDATE return_request_items SET exchange_variant_id = ? WHERE return_id = ?", exchangeVariantId, returnId);
     }
 
     // UC124: Duyet yeu cau doi tra hang cua khach

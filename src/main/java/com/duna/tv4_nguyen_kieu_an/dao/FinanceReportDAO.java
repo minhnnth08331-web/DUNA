@@ -209,12 +209,12 @@ public class FinanceReportDAO extends BaseDAO {
     // UC245: Tra cuu nhat ky thao tac nhan vien (thanh toan, sua gia, don hang...)
     public List<Map<String, Object>> uc245_listStaffAuditLogs(String keyword, String fromDate, String toDate) {
         String kw = likePattern(keyword);
-        String sql = "SELECT TOP 100 al.audit_id, ISNULL(u.username, 'SYSTEM') AS staff_code, "
+        String sql = "SELECT TOP 100 al.audit_id, ISNULL(u.email, 'SYSTEM') AS staff_code, "
                 + "ISNULL(u.full_name, N'Hệ thống') AS staff_name, al.action, al.entity_name, al.entity_id, "
                 + "al.old_value, al.new_value, al.created_at "
                 + "FROM audit_logs al LEFT JOIN users u ON al.user_id = u.user_id "
                 + "WHERE CAST(al.created_at AS DATE) BETWEEN ? AND ? "
-                + "AND (al.action LIKE ? OR al.entity_name LIKE ? OR ISNULL(u.full_name, N'') LIKE ? OR ISNULL(u.username, '') LIKE ? OR ISNULL(al.new_value, N'') LIKE ?) "
+                + "AND (al.action LIKE ? OR al.entity_name LIKE ? OR ISNULL(u.full_name, N'') LIKE ? OR ISNULL(u.email, '') LIKE ? OR ISNULL(al.new_value, N'') LIKE ?) "
                 + "ORDER BY al.audit_id DESC";
         return queryRows(sql, fromDate, toDate, kw, kw, kw, kw, kw);
     }
@@ -227,5 +227,21 @@ public class FinanceReportDAO extends BaseDAO {
         return executeUpdate(
                 "INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)",
                 userId > 0 ? userId : 1, actionCode.trim(), entityName.trim(), entityId, oldVal, newVal);
+    }
+
+    // UC248: Hieu qua chuyen doi Engine Goi y Outfit
+    public List<Map<String, Object>> uc248_stylingEngineConversion(int topDays) {
+        int n = topDays > 0 ? Math.min(topDays, 365) : 30;
+        return queryRows("SELECT TOP " + n + " stat_date, total_outfit_recommendations, outfit_to_cart_conversions, conversion_rate_percent "
+                + "FROM styling_engine_analytics ORDER BY stat_date DESC");
+    }
+
+    // UC249: Xep hang Outfit ban chay nhat
+    public List<Map<String, Object>> uc249_topOutfitPerformance(int outfitId) {
+        return queryRows("SELECT o.outfit_id, o.outfit_code, o.outfit_name, opa.view_count, opa.add_to_cart_count, "
+                + "opa.purchased_count, opa.total_revenue_generated, opa.stat_month "
+                + "FROM outfit_performance_analytics opa JOIN outfits o ON opa.outfit_id = o.outfit_id "
+                + "WHERE (? <= 0 OR opa.outfit_id = ?) ORDER BY opa.purchased_count DESC, opa.total_revenue_generated DESC",
+                outfitId, outfitId);
     }
 }

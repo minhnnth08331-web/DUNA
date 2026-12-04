@@ -465,7 +465,7 @@ function openInvActionModal(mode, btn) {
     var iaSel = document.getElementById('iaVarSelect');
     if (iaSel && d.vid && d.wh) {
         iaSel.value = d.vid + '-' + d.wh;
-        if (window.jQuery && jQuery.fn.select2) jQuery(iaSel).trigger('change.select2');
+        if (window.dunaSyncSelect2) window.dunaSyncSelect2(iaSel);
     }
     document.getElementById('iaSku').textContent = d.sku || '';
     document.getElementById('iaCurStock').textContent = d.stock || '0';
@@ -494,7 +494,7 @@ function openInvActionModal(mode, btn) {
     openInvModal('modalInvAction');
 }
 function switchInvActionVariant(sel) {
-    if (!sel || sel.selectedIndex < 0) return;
+    if (!sel || sel.getAttribute('data-duna-s2-sync') === '1' || sel.selectedIndex < 0) return;
     openInvActionModal(document.getElementById('iaAction').value || 'restock', sel.options[sel.selectedIndex]);
 }
 
@@ -506,7 +506,7 @@ function openReserveModal(btn) {
     var irSel = document.getElementById('irVarSelect');
     if (irSel && d.vid && d.wh) {
         irSel.value = d.vid + '-' + d.wh;
-        if (window.jQuery && jQuery.fn.select2) jQuery(irSel).trigger('change.select2');
+        if (window.dunaSyncSelect2) window.dunaSyncSelect2(irSel);
     }
     document.getElementById('irSku').textContent = d.sku || '';
     document.getElementById('irCurRes').textContent = d.reserved || '0';
@@ -514,7 +514,7 @@ function openReserveModal(btn) {
     openInvModal('modalInvReserve');
 }
 function switchInvReserveVariant(sel) {
-    if (!sel || sel.selectedIndex < 0) return;
+    if (!sel || sel.getAttribute('data-duna-s2-sync') === '1' || sel.selectedIndex < 0) return;
     openReserveModal(sel.options[sel.selectedIndex]);
 }
 
@@ -526,14 +526,14 @@ function openThresholdModal(btn) {
     var itSel = document.getElementById('itVarSelect');
     if (itSel && d.vid && d.wh) {
         itSel.value = d.vid + '-' + d.wh;
-        if (window.jQuery && jQuery.fn.select2) jQuery(itSel).trigger('change.select2');
+        if (window.dunaSyncSelect2) window.dunaSyncSelect2(itSel);
     }
     document.getElementById('itSku').textContent = d.sku || '';
     document.getElementById('itThreshold').value = d.threshold || '5';
     openInvModal('modalInvThreshold');
 }
 function switchInvThresholdVariant(sel) {
-    if (!sel || sel.selectedIndex < 0) return;
+    if (!sel || sel.getAttribute('data-duna-s2-sync') === '1' || sel.selectedIndex < 0) return;
     openThresholdModal(sel.options[sel.selectedIndex]);
 }
 

@@ -94,6 +94,15 @@ public class PaymentRefundService {
         return paymentDAO.getDailyReconciliationSummary();
     }
 
+    public List<Map<String, Object>> filterTransactions(String kw, String methodCode, String payStatus) {
+        return paymentDAO.uc133_135_filterTransactions(kw, methodCode, payStatus);
+    }
+
+    public int confirmPaymentSuccess(long paymentId) { return paymentDAO.uc130_confirmPaymentSuccess(paymentId); }
+    public int updateTxRef(long paymentId, String txRef) { return paymentDAO.uc132_updateTxRef(paymentId, txRef); }
+    public int updatePaymentStatus(long paymentId, String status) { return paymentDAO.uc136_140_updatePaymentStatus(paymentId, status); }
+    public List<Map<String, Object>> listRefunds() { return paymentDAO.uc141_listRefunds(); }
+
     public Map<String, Object> processPosPayment(long orderId, String methodCode, double amountReceived, String txRef, int staffUserId) {
         return paymentDAO.processPosPayment(orderId, methodCode, amountReceived, txRef, staffUserId);
     }

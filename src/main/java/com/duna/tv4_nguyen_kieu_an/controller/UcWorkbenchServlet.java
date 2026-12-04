@@ -132,7 +132,7 @@ public class UcWorkbenchServlet extends BaseServlet {
         }
 
         boolean fromHub = "hub".equalsIgnoreCase(req.getParameter("from"));
-        if (fromHub || "/users".equals(meta.getRoute())) {
+        if (fromHub) {
             prepareHubAttributes(req);
             forwardView(req, resp, "/WEB-INF/views/common/uc-hub.jsp");
             return;

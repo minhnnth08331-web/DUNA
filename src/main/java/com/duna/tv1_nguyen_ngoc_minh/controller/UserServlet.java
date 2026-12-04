@@ -1,13 +1,16 @@
 package com.duna.tv1_nguyen_ngoc_minh.controller;
 
 import com.duna.common.util.BaseServlet;
+import com.duna.common.util.PasswordUtil;
 import com.duna.common.util.RequestUtil;
 import com.duna.tv1_nguyen_ngoc_minh.service.AuthAccountService;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.List;
@@ -44,6 +47,33 @@ public class UserServlet extends BaseServlet {
         if ("UC014".equals(uc) || "UC015".equals(uc)) {
             boolean onlyFailed = "UC015".equals(uc) || "1".equals(req.getParameter("onlyFailed"));
             rows = authService.listLoginHistories(keyword, onlyFailed);
+        } else if ("UC064".equals(uc) || "UC065".equals(uc) || "UC066".equals(uc) || "UC067".equals(uc)) {
+            List<Map<String, Object>> allAccs = authService.filterUsersPaged("", "", keyword, 0, 200);
+            req.setAttribute("authTestUsers", allAccs);
+            rows = allAccs;
+            int chkUid = RequestUtil.getInt(req, "checkUserId", 0);
+            if (chkUid > 0) {
+                req.setAttribute("checkedProfile", authService.getUserProfile(chkUid));
+            }
+            Cookie[] cookies = req.getCookies();
+            String rememberVal = "";
+            if (cookies != null) {
+                for (Cookie c : cookies) {
+                    if ("yn_user".equals(c.getName())) {
+                        rememberVal = c.getValue();
+                        break;
+                    }
+                }
+            }
+            req.setAttribute("rememberCookieVal", rememberVal);
+            HttpSession sess = req.getSession(false);
+            if (sess != null) {
+                Object flashAuth = sess.getAttribute("authFlashResult");
+                if (flashAuth != null) {
+                    req.setAttribute("authFlashResult", flashAuth);
+                    sess.removeAttribute("authFlashResult");
+                }
+            }
         } else if ("UC021".equals(uc) || "UC079".equals(uc) || "UC080".equals(uc) || "UC081".equals(uc) || "UC082".equals(uc) || "UC083".equals(uc)) {
             rows = authService.listAddresses(userId);
         } else if ("UC025".equals(uc)) {
@@ -163,6 +193,37 @@ public class UserServlet extends BaseServlet {
                     RequestUtil.getInt(req, "addressId", 0),
                     RequestUtil.getString(req, "addressLine", ""));
             returnUc = "UC021&userId=" + uid;
+        } else if ("verifyAuthLogin".equals(action)) {
+            String loginId = RequestUtil.getString(req, "loginId", "");
+            String password = RequestUtil.getString(req, "password", "");
+            boolean rem = "1".equals(req.getParameter("rememberMe")) || "true".equalsIgnoreCase(req.getParameter("rememberMe"));
+            String hash = PasswordUtil.hashPassword(password);
+            Map<String, Object> matched = authService.login(loginId, password, req.getRemoteAddr(), "AuthCheckConsole");
+            HttpSession s = req.getSession(true);
+            if (matched != null) {
+                s.setAttribute("authFlashResult", "OK|Xác thực SHA-256 thành công cho tài khoản " + matched.get("email") + " (Vai trò: " + matched.get("role_code") + ", Trạng thái: " + matched.get("status") + ", Hash prefix: " + hash.substring(0, 12) + "...)");
+                if (rem) {
+                    Cookie ck = new Cookie("yn_user", URLEncoder.encode(String.valueOf(matched.get("email")), "UTF-8"));
+                    ck.setHttpOnly(true);
+                    ck.setMaxAge(7 * 24 * 3600);
+                    ck.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
+                    resp.addCookie(ck);
+                }
+                affected = 1;
+            } else {
+                s.setAttribute("authFlashResult", "FAIL|Đăng nhập thất bại cho \"" + loginId + "\": sai mật khẩu SHA-256 hoặc tài khoản đang bị KHÓA.");
+            }
+            returnUc = "UC064";
+        } else if ("setRememberCookie".equals(action)) {
+            String emailVal = RequestUtil.getString(req, "rememberEmail", "");
+            boolean clear = "1".equals(req.getParameter("clearCookie"));
+            Cookie ck = new Cookie("yn_user", clear ? "" : URLEncoder.encode(emailVal, "UTF-8"));
+            ck.setHttpOnly(true);
+            ck.setMaxAge(clear ? 0 : 7 * 24 * 3600);
+            ck.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
+            resp.addCookie(ck);
+            affected = 1;
+            returnUc = "UC066";
         } else if ("deleteAddress".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
             affected = authService.deleteAddress(RequestUtil.getInt(req, "addressId", 0));

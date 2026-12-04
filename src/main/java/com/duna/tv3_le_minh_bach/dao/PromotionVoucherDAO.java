@@ -593,4 +593,33 @@ public class PromotionVoucherDAO extends BaseDAO {
         out.put("status", "OK");
         return out;
     }
+
+    public List<Map<String, Object>> uc225_listVoucherUsageHistory(int voucherId, String kw) {
+        String p = likePattern(kw);
+        return queryRows("SELECT TOP 100 vu.usage_id, v.voucher_code, v.voucher_name, u.full_name, o.order_code, "
+                + "vu.discount_amount, CONVERT(VARCHAR(16), vu.used_at, 120) AS used_at "
+                + "FROM voucher_usages vu JOIN vouchers v ON vu.voucher_id = v.voucher_id "
+                + "JOIN users u ON vu.user_id = u.user_id JOIN orders o ON vu.order_id = o.order_id "
+                + "WHERE (? <= 0 OR vu.voucher_id = ?) AND (v.voucher_code LIKE ? OR o.order_code LIKE ? OR u.full_name LIKE ?) "
+                + "ORDER BY vu.usage_id DESC", voucherId, voucherId, p, p, p);
+    }
+
+    public List<Map<String, Object>> uc228_listVipCustomersForExport() {
+        return queryRows("SELECT c.customer_code, u.full_name, u.phone, mt.tier_name, mt.discount_percent, "
+                + "c.total_orders, c.total_spent, ISNULL(la.points_balance, 0) AS points_balance "
+                + "FROM customers c JOIN users u ON c.user_id = u.user_id "
+                + "JOIN membership_tiers mt ON c.tier_id = mt.tier_id "
+                + "LEFT JOIN loyalty_accounts la ON c.customer_id = la.customer_id "
+                + "WHERE mt.discount_percent > 0 OR c.total_spent > 0 ORDER BY c.total_spent DESC");
+    }
+
+    public int uc219_221_updateVoucherConfig(int voucherId, double minOrder, double maxDisc, int addDays, int usageLimit) {
+        return executeUpdate("UPDATE vouchers SET min_order_value = ?, max_discount_amount = ?, "
+                + "end_date = DATEADD(DAY, ?, end_date), usage_limit = ? WHERE voucher_id = ?",
+                minOrder, maxDisc > 0 ? maxDisc : null, addDays, Math.max(1, usageLimit), voucherId);
+    }
+
+    public int uc224_disableVoucherEarly(int voucherId) {
+        return executeUpdate("UPDATE vouchers SET is_active = 0, end_date = GETDATE() WHERE voucher_id = ?", voucherId);
+    }
 }

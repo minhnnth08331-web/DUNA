@@ -47,12 +47,15 @@
     </c:if>
 
     <div class="duna-tabs">
-        <a href="${pageContext.request.contextPath}/finance?uc=UC242" class="duna-tab ${activeUc == 'UC242' || activeUc == 'UC246' ? 'active' : ''}">Top khách hàng VIP</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC242" class="duna-tab ${activeUc == 'UC242' || activeUc == 'UC246' || activeUc == 'UC250' ? 'active' : ''}">Top khách hàng VIP</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC231" class="duna-tab ${activeUc == 'UC231' ? 'active' : ''}">Chi phí vận hành</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC236" class="duna-tab ${activeUc == 'UC236' ? 'active' : ''}">Doanh thu theo tháng</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC247" class="duna-tab ${activeUc == 'UC247' || activeUc == 'UC243' ? 'active' : ''}">Tỷ lệ hủy đơn &amp; Đổi trả</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC248" class="duna-tab ${activeUc == 'UC248' ? 'active' : ''}">Hiệu quả Gợi ý Outfit</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC249" class="duna-tab ${activeUc == 'UC249' ? 'active' : ''}">Top Outfit bán chạy</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC240" class="duna-tab ${activeUc == 'UC240' ? 'active' : ''}">Lợi nhuận gộp sản phẩm</a>
         <a href="${pageContext.request.contextPath}/finance?uc=UC241" class="duna-tab ${activeUc == 'UC241' ? 'active' : ''}">Định giá tồn kho</a>
-        <a href="${pageContext.request.contextPath}/finance?uc=UC245" class="duna-tab ${activeUc == 'UC244' || activeUc == 'UC245' ? 'active' : ''}">Nhật ký thao tác NV (UC245)</a>
+        <a href="${pageContext.request.contextPath}/finance?uc=UC245" class="duna-tab ${activeUc == 'UC244' || activeUc == 'UC245' ? 'active' : ''}">Nhật ký kiểm toán NV</a>
     </div>
 
     <div class="toolbar-section">
@@ -68,10 +71,10 @@
                     <button type="submit" class="btn btn-outline btn-sm">Lọc</button>
                 </form>
             </c:when>
-            <c:when test="${activeUc == 'UC236'}">
+            <c:when test="${activeUc == 'UC236' || activeUc == 'UC247' || activeUc == 'UC243'}">
                 <form method="get" action="${pageContext.request.contextPath}/finance" class="filter-form">
-                    <input type="hidden" name="uc" value="UC236">
-                    <span style="font-size:13px; color:var(--muted);">Thống kê đủ 12 tháng trong năm:</span>
+                    <input type="hidden" name="uc" value="${activeUc}">
+                    <span style="font-size:13px; color:var(--muted);">Thống kê 12 tháng trong năm:</span>
                     <select name="year" class="form-control" style="width:auto; min-width:120px;" onchange="this.form.submit()">
                         <option value="2026" ${year == 2026 ? 'selected' : ''}>Năm 2026</option>
                         <option value="2025" ${year == 2025 ? 'selected' : ''}>Năm 2025</option>
@@ -111,7 +114,7 @@
             </c:otherwise>
         </c:choose>
 
-        <div class="action-buttons" style="display:flex; gap:8px; align-items:center;">
+        <div class="action-buttons">
             <c:if test="${activeUc == 'UC231'}">
                 <button type="button" class="btn btn-primary btn-sm" onclick="toggleExpenseForm()">+ Ghi nhận chi phí</button>
             </c:if>
@@ -122,6 +125,34 @@
             </a>
         </div>
     </div>
+
+    <c:if test="${activeUc == 'UC244' || activeUc == 'UC245'}">
+        <div class="duna-card">
+            <h3 class="duna-card-title">Ghi nhận Audit Log kiểm toán thủ công</h3>
+            <form method="post" action="${pageContext.request.contextPath}/finance" class="duna-form-grid">
+                <input type="hidden" name="action" value="recordAudit">
+                <div class="duna-field">
+                    <label class="form-label">Mã hành động *</label>
+                    <input type="text" name="auditAction" class="form-control" value="PAYMENT_AUDIT" placeholder="VD: PAYMENT_AUDIT" required>
+                </div>
+                <div class="duna-field">
+                    <label class="form-label">Bảng dữ liệu *</label>
+                    <input type="text" name="entityName" class="form-control" value="payments" placeholder="VD: payments" required>
+                </div>
+                <div class="duna-field">
+                    <label class="form-label">ID bản ghi</label>
+                    <input type="text" name="entityId" class="form-control" value="1" placeholder="ID">
+                </div>
+                <div class="duna-field" style="grid-column:span 2;">
+                    <label class="form-label">Nội dung ghi nhận kiểm toán *</label>
+                    <input type="text" name="newValue" class="form-control" placeholder="Mô tả chi tiết thay đổi / kiểm toán..." required>
+                </div>
+                <div class="duna-field">
+                    <button type="submit" class="btn btn-primary btn-sm">+ Ghi Audit Log</button>
+                </div>
+            </form>
+        </div>
+    </c:if>
 
     <c:if test="${activeUc == 'UC231'}">
         <div id="expenseCreateBox" class="panel" style="display:none; padding:16px 20px; margin-bottom:14px;">

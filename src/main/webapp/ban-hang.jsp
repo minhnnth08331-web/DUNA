@@ -90,7 +90,7 @@
                             <span id="pendingCountBadge" class="badge ${initPendingCount >= 20 ? 'badge-danger' : 'badge-neutral'} font-mono" style="font-size: 11px;">Đang chờ: ${initPendingCount}/20</span>
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
-                            <button type="button" class="btn btn-outline btn-sm" onclick="cancelExpiredPosOrders()" title="Hủy các hóa đơn chờ quá 2 giờ (UC101)" style="white-space: nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="cancelExpiredPosOrders()" title="Hủy các hóa đơn chờ quá 2 giờ" style="white-space: nowrap;">
                                 Hủy đơn quá hạn
                             </button>
                             <button type="button" id="btnCreatePosOrder" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()"
@@ -1000,7 +1000,7 @@ function selectCustomer(kh) {
     var sel = document.getElementById('customerSelectBox');
     if (sel) {
         sel.value = kh.id;
-        if (window.jQuery && jQuery.fn.select2) jQuery(sel).trigger('change.select2');
+        if (window.dunaSyncSelect2) window.dunaSyncSelect2(sel);
     }
     var infoEl = document.getElementById('khSelectedInfo');
     infoEl.style.display = 'block';
@@ -1040,7 +1040,7 @@ function clearCustomer(skipModeSwitch) {
     if (sel) {
         sel.value = '';
         sel.selectedIndex = 0;
-        if (window.jQuery && jQuery.fn.select2) jQuery(sel).trigger('change.select2');
+        if (window.dunaSyncSelect2) window.dunaSyncSelect2(sel);
     }
     if (!skipModeSwitch) {
         var bW = document.getElementById('btnModeWalkin');
@@ -1061,6 +1061,7 @@ function clearCustomer(skipModeSwitch) {
 }
 
 function onSelectBoxChange(sel) {
+    if (!sel || sel.getAttribute('data-duna-s2-sync') === '1') return;
     var id = parseInt(sel.value, 10);
     if (!id) {
         clearCustomer();
@@ -1275,28 +1276,35 @@ function createNewPosInvoice(cb) {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
         body: 'action=createPendingPosOrder'
     })
-    .then(function(r) { return r.json(); })
+    .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    })
     .then(function(data) {
-        if (data && data.pendingOrders) {
-            renderPendingOrderTabs(data.pendingOrders, data.pendingCount);
-        }
-        if (data && data.success && data.orderId) {
-            document.getElementById('holdIdPost').value = data.orderId;
-            syncPosWorkspaceGate(data.orderCode || ('#' + data.orderId));
-            if (!cb) {
-                cart = [];
-                clearCustomer();
-                renderCart();
-                setTimeout(function() {
-                    var bc = document.getElementById('posBarcodeInput');
-                    if (bc) bc.focus();
-                }, 100);
+        try {
+            if (data && data.pendingOrders) {
+                renderPendingOrderTabs(data.pendingOrders, data.pendingCount);
             }
-            updatePosStepper(cart);
-            showFeedbackToast('Đã tạo hóa đơn mới #' + (data.orderCode || data.orderId));
-            if (cb) cb(data.orderId);
-        } else {
-            alert((data && data.message) ? data.message : 'Không thể tạo hóa đơn mới.');
+            if (data && data.success && data.orderId) {
+                document.getElementById('holdIdPost').value = data.orderId;
+                syncPosWorkspaceGate(data.orderCode || ('#' + data.orderId));
+                if (!cb) {
+                    cart = [];
+                    clearCustomer();
+                    renderCart();
+                    setTimeout(function() {
+                        var bc = document.getElementById('posBarcodeInput');
+                        if (bc) bc.focus();
+                    }, 100);
+                }
+                updatePosStepper(cart);
+                showFeedbackToast('Đã tạo hóa đơn mới #' + (data.orderCode || data.orderId));
+                if (cb) cb(data.orderId);
+            } else {
+                alert((data && data.message) ? data.message : 'Không thể tạo hóa đơn mới.');
+            }
+        } catch (uiErr) {
+            console.error('POS UI update error after createPendingPosOrder:', uiErr);
         }
     })
     .catch(function() { alert('Lỗi kết nối máy chủ khi tạo hóa đơn.'); })

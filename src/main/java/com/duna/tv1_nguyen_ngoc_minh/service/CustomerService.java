@@ -142,4 +142,6 @@ public class CustomerService {
         return customerDAO.listCustomerReviewsFiltered(kw, fit, sort);
     }
     public int setReviewStatus(int revId, String status) { return customerDAO.setReviewStatus(revId, status); }
+    public int addSizeFeedback(int cid, int vid, String fit, String comment) { return customerDAO.addSizeFeedback(cid, vid, fit, comment); }
+    public List<Map<String, Object>> listVariantOptionsForFeedback() { return customerDAO.listVariantOptionsForFeedback(); }
 }

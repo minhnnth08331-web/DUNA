@@ -23,21 +23,21 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Hồ sơ &amp; Bảo mật Tài khoản</h1>
-            <p class="page-subtitle">Cập nhật thông tin cá nhân, ảnh đại diện (UC088), đổi mật khẩu (UC068), xác thực OTP &amp; SĐT (UC069–UC071) và sổ địa chỉ (UC081–UC083)</p>
+            <p class="page-subtitle">Cập nhật thông tin cá nhân, ảnh đại diện, đổi mật khẩu, xác thực OTP &amp; SĐT và sổ địa chỉ nhận hàng</p>
         </div>
     </div>
 
     <div class="duna-tabs">
-        <a href="${pageContext.request.contextPath}/account?tab=profile" class="duna-tab ${activeTab == 'profile' ? 'active' : ''}">1. Hồ sơ &amp; Avatar (UC088)</a>
-        <a href="${pageContext.request.contextPath}/account?tab=security" class="duna-tab ${activeTab == 'security' ? 'active' : ''}">2. Đổi mật khẩu &amp; OTP / SĐT (UC068–UC071)</a>
-        <a href="${pageContext.request.contextPath}/account?tab=addresses" class="duna-tab ${activeTab == 'addresses' ? 'active' : ''}">3. Sổ địa chỉ nhận hàng (UC081–UC083)</a>
+        <a href="${pageContext.request.contextPath}/account?tab=profile" class="duna-tab ${activeTab == 'profile' ? 'active' : ''}">1. Hồ sơ &amp; Avatar</a>
+        <a href="${pageContext.request.contextPath}/account?tab=security" class="duna-tab ${activeTab == 'security' ? 'active' : ''}">2. Đổi mật khẩu &amp; OTP / SĐT</a>
+        <a href="${pageContext.request.contextPath}/account?tab=addresses" class="duna-tab ${activeTab == 'addresses' ? 'active' : ''}">3. Sổ địa chỉ nhận hàng</a>
     </div>
 
     <c:choose>
         <c:when test="${activeTab == 'security'}">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;">
-                <div class="panel" style="padding:20px;">
-                    <h3 style="margin:0 0 12px;font-size:15px;font-weight:700;">Đổi mật khẩu tài khoản (UC068)</h3>
+            <div class="duna-section-grid">
+                <div class="duna-card">
+                    <h3 class="duna-card-title">Đổi mật khẩu tài khoản</h3>
                     <form method="post" action="${pageContext.request.contextPath}/account">
                         <input type="hidden" name="action" value="changePassword">
                         <div class="form-group">
@@ -56,35 +56,37 @@
                     </form>
                 </div>
 
-                <div class="panel" style="padding:20px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                        <h3 style="margin:0;font-size:15px;font-weight:700;">Xác thực OTP &amp; Số điện thoại (UC069–UC071)</h3>
+                <div class="duna-card">
+                    <h3 class="duna-card-title">
+                        <span>Xác thực OTP &amp; Số điện thoại</span>
+                        <c:set var="_profPhoneVerified">${profile.is_phone_verified}</c:set>
                         <c:choose>
-                            <c:when test="${profile.is_phone_verified == 1 || profile.is_phone_verified == true}">
+                            <c:when test="${_profPhoneVerified == 'true' || _profPhoneVerified == '1'}">
                                 <span class="badge badge-success">SĐT đã xác thực</span>
                             </c:when>
                             <c:otherwise>
                                 <span class="badge badge-warning">SĐT chưa xác thực</span>
                             </c:otherwise>
                         </c:choose>
-                    </div>
+                    </h3>
                     <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
                         SĐT hiện tại: <strong class="font-mono"><c:out value="${not empty profile.phone ? profile.phone : 'Chưa cập nhật'}"/></strong>
                         &bull; Email: <strong><c:out value="${profile.email}"/></strong>
                     </p>
-                    <form method="post" action="${pageContext.request.contextPath}/account" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+                    <form method="post" action="${pageContext.request.contextPath}/account" class="duna-inline-row" style="margin-bottom:16px;">
                         <input type="hidden" name="action" value="sendOtp">
-                        <select name="otpChannel" class="form-control" style="max-width:170px;">
+                        <select name="otpChannel" class="form-control" style="min-width:170px;">
                             <option value="PHONE">SMS Số điện thoại</option>
                             <option value="EMAIL">Email tài khoản</option>
                         </select>
-                        <button type="submit" class="btn btn-secondary btn-sm">Gửi mã OTP (UC069)</button>
+                        <button type="submit" class="btn btn-secondary btn-sm">Gửi mã OTP</button>
                     </form>
 
                     <c:if test="${not empty latestOtp}">
+                        <c:set var="_otpVerified">${latestOtp.is_verified}</c:set>
                         <div style="padding:10px 12px;background:var(--raised);border:1px solid var(--border);border-radius:8px;font-size:12.5px;margin-bottom:14px;">
                             OTP gần nhất (${latestOtp.type}): <code style="font-weight:700;">${latestOtp.code}</code>
-                            &bull; Trạng thái: <strong>${latestOtp.is_verified == 1 || latestOtp.is_verified == true ? 'Đã xác minh' : 'Chờ nhập'}</strong>
+                            &bull; Trạng thái: <strong>${_otpVerified == 'true' || _otpVerified == '1' ? 'Đã xác minh' : 'Chờ nhập'}</strong>
                             &bull; Hết hạn: ${latestOtp.expires_at}
                         </div>
                     </c:if>
@@ -92,16 +94,16 @@
                     <form method="post" action="${pageContext.request.contextPath}/account" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
                         <input type="hidden" name="action" value="verifyOtp">
                         <div style="flex:1;min-width:160px;">
-                            <label class="form-label">Nhập mã OTP 6 số (UC070)</label>
+                            <label class="form-label">Nhập mã OTP 6 số</label>
                             <input type="text" name="otpCode" class="form-control font-mono" maxlength="6" placeholder="VD: 482910" required>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Xác minh OTP &amp; Xác thực SĐT</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Xác minh OTP &amp; SĐT</button>
                     </form>
 
-                    <c:if test="${!(profile.is_phone_verified == 1 || profile.is_phone_verified == true)}">
+                    <c:if test="${_profPhoneVerified != 'true' && _profPhoneVerified != '1'}">
                         <form method="post" action="${pageContext.request.contextPath}/account" style="margin-top:12px;">
                             <input type="hidden" name="action" value="markPhoneVerified">
-                            <button type="submit" class="btn btn-outline btn-sm">Đánh dấu đã xác thực SĐT (UC071)</button>
+                            <button type="submit" class="btn btn-outline btn-sm">Đánh dấu đã xác thực SĐT</button>
                         </form>
                     </c:if>
                 </div>
@@ -109,8 +111,8 @@
         </c:when>
 
         <c:when test="${activeTab == 'addresses'}">
-            <div class="panel" style="padding:18px;margin-bottom:16px;">
-                <h3 style="margin:0 0 12px;font-size:15px;font-weight:700;">+ Thêm địa chỉ nhận hàng mới (UC080)</h3>
+            <div class="duna-card">
+                <h3 class="duna-card-title">+ Thêm địa chỉ nhận hàng mới</h3>
                 <form method="post" action="${pageContext.request.contextPath}/account" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;">
                     <input type="hidden" name="action" value="addAddress">
                     <div><label class="form-label">Người nhận *</label><input type="text" name="receiverName" class="form-control" value="<c:out value='${profile.full_name}'/>" required></div>
@@ -159,7 +161,7 @@
                             <td><span class="badge ${a.is_default == 'Mặc định' ? 'badge-success' : 'badge-neutral'}">${a.is_default}</span></td>
                             <td style="text-align:center;white-space:nowrap;">
                                 <button type="button" class="btn btn-outline btn-sm" style="height:26px;padding:0 8px;"
-                                        onclick="openAccEditAddr('${a.address_id}', '${a.receiver_name}', '${a.receiver_phone}', '${a.address_line}')">Sửa (UC081)</button>
+                                        onclick="openAccEditAddr('${a.address_id}', '${a.receiver_name}', '${a.receiver_phone}', '${a.address_line}')">Sửa</button>
                                 <c:if test="${a.is_default != 'Mặc định'}">
                                     <form method="post" action="${pageContext.request.contextPath}/account" style="display:inline;">
                                         <input type="hidden" name="action" value="setDefaultAddress">
@@ -185,7 +187,7 @@
 
         <c:otherwise>
             <div class="panel" style="padding:22px;max-width:720px;">
-                <h3 style="margin:0 0 14px;font-size:15px;font-weight:700;">Thông tin cá nhân &amp; Ảnh đại diện Avatar (UC088)</h3>
+                <h3 class="duna-card-title">Thông tin cá nhân &amp; Ảnh đại diện Avatar</h3>
                 <form method="post" action="${pageContext.request.contextPath}/account" enctype="multipart/form-data">
                     <input type="hidden" name="action" value="updateProfile">
                     <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;">
@@ -227,7 +229,7 @@
 <div class="modal-bg" id="modalAccEditAddr">
     <div class="modal-box" style="max-width:480px;">
         <button type="button" class="close-btn" onclick="document.getElementById('modalAccEditAddr').classList.remove('open')">&times;</button>
-        <div class="modal-header"><h3 class="modal-title">Cập nhật địa chỉ nhận hàng (UC081)</h3></div>
+        <div class="modal-header"><h3 class="modal-title">Cập nhật địa chỉ nhận hàng</h3></div>
         <form method="post" action="${pageContext.request.contextPath}/account">
             <input type="hidden" name="action" value="editAddress">
             <input type="hidden" name="addressId" id="accEditAddrId">
@@ -259,6 +261,7 @@ function loadAccWards(pid) {
         .then(function(r){ return r.json(); })
         .then(function(list){
             sel.innerHTML = (list || []).map(function(w){ return '<option value="' + w.ward_id + '">' + w.ward_name + '</option>'; }).join('');
+            if (window.dunaSyncSelect2) window.dunaSyncSelect2(sel);
         });
 }
 </script>

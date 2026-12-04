@@ -162,7 +162,96 @@ window.addEventListener('popstate', function() {
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
 <style>
-.select2-container { width: 100% !important; min-width: 120px; }
+.select2-container { width: 100% !important; min-width: 110px; max-width: 100%; }
+.filter-form > .select2-container,
+.toolbar-section .filter-form .select2-container,
+.duna-inline-row > .select2-container {
+    width: auto !important;
+    min-width: 155px;
+    max-width: 260px;
+    flex: 0 1 auto;
+}
+.filter-form > .form-control,
+.filter-form > input[type="text"],
+.filter-form > input[type="number"],
+.filter-form > input[type="date"],
+.filter-form > input[type="tel"],
+.filter-form > input[type="password"],
+.filter-form > select,
+.duna-inline-row > input,
+.duna-inline-row > select {
+    width: auto;
+    flex: 0 1 auto;
+}
+.filter-form > .search-box-wrap { flex: 1 1 240px; min-width: 200px; }
+.filter-form > .search-box-wrap input { width: 100%; }
+
+/* Shared DUNA UI Card & Form Grid System */
+.duna-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius-card, 10px);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-subtle, 0 1px 2px rgba(0,0,0,.04));
+    margin-bottom: 16px;
+}
+.duna-card-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-primary, #111827);
+    margin: 0 0 12px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.duna-card-sub { font-size: 12.5px; color: var(--muted, #6b7280); font-weight: 400; margin: -6px 0 12px 0; }
+.duna-section-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: stretch;
+}
+.duna-section-grid > .duna-card { margin-bottom: 0; display: flex; flex-direction: column; }
+.duna-section-grid > .duna-card > form { display: flex; flex-direction: column; flex: 1; gap: 12px; }
+.duna-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px 14px;
+    align-items: end;
+}
+.duna-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.duna-field > .form-label, .duna-field > label { margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted, #6b7280); }
+.duna-field-full { grid-column: 1 / -1; }
+.duna-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.duna-inline-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.duna-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: var(--radius-sm, 6px);
+    font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+    background: var(--neutral-pill-bg, #f3f4f6); color: var(--neutral-pill-ink, #374151);
+    border: 1px solid var(--neutral-pill-border, #e5e7eb);
+}
+.duna-inline-check {
+    display: inline-flex !important; align-items: center; gap: 6px;
+    height: var(--control-h, 36px); padding: 0 10px;
+    border: 1px solid var(--border, #e5e7eb); border-radius: var(--radius-control, 6px);
+    background: var(--raised, #f9fafb); font-size: 13px; color: var(--text-primary, #111827);
+    cursor: pointer; white-space: nowrap; width: auto !important;
+}
+.styled-table td .form-control,
+.styled-table td input[type="text"],
+.styled-table td input[type="number"],
+.styled-table td select {
+    height: 32px; font-size: 12.5px; padding: 0 8px;
+}
+.styled-table td .select2-container { min-width: 90px; }
+.styled-table td .select2-container--default .select2-selection--single { height: 32px; }
+.styled-table td .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 30px; font-size: 12.5px; }
+.styled-table td .select2-container--default .select2-selection--single .select2-selection__arrow { height: 30px; }
 .select2-container--default .select2-selection--single {
     height: 36px; border: 1px solid var(--border, #d1d5db); border-radius: var(--radius-sm, 6px);
     background: var(--surface, var(--card, #fff)); color: var(--text-primary, #111827);
@@ -204,16 +293,40 @@ window.initDunaSelect2 = function(scope) {
         if (sel.classList.contains('no-select2') || sel.classList.contains('select2-hidden-accessible')) continue;
         if (sel.closest && (sel.closest('.dataTables_length') || sel.closest('#modalManualProducts table'))) continue;
         var parentModal = sel.closest ? sel.closest('.modal-bg, .modal-box') : null;
+        var inFilter = sel.closest && sel.closest('.filter-form, .duna-inline-row');
+        var explicitW = sel.style && sel.style.width ? sel.style.width : (inFilter ? 'resolve' : '100%');
         try {
             jQuery(sel).select2({
-                width: '100%',
+                width: explicitW,
                 dropdownParent: parentModal ? jQuery(parentModal) : jQuery(document.body),
                 language: {
                     noResults: function() { return 'Không tìm thấy kết quả'; },
                     searching: function() { return 'Đang tìm...'; }
                 }
             });
+            var s2c = jQuery(sel).next('.select2-container')[0];
+            if (s2c && sel.style) {
+                if (sel.style.minWidth) s2c.style.minWidth = sel.style.minWidth;
+                if (sel.style.maxWidth) s2c.style.maxWidth = sel.style.maxWidth;
+                if (sel.style.flex) s2c.style.flex = sel.style.flex;
+            }
         } catch (e) {}
+    }
+};
+window.dunaSyncSelect2 = function(el) {
+    if (!el || !window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+    var dom = el.jquery ? el[0] : el;
+    if (!dom || !jQuery(dom).hasClass('select2-hidden-accessible')) return;
+    if (dom.getAttribute('data-duna-s2-sync') === '1') return;
+    var prevOnchange = dom.onchange;
+    dom.onchange = null;
+    dom.setAttribute('data-duna-s2-sync', '1');
+    try {
+        jQuery(dom).trigger('change.select2');
+    } catch (e) {
+    } finally {
+        dom.removeAttribute('data-duna-s2-sync');
+        dom.onchange = prevOnchange;
     }
 };
 window.initDunaDataTables = function(scope) {

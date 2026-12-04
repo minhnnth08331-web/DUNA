@@ -29,13 +29,13 @@ public class RolePermissionServlet extends BaseServlet {
             forwardView(req, resp, "/WEB-INF/views/tv1_nguyen_ngoc_minh/them-vai-tro.jsp");
             return;
         }
-        String uc = RequestUtil.getString(req, "uc", "UC001").toUpperCase();
+        String uc = RequestUtil.getString(req, "uc", "UC072").toUpperCase();
         String keyword = RequestUtil.getString(req, "keyword", "");
         int roleId = RequestUtil.getInt(req, "roleId", 1);
         List<Map<String, Object>> rows;
         if ("UC004".equalsIgnoreCase(uc) || "UC075".equalsIgnoreCase(uc)) {
             rows = authService.listPermissions(keyword);
-        } else if ("UC008".equalsIgnoreCase(uc)) {
+        } else if ("UC008".equalsIgnoreCase(uc) || "UC076".equalsIgnoreCase(uc) || "UC077".equalsIgnoreCase(uc)) {
             rows = authService.getRoleMatrix(roleId);
         } else if ("UC078".equalsIgnoreCase(uc)) {
             rows = buildRbacUrlMatrix(keyword);
@@ -46,8 +46,10 @@ public class RolePermissionServlet extends BaseServlet {
             writeOkJson(resp, uc, "Thanh cong", rows);
             return;
         }
+        req.setAttribute("selectedRoleId", roleId);
         req.setAttribute("roles", authService.listRoles(""));
         req.setAttribute("permissions", authService.listPermissions(""));
+        req.setAttribute("usersList", authService.filterUsersPaged("", "", "", 0, 200));
         setResultRows(req, uc, "Phân quyền hệ thống (" + uc + ")", rows);
         forwardView(req, resp, "/WEB-INF/views/tv1_nguyen_ngoc_minh/roles.jsp");
     }
@@ -75,6 +77,7 @@ public class RolePermissionServlet extends BaseServlet {
             return;
         }
         int affected = 0;
+        String returnUc = RequestUtil.getString(req, "returnUc", "UC072");
         if ("createRole".equals(action)) {
             affected = authService.createRole(RequestUtil.getString(req, "roleCode", ""),
                     RequestUtil.getString(req, "roleName", ""), RequestUtil.getString(req, "description", ""));
@@ -86,17 +89,25 @@ public class RolePermissionServlet extends BaseServlet {
         } else if ("createPermission".equals(action)) {
             affected = authService.createPermission(RequestUtil.getString(req, "permissionCode", ""),
                     RequestUtil.getString(req, "permissionName", ""), RequestUtil.getString(req, "moduleName", ""));
+            returnUc = "UC075";
         } else if ("grant".equals(action)) {
-            affected = authService.grantPermission(RequestUtil.getInt(req, "roleId", 0),
-                    RequestUtil.getInt(req, "permissionId", 0));
+            int rid = RequestUtil.getInt(req, "roleId", 0);
+            affected = authService.grantPermission(rid, RequestUtil.getInt(req, "permissionId", 0));
+            returnUc = "UC076&roleId=" + rid;
         } else if ("revoke".equals(action)) {
-            affected = authService.revokePermission(RequestUtil.getInt(req, "roleId", 0),
-                    RequestUtil.getInt(req, "permissionId", 0));
+            int rid = RequestUtil.getInt(req, "roleId", 0);
+            affected = authService.revokePermission(rid, RequestUtil.getInt(req, "permissionId", 0));
+            returnUc = "UC076&roleId=" + rid;
+        } else if ("assignUserRole".equals(action)) {
+            int uid = RequestUtil.getInt(req, "userId", 0);
+            int rid = RequestUtil.getInt(req, "roleId", 0);
+            affected = authService.updateUserRole(uid, rid);
+            returnUc = "UC076&roleId=" + rid;
         }
         if (wantsJson(req)) {
             writeOkJson(resp, action, "Da xu ly", affected);
         } else {
-            resp.sendRedirect(req.getContextPath() + "/roles?msg=" + (affected > 0 ? "ok" : "skip"));
+            resp.sendRedirect(req.getContextPath() + "/roles?uc=" + returnUc + "&msg=" + (affected > 0 ? "ok" : "skip"));
         }
     }
 

@@ -124,4 +124,12 @@ public class OrderReturnService {
     public int receiveReturn(int returnId, int whId, int varId, int qty) {
         return returnDAO.uc125_receiveReturnToStock(returnId, whId, varId, qty);
     }
+
+    public List<Map<String, Object>> listVariantsForExchange() {
+        return returnDAO.helper_listVariantsForExchange();
+    }
+
+    public int setExchangeVariant(int returnId, int variantId) {
+        return returnDAO.uc146_setExchangeVariant(returnId, variantId);
+    }
 }

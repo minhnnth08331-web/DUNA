@@ -44,10 +44,29 @@ public class ReviewSupportDAO extends BaseDAO {
         return queryRows(sql, likePattern(keyword));
     }
 
-    // UC187-UC187: Duyet hoac tu choi danh gia
+    // UC187-UC231: Duyet hoac an/hien thi binh luan
     public int uc187_moderateReview(int reviewId, String newStatus) {
-        return executeUpdate("UPDATE product_reviews SET status = ? WHERE review_id = ? AND status = 'PENDING'",
+        return executeUpdate("UPDATE product_reviews SET status = ? WHERE review_id = ?",
                 newStatus, reviewId);
+    }
+
+    public List<Map<String, Object>> helper_listAllReviews(String keyword) {
+        String kw = likePattern(keyword);
+        String sql = "SELECT r.review_id, r.product_id, p.product_name, u.full_name, r.rating, r.title, r.content, "
+                + "r.fit_feedback, r.status, r.created_at "
+                + "FROM product_reviews r JOIN products p ON r.product_id = p.product_id "
+                + "JOIN users u ON r.user_id = u.user_id "
+                + "WHERE p.product_name LIKE ? OR ISNULL(r.content, N'') LIKE ? OR ISNULL(u.full_name, N'') LIKE ? "
+                + "ORDER BY r.review_id DESC";
+        return queryRows(sql, kw, kw, kw);
+    }
+
+    public List<Map<String, Object>> helper_listProductsForReview() {
+        return queryRows("SELECT TOP 100 product_id, product_code, product_name FROM products WHERE is_active = 1 ORDER BY product_code");
+    }
+
+    public List<Map<String, Object>> helper_listUsersForReview() {
+        return queryRows("SELECT TOP 100 user_id, full_name, email FROM users ORDER BY user_id ASC");
     }
 
     // Helper: Tu choi danh gia vi pham noi quy
@@ -104,7 +123,7 @@ public class ReviewSupportDAO extends BaseDAO {
         String st = statusFilter == null ? "" : statusFilter.trim().toUpperCase();
         String kw = likePattern(codeKeyword);
         String sql = "SELECT t.ticket_id, t.ticket_code, c.full_name, tc.category_name, t.subject, "
-                + "t.priority, t.status, t.assigned_to, u.username AS assigned_username, u.full_name AS assigned_name, t.created_at, t.updated_at "
+                + "t.priority, t.status, t.assigned_to, u.email AS assigned_username, u.full_name AS assigned_name, t.created_at, t.updated_at "
                 + "FROM support_tickets t LEFT JOIN customers c ON t.customer_id = c.customer_id "
                 + "LEFT JOIN ticket_categories tc ON t.ticket_category_id = tc.ticket_category_id "
                 + "LEFT JOIN users u ON t.assigned_to = u.user_id "
@@ -143,7 +162,7 @@ public class ReviewSupportDAO extends BaseDAO {
 
     // UC194: Xem toan bo hoi thoai cua mot yeu cau ho tro
     public List<Map<String, Object>> uc194_listTicketMessages(int ticketId, String keyword) {
-        String sql = "SELECT m.message_id, m.sender_user_id, ISNULL(u.username, 'KH') AS sender_code, "
+        String sql = "SELECT m.message_id, m.sender_user_id, ISNULL(u.email, 'KH') AS sender_code, "
                 + "ISNULL(u.full_name, N'Khách hàng') AS full_name, m.message_content, m.is_staff, m.attachment_url, m.created_at "
                 + "FROM support_ticket_messages m LEFT JOIN users u ON m.sender_user_id = u.user_id "
                 + "WHERE m.ticket_id = ? AND m.message_content LIKE ? ORDER BY m.created_at ASC, m.message_id ASC";
@@ -166,10 +185,9 @@ public class ReviewSupportDAO extends BaseDAO {
     }
 
     public List<Map<String, Object>> helper_listStaffMembers() {
-        String sql = "SELECT DISTINCT u.user_id, u.username, u.full_name "
-                + "FROM users u LEFT JOIN user_roles ur ON u.user_id = ur.user_id "
-                + "LEFT JOIN roles r ON ur.role_id = r.role_id "
-                + "WHERE u.is_active = 1 AND (r.role_code IS NULL OR UPPER(r.role_code) <> 'CUSTOMER') "
+        String sql = "SELECT DISTINCT u.user_id, u.email AS username, u.full_name "
+                + "FROM users u LEFT JOIN roles r ON u.role_id = r.role_id "
+                + "WHERE u.status = 'ACTIVE' AND (r.role_code IS NULL OR UPPER(r.role_code) <> 'CUSTOMER') "
                 + "ORDER BY u.user_id ASC";
         return queryRows(sql);
     }

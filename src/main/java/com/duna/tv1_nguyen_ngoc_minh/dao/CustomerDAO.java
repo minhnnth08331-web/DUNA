@@ -658,4 +658,19 @@ public class CustomerDAO extends BaseDAO {
         String st = "REJECTED".equalsIgnoreCase(status) ? "REJECTED" : "APPROVED";
         return executeUpdate("UPDATE product_reviews SET status = ? WHERE review_id = ?", st, reviewId);
     }
+
+    public int addSizeFeedback(int customerId, int variantId, String fitResult, String comment) {
+        String fit = "SLIGHTLY_TIGHT".equals(fitResult) || "SLIGHTLY_LOOSE".equals(fitResult) ? fitResult : "FIT_PERFECTLY";
+        return executeUpdate(
+                "INSERT INTO user_size_feedbacks (user_id, variant_id, fit_result, comment) "
+                        + "SELECT ISNULL((SELECT TOP 1 user_id FROM customers WHERE customer_id = ?), 4), ?, ?, ?",
+                customerId, variantId > 0 ? variantId : 1, fit, comment);
+    }
+
+    public List<Map<String, Object>> listVariantOptionsForFeedback() {
+        return queryRows("SELECT TOP 100 pv.variant_id, p.product_code, p.product_name, c.color_name, s.size_code "
+                + "FROM product_variants pv JOIN products p ON pv.product_id = p.product_id "
+                + "JOIN colors c ON pv.color_id = c.color_id JOIN sizes s ON pv.size_id = s.size_id "
+                + "WHERE pv.is_active = 1 ORDER BY p.product_code");
+    }
 }
