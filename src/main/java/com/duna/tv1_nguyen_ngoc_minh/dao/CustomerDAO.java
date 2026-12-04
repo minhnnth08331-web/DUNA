@@ -562,11 +562,10 @@ public class CustomerDAO extends BaseDAO {
     }
 
     public List<Map<String, Object>> listMaterialReviewStats() {
-        String sql = "SELECT ISNULL(m.material_name, N'Vải tổng hợp DUNA') AS material_name, COUNT(r.review_id) AS review_count, "
+        String sql = "SELECT ISNULL(NULLIF(LTRIM(RTRIM(p.material_info)), N''), N'Vải tổng hợp DUNA') AS material_name, COUNT(r.review_id) AS review_count, "
                 + "ROUND(AVG(CAST(r.rating AS DECIMAL(4,2))), 2) AS avg_rating "
                 + "FROM product_reviews r JOIN products p ON r.product_id = p.product_id "
-                + "LEFT JOIN materials m ON p.material_id = m.material_id "
-                + "WHERE r.status = 'APPROVED' GROUP BY m.material_name ORDER BY avg_rating DESC, review_count DESC";
+                + "WHERE r.status = 'APPROVED' GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(p.material_info)), N''), N'Vải tổng hợp DUNA') ORDER BY avg_rating DESC, review_count DESC";
         return queryRows(sql);
     }
 
@@ -575,10 +574,9 @@ public class CustomerDAO extends BaseDAO {
         String kw = likePattern(keyword);
         String order = "rating_asc".equalsIgnoreCase(sortBy) ? "r.rating ASC, r.review_id DESC"
                 : ("newest".equalsIgnoreCase(sortBy) ? "r.created_at DESC" : "r.rating DESC, r.review_id DESC");
-        String sql = "SELECT r.review_id, p.product_name, ISNULL(m.material_name, N'-') AS material_name, "
+        String sql = "SELECT r.review_id, p.product_name, ISNULL(NULLIF(LTRIM(RTRIM(p.material_info)), N''), N'-') AS material_name, "
                 + "u.full_name, r.rating, r.fit_feedback, r.title, r.content, r.status, r.created_at "
                 + "FROM product_reviews r JOIN products p ON r.product_id = p.product_id "
-                + "LEFT JOIN materials m ON p.material_id = m.material_id "
                 + "JOIN users u ON r.user_id = u.user_id "
                 + "WHERE (? = '' OR r.fit_feedback = ?) "
                 + "AND (p.product_name LIKE ? OR ISNULL(r.content, N'') LIKE ? OR u.full_name LIKE ?) "

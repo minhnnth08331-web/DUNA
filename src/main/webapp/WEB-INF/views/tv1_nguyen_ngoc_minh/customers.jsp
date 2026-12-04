@@ -150,8 +150,10 @@
                         <option value="CASUAL" ${stylePref.preferred_style == 'CASUAL' ? 'selected' : ''}>Năng động (Casual)</option>
                         <option value="ACTIVE" ${stylePref.preferred_style == 'ACTIVE' ? 'selected' : ''}>Thể thao (Active)</option>
                     </select>
-                    <input type="text" name="preferredColors" class="form-control" style="min-width:210px;" value="<c:out value='${stylePref.preferred_colors_json != null ? stylePref.preferred_colors_json : "[\"NAVY\",\"WHITE\",\"GREY\"]"}'/>" placeholder="Màu ưa thích JSON">
-                    <input type="text" name="dislikedColors" class="form-control" style="min-width:200px;" value="<c:out value='${stylePref.disliked_colors_json != null ? stylePref.disliked_colors_json : "[\"PINK\",\"YELLOW\"]"}'/>" placeholder="Màu không thích JSON">
+                    <c:set var="defPrefColors">["NAVY","WHITE","GREY"]</c:set>
+                    <c:set var="defDislikedColors">["PINK","YELLOW"]</c:set>
+                    <input type="text" name="preferredColors" class="form-control" style="min-width:210px;" value="<c:out value='${not empty stylePref.preferred_colors_json ? stylePref.preferred_colors_json : defPrefColors}'/>" placeholder="Màu ưa thích JSON">
+                    <input type="text" name="dislikedColors" class="form-control" style="min-width:200px;" value="<c:out value='${not empty stylePref.disliked_colors_json ? stylePref.disliked_colors_json : defDislikedColors}'/>" placeholder="Màu không thích JSON">
                     <button type="submit" class="btn btn-primary btn-sm">Lưu sở thích (UC195–197)</button>
                 </form>
             </div>
