@@ -10,7 +10,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý voucher và khuyến mãi — DUNA Men's Wear</title>
+    <title>Quản Lý Phiếu Giảm Giá (Voucher) DUNA</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/theme.css?v=duna_unslop_1">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/style.css?v=duna_unslop_1">
     <script>if (localStorage.getItem('duna_theme') === 'dark') document.documentElement.classList.add('dark-mode');</script>
@@ -43,7 +43,7 @@
         <!-- Header -->
         <div class="page-header">
             <div>
-                <h1 class="page-title">Quản Lý Đợt Giảm Giá & Voucher DUNA</h1>
+                <h1 class="page-title">Quản Lý Phiếu Giảm Giá (Voucher) DUNA</h1>
                 <p class="page-subtitle">Thiết lập chương trình khuyến mãi theo chiết khấu % và trợ giá tiền mặt trực tiếp</p>
             </div>
         </div>
@@ -85,7 +85,8 @@
 
                 <select name="trangThai" class="form-control" style="width:auto; min-width: 145px;" onchange="this.form.submit()">
                     <option value="" ${empty trangThai ? 'selected' : ''}>— Tất cả trạng thái —</option>
-                    <option value="available" ${trangThai == 'available' ? 'selected' : ''}>Sẵn sàng (Áp dụng được)</option>
+                    <option value="available" ${trangThai == 'available' ? 'selected' : ''}>Đang diễn ra (Sẵn sàng)</option>
+                    <option value="upcoming" ${trangThai == 'upcoming' ? 'selected' : ''}>Sắp diễn ra</option>
                     <option value="used" ${trangThai == 'used' ? 'selected' : ''}>Đã sử dụng (Hết lượt)</option>
                     <option value="expired" ${trangThai == 'expired' ? 'selected' : ''}>Hết hạn</option>
                     <option value="locked" ${trangThai == 'locked' ? 'selected' : ''}>Bị khóa / Tạm dừng</option>
@@ -172,6 +173,9 @@
                                             <c:when test="${v.TrangThaiCode == 'locked' or v.TrangThai == 0}">
                                                 <span class="badge badge-danger">Đã khóa</span>
                                             </c:when>
+                                            <c:when test="${v.TrangThaiCode == 'upcoming'}">
+                                                <span class="badge badge-info">Sắp diễn ra</span>
+                                            </c:when>
                                             <c:when test="${v.TrangThaiCode == 'expired'}">
                                                 <span class="badge badge-neutral">Hết hạn</span>
                                             </c:when>
@@ -179,7 +183,7 @@
                                                 <span class="badge badge-warning">Hết lượt</span>
                                             </c:when>
                                             <c:otherwise>
-                                                <span class="badge badge-success">Sẵn sàng</span>
+                                                <span class="badge badge-success">Đang diễn ra</span>
                                             </c:otherwise>
                                         </c:choose>
                                     </td>
@@ -214,8 +218,7 @@
             <div class="modal-header">
                 <h3 class="modal-title">Tạo Mã Voucher VIP Lẻ</h3>
             </div>
-            <form action="${pageContext.request.contextPath}/VoucherServlet" method="post">
-                <input type="hidden" name="action" value="addCustom">
+            <form action="${pageContext.request.contextPath}/VoucherServlet" method="post" onsubmit="return confirm('Xác nhận tạo mã voucher VIP mới này?');">
                 
                 <div class="modal-body">
                     <div class="form-group">
@@ -272,8 +275,7 @@
             <div class="modal-header">
                 <h3 class="modal-title">Phát Hành Lô Voucher Tự Động Hàng Loạt</h3>
             </div>
-            <form action="${pageContext.request.contextPath}/VoucherServlet" method="post">
-                <input type="hidden" name="action" value="generateBatch">
+            <form action="${pageContext.request.contextPath}/VoucherServlet" method="post" onsubmit="return confirm('Xác nhận phát hành hàng loạt mã voucher cho lô này?');">
                 
                 <div class="modal-body">
                     <div class="alert alert-warning" style="margin-bottom: 16px;">

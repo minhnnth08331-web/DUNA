@@ -137,6 +137,7 @@ public class CustomerServlet extends BaseServlet {
         req.setAttribute("status", status);
         req.setAttribute("p_status", status);
         req.setAttribute("p_expiring", expiring);
+        req.setAttribute("upcomingBirthdayCount", customerService.countUpcomingBirthdayCustomers(7));
         forwardView(req, resp, "/quan-ly-khach-hang.jsp");
     }
 
@@ -211,6 +212,16 @@ public class CustomerServlet extends BaseServlet {
         } else if ("autoUpgrade".equals(action)) {
             affected = customerService.autoUpgradeTiers();
             successMsg = "Đã đồng bộ nâng hạng VIP cho " + affected + " khách hàng";
+        } else if ("resetExpiredTiers".equals(action)) {
+            affected = customerService.resetExpiredCustomerTiers(3);
+            successMsg = affected > 0
+                    ? "Đã reset " + affected + " hội viên quá chu kỳ 3 tháng không phát sinh đơn về hạng Thành Viên!"
+                    : "Không có hội viên nào quá hạn chu kỳ 3 tháng cần reset.";
+        } else if ("sendBirthdayVouchers".equals(action)) {
+            affected = customerService.issueBirthdayVouchers(7);
+            successMsg = affected > 0
+                    ? "Đã phát hành & gửi thông báo voucher sinh nhật cho " + affected + " khách hàng sắp sinh nhật!"
+                    : "Không có khách hàng nào sắp sinh nhật (7 ngày tới) chưa nhận voucher năm nay.";
         } else if ("saveBody".equals(action)) {
             tab = "body";
             int shapeId = RequestUtil.getInt(req, "bodyShapeId", 0);

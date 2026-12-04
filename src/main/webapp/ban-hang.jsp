@@ -41,6 +41,7 @@
             </div>
         </c:if>
         <c:if test="${param.error == 'emptyCart'}"><div class="alert alert-warning">Giỏ hàng đang trống. Vui lòng thêm sản phẩm vào đơn.</div></c:if>
+        <c:if test="${param.error == 'pendingLimit'}"><div class="alert alert-warning">Đã đạt giới hạn tối đa 20 hóa đơn chờ tại quầy. Vui lòng thanh toán hoặc hủy bớt hóa đơn chờ trước khi tạo mới.</div></c:if>
         <c:if test="${param.error == 'outOfStock'}"><div class="alert alert-danger">Sản phẩm không đủ số lượng tồn kho để xuất.</div></c:if>
         <c:if test="${param.error == 'notEnough'}"><div class="alert alert-danger">Số tiền khách đưa không đủ để thanh toán hóa đơn.</div></c:if>
         
@@ -85,13 +86,16 @@
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-primary); text-transform: uppercase;">Đơn hàng đang giao dịch tại quầy</span>
                             <span class="badge badge-warning" style="font-size: 11px;">Tất cả nhân viên</span>
-                            <span id="pendingCountBadge" class="badge badge-neutral font-mono" style="font-size: 11px;">Đang chờ: ${fn:length(pendingOrders)}/20</span>
+                            <c:set var="initPendingCount" value="${not empty pendingCount ? pendingCount : fn:length(pendingOrders)}"/>
+                            <span id="pendingCountBadge" class="badge ${initPendingCount >= 20 ? 'badge-danger' : 'badge-neutral'} font-mono" style="font-size: 11px;">Đang chờ: ${initPendingCount}/20</span>
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
                             <button type="button" class="btn btn-outline btn-sm" onclick="cancelExpiredPosOrders()" title="Hủy các hóa đơn chờ quá 2 giờ (UC101)" style="white-space: nowrap;">
                                 Hủy đơn quá hạn
                             </button>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()" style="white-space: nowrap;">
+                            <button type="button" id="btnCreatePosOrder" class="btn btn-primary btn-sm" onclick="createNewPosInvoice()"
+                                    ${initPendingCount >= 20 ? 'disabled title="Đã đạt tối đa 20 hóa đơn chờ tại quầy"' : ''}
+                                    style="white-space: nowrap;">
                                 + Tạo hóa đơn mới
                             </button>
                         </div>
@@ -240,6 +244,7 @@
                             <button type="button" class="btn btn-secondary" onclick="applyVoucher()" style="white-space: nowrap; padding: 0 16px;">Áp dụng</button>
                             <button type="button" id="btnCancelVoucher" onclick="cancelVoucher()" class="btn btn-outline" style="color: var(--negative); border-color: var(--negative-border); display: none;" title="Hủy mã voucher">Hủy</button>
                         </div>
+                        <div id="bestVoucherBadge" class="badge badge-success" style="display: none; margin-top: 6px; font-size: 11.5px;">Voucher tốt nhất dành cho khách hàng</div>
                         <div id="voucherResult" class="voucher-result" style="margin-top: 8px;"></div>
                     </div>
 
@@ -256,15 +261,6 @@
                         <div id="voucherSummaryRow" style="display: none; justify-content: space-between; align-items: center; font-size: 13.5px;">
                             <span id="voucherSummaryLabel" style="color: var(--muted);">Mã voucher</span>
                             <span id="voucherAmountText" class="font-mono tabular" style="font-weight: 500; color: var(--brand-accent);">- 0 đ</span>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13.5px;">
-                            <span style="color: var(--muted); display: inline-flex; align-items: center; gap: 8px;">
-                                <span>Thuế GTGT (<span id="vatPctLabel">${not empty currentVat ? currentVat : 8}</span>%)</span>
-                                <c:if test="${sessionScope.role == 'MANAGER' or sessionScope.role == 'ADMIN' or sessionScope.roleID == 1 or sessionScope.username == 'admin'}">
-                                    <button type="button" onclick="openVatConfigModal()" title="Chỉnh sửa thuế suất VAT" class="btn btn-outline" style="padding: 0 8px; font-size: 11px; height: 22px; border-radius: 4px;">Sửa</button>
-                                </c:if>
-                            </span>
-                            <span id="vatAmountText" class="font-mono tabular" style="font-weight: 500; color: var(--text-primary);">+ 0 đ</span>
                         </div>
                     </div>
 
@@ -328,6 +324,10 @@
                             <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
                                 <div id="qrStatusContainer" style="padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 12px; font-weight: 500;">
                                     <span id="qrStatusText">Chờ khách quét và xác nhận</span>
+                                    <div id="qrCountdownWrap" style="display:none; margin-top:4px; font-size:11.5px; color:var(--warning);">
+                                        Hiệu lực QR: <strong id="qrCountdownText" class="font-mono">03:00</strong>
+                                        &bull; <button type="button" class="btn btn-outline btn-sm" style="height:20px;padding:0 6px;font-size:11px;" onclick="calculateTotals()">Tạo lại QR</button>
+                                    </div>
                                 </div>
                                 <div style="flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 8px 12px; font-size: 12px; line-height: 1.5; overflow-y: auto; max-height: 104px;">
                                     <div style="font-weight: 500; color: var(--text-primary); margin-bottom: 2px;">Thông tin chuyển khoản</div>
@@ -383,10 +383,11 @@
                 </thead>
                 <tbody>
                     <c:forEach items="${listSP}" var="sp" varStatus="loop">
+                        <c:if test="${sp.soLuong > 0}">
                         <tr class="pos-manual-row"
                             data-masp="${fn:toLowerCase(fn:escapeXml(sp.maSP))}"
                             data-name="${fn:toLowerCase(fn:escapeXml(sp.tenSP))}">
-                            <td class="text-center" style="color:var(--muted);">${loop.index + 1}</td>
+                            <td class="text-center pos-manual-stt" style="color:var(--muted);">${loop.index + 1}</td>
                             <td class="font-mono" style="font-weight:600; color:var(--text-primary);">${not empty sp.maSP ? sp.maSP : 'SP'}</td>
                             <td>
                                 <div style="font-weight:600; color:var(--text-primary);">${sp.tenSP}</div>
@@ -394,7 +395,7 @@
                                 <script id="vjson_${sp.id}" type="application/json">${sp.variantsJson}</script>
                             </td>
                             <td>
-                                <select id="mau_${sp.id}" class="form-select" onchange="onColorChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
+                                <select id="mau_${sp.id}" class="form-select no-select2" onchange="onColorChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
                                     <c:choose>
                                         <c:when test="${not empty sp.mauSacList}">
                                             <c:forEach items="${sp.mauSacList}" var="m"><option value="${m}">${m}</option></c:forEach>
@@ -406,7 +407,7 @@
                                 </select>
                             </td>
                             <td>
-                                <select id="tl_${sp.id}" class="form-select" onchange="onWeightChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
+                                <select id="tl_${sp.id}" class="form-select no-select2" onchange="onWeightChange('${sp.id}')" style="height: 30px; font-size: 12px; padding: 2px 6px;">
                                     <c:choose>
                                         <c:when test="${not empty sp.trongLuongList}">
                                             <c:forEach items="${sp.trongLuongList}" var="tl"><option value="${tl}">${tl}</option></c:forEach>
@@ -420,32 +421,37 @@
                             <td id="price_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:var(--text-primary);">
                                 <fmt:formatNumber value="${sp.giaBan}" type="number" groupingUsed="true"/> đ
                             </td>
-                            <td id="stock_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:${sp.soLuong > 0 ? 'var(--positive)' : 'var(--negative)'};">
-                                <c:choose>
-                                    <c:when test="${sp.soLuong > 0}">${sp.soLuong}</c:when>
-                                    <c:otherwise><span class="badge badge-danger font-mono">Hết hàng (0)</span></c:otherwise>
-                                </c:choose>
+                            <td id="stock_display_${sp.id}" class="text-right font-mono tabular" style="font-weight:600; color:var(--positive);">
+                                ${sp.soLuong}
                             </td>
                             <td class="text-center">
                                 <div style="display:inline-flex; gap:6px; align-items:center;">
-                                    <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong > 0 ? sp.soLuong : 1}" value="1" ${sp.soLuong <= 0 ? 'disabled' : ''} class="form-control font-mono" style="width:52px; height:30px; text-align:center; padding:0 4px; font-size:12.5px;">
+                                    <input id="qty_${sp.id}" type="number" min="1" max="${sp.soLuong}" value="1" class="form-control font-mono" style="width:52px; height:30px; text-align:center; padding:0 4px; font-size:12.5px;">
                                     <button type="button" class="btn btn-primary btn-sm" style="height:30px; padding:0 10px; font-size:12.5px;"
-                                            ${sp.soLuong <= 0 ? 'disabled' : ''}
                                             data-id="${sp.id}"
                                             data-masp="${fn:escapeXml(sp.maSP)}"
                                             data-name="${fn:escapeXml(sp.tenSP)}"
                                             data-price="${sp.giaBan}"
                                             data-stock="${sp.soLuong}"
-                                            onclick="addProductFromButton(this)">${sp.soLuong > 0 ? '+ Thêm' : 'Hết hàng'}</button>
+                                            onclick="addProductFromButton(this)">+ Thêm</button>
                                 </div>
                             </td>
                         </tr>
+                        </c:if>
                     </c:forEach>
                 </tbody>
             </table>
             <div id="noProductMsg" style="display: none; color: var(--muted); text-align: center; padding: 32px; font-size: 14px;">Không tìm thấy sản phẩm phù hợp.</div>
         </div>
-        <div class="modal-footer" style="margin-top: 14px;">
+        <div id="manualPaginationBar" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12.5px; color:var(--muted);">
+            <span id="manualPageInfo">Hiển thị 0 sản phẩm</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="btn btn-outline btn-sm" id="manualPrevBtn" onclick="changeManualPage(-1)">Trước</button>
+                <span id="manualPageLabel" class="font-mono">Trang 1</span>
+                <button type="button" class="btn btn-outline btn-sm" id="manualNextBtn" onclick="changeManualPage(1)">Sau</button>
+            </div>
+        </div>
+        <div class="modal-footer" style="margin-top: 10px;">
             <button type="button" onclick="closeModal('modalManualProducts'); setTimeout(function(){ document.getElementById('posBarcodeInput').focus(); }, 200);" class="btn btn-outline">Đóng</button>
         </div>
     </div>
@@ -539,6 +545,7 @@
             <div style="font-size: 16px; font-weight: 500; margin: 12px 0 4px; color: var(--text-primary);">Phiếu thanh toán bán lẻ</div>
             <div class="font-mono tabular" style="font-size: 13px; font-weight: 500; color: var(--text-primary);" id="prMaDH">Mã đơn: ...</div>
             <div class="font-mono tabular" style="font-size: 12px; color: var(--muted);" id="prNgayTao">Ngày: ...</div>
+            <div id="prOrderQr" style="margin: 8px auto 0; display: inline-block;"></div>
         </div>
         <div style="font-size: 13.5px; line-height: 1.7; margin-bottom: 16px; background: var(--color-bg-subtle); padding: 12px 16px; border-radius: var(--radius-sm);">
             <div><span style="color: var(--color-text-muted);">Khách hàng:</span> <b id="prTenKH" style="color: var(--color-text);">...</b></div>
@@ -560,7 +567,6 @@
         </table>
         <div style="display: flex; justify-content: flex-end; margin: 16px 0; font-size: 13.5px; line-height: 1.8;">
             <div style="min-width: 320px; text-align: right;">
-                <div><span style="color: var(--color-text-muted);">Thuế GTGT (<span id="prVatPctLabel">${not empty currentVat ? currentVat : 8}</span>%):</span> <span class="font-mono" id="prVAT" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
                 <div><span style="color: var(--color-text-muted);">Ưu đãi VIP:</span> <span class="font-mono" id="prGiamGia" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
                 <div><span style="color: var(--color-text-muted);">Voucher / Khuyến mãi:</span> <span class="font-mono" id="prVoucher" style="font-weight: 600; display: inline-block; min-width: 130px;">0 VNĐ</span></div>
                 <div style="font-size: 17px; font-weight: 600; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); padding: 8px 0; margin: 8px 0; color: var(--text-primary);">
@@ -579,39 +585,6 @@
         <div class="modal-footer no-print">
             <button type="button" class="btn btn-outline" onclick="closeModal('modalPrint')">Đóng</button>
             <button type="button" class="btn btn-primary" onclick="window.print()">In ngay</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL CẤU HÌNH THUẾ VAT -->
-<div class="modal-bg" id="modalVatConfig">
-    <div class="modal-box" style="max-width: 450px;">
-        <button class="close-btn" type="button" onclick="closeModal('modalVatConfig')">×</button>
-        <div style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 12px; margin-bottom: 16px;">
-            <div class="page-title-eyebrow">Cấu hình hệ thống</div>
-            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text);">Cấu Hình Thuế Suất VAT</h3>
-        </div>
-        <div class="alert alert-info" style="margin-bottom: 16px; font-size: 13px;">
-            Thay đổi mức VAT tại đây sẽ áp dụng ngay cho các hóa đơn bán ra tiếp theo trên toàn hệ thống.
-        </div>
-        <div style="margin-bottom: 18px;">
-            <label class="form-label">Chọn mức thuế tiêu chuẩn:</label>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;">
-                <button type="button" class="btn btn-outline" onclick="selectVatPreset(0)">0%<br><small>Miễn</small></button>
-                <button type="button" class="btn btn-outline" onclick="selectVatPreset(5)">5%<br><small>Ưu đãi</small></button>
-                <button type="button" class="btn btn-outline" onclick="selectVatPreset(8)">8%<br><small>Chuẩn</small></button>
-                <button type="button" class="btn btn-outline" onclick="selectVatPreset(10)">10%<br><small>Gốc</small></button>
-            </div>
-            <label class="form-label">Hoặc nhập mức VAT tùy chỉnh (%):</label>
-            <div style="position: relative;">
-                <input type="number" id="customVatInput" min="0" max="100" class="form-control font-mono" value="${not empty currentVat ? currentVat : 8}" style="font-size: 16px; font-weight: 700; padding-right: 36px;">
-                <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--color-text-muted);">%</span>
-            </div>
-        </div>
-        <div id="vatConfigMsg" style="display: none; padding: 10px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; margin-bottom: 14px; text-align: center;"></div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline" onclick="closeModal('modalVatConfig')">Hủy bỏ</button>
-            <button type="button" class="btn btn-primary" onclick="saveVatConfig()">Lưu & Áp dụng</button>
         </div>
     </div>
 </div>
@@ -926,60 +899,6 @@ function filterVoucherLookup() {
     html += '</tbody></table>';
     container.innerHTML = html;
 }
-
-function openVatConfigModal() {
-    document.getElementById('customVatInput').value = VAT_PCT;
-    var msgEl = document.getElementById('vatConfigMsg');
-    if (msgEl) msgEl.style.display = 'none';
-    openModal('modalVatConfig');
-}
-
-function selectVatPreset(val) {
-    document.getElementById('customVatInput').value = val;
-}
-
-function saveVatConfig() {
-    var valStr = document.getElementById('customVatInput').value;
-    var newVat = parseInt(valStr, 10);
-    var msgEl = document.getElementById('vatConfigMsg');
-    if (isNaN(newVat) || newVat < 0 || newVat > 100) {
-        msgEl.className = 'alert alert-danger';
-        msgEl.textContent = 'Mức thuế suất VAT phải hợp lệ (từ 0% đến 100%)!';
-        msgEl.style.display = 'block';
-        return;
-    }
-    msgEl.className = 'alert alert-warning';
-    msgEl.textContent = 'Đang lưu cấu hình VAT lên hệ thống...';
-    msgEl.style.display = 'block';
-    
-    fetch('${pageContext.request.contextPath}/OrderServlet?action=updateVAT&vatPct=' + newVat, { method: 'POST' })
-        .then(function(r){ return r.json(); })
-        .then(function(data){
-            if (data.success) {
-                VAT_PCT = data.newVat;
-                var elLbl = document.getElementById('vatPctLabel');
-                if (elLbl) elLbl.textContent = VAT_PCT;
-                var prLbl = document.getElementById('prVatPctLabel');
-                if (prLbl) prLbl.textContent = VAT_PCT;
-                var postInp = document.getElementById('vatPctPost');
-                if (postInp) postInp.value = VAT_PCT;
-                calculateTotals();
-                msgEl.className = 'alert alert-success';
-                msgEl.textContent = data.message;
-                setTimeout(function(){
-                    closeModal('modalVatConfig');
-                    msgEl.style.display = 'none';
-                }, 1000);
-            } else {
-                msgEl.className = 'alert alert-danger';
-                msgEl.textContent = data.message;
-            }
-        })
-        .catch(function(){
-            msgEl.className = 'alert alert-danger';
-            msgEl.textContent = 'Lỗi kết nối máy chủ khi cập nhật VAT!';
-        });
-}
 </script>
 
 <!-- Store listKH as JS data -->
@@ -994,7 +913,7 @@ var ALL_KH = [
 <script>
 var cart = [];
 var currentDiscountPct = 0;
-var VAT_PCT = ${not empty currentVat ? currentVat : 8};
+var VAT_PCT = 0;
 var selectedKH = null;
 var currentPayMethod = 'cash';
 var selectedBank = 'VCB';
@@ -1004,6 +923,10 @@ var appliedVoucherMinOrder = 0;
 var appliedVoucherType = '';
 var appliedVoucherValue = 0;
 var appliedVoucherMaxCap = 0;
+var _voucherManuallyCancelled = false;
+var _voucherManualCode = '';
+var _paidManuallyEdited = false;
+var _bestAutoTimer = null;
 
 function money(v) { return Number(v||0).toLocaleString('vi-VN') + ' đ'; }
 
@@ -1075,7 +998,10 @@ function selectCustomer(kh) {
     document.getElementById('khDropdown').classList.remove('open');
     filterSelectBox('');
     var sel = document.getElementById('customerSelectBox');
-    if (sel) sel.value = kh.id;
+    if (sel) {
+        sel.value = kh.id;
+        if (window.jQuery && jQuery.fn.select2) jQuery(sel).trigger('change.select2');
+    }
     var infoEl = document.getElementById('khSelectedInfo');
     infoEl.style.display = 'block';
 
@@ -1096,6 +1022,8 @@ function selectCustomer(kh) {
     calculateTotals();
     if (appliedVoucherCode && cart.length > 0) {
         setTimeout(function(){ applyVoucher(true); }, 100);
+    } else if (!window._voucherManuallyCancelled && !window._voucherManualCode && cart.length > 0) {
+        scheduleAutoBestVoucher();
     }
 }
 
@@ -1112,6 +1040,7 @@ function clearCustomer(skipModeSwitch) {
     if (sel) {
         sel.value = '';
         sel.selectedIndex = 0;
+        if (window.jQuery && jQuery.fn.select2) jQuery(sel).trigger('change.select2');
     }
     if (!skipModeSwitch) {
         var bW = document.getElementById('btnModeWalkin');
@@ -1126,6 +1055,8 @@ function clearCustomer(skipModeSwitch) {
     calculateTotals();
     if (appliedVoucherCode && cart.length > 0) {
         setTimeout(function(){ applyVoucher(true); }, 100);
+    } else if (!window._voucherManuallyCancelled && !window._voucherManualCode && cart.length > 0) {
+        scheduleAutoBestVoucher();
     }
 }
 
@@ -1167,16 +1098,49 @@ document.addEventListener('click', function(e) {
     if (!e.target.closest('.kh-search-wrap')) document.getElementById('khDropdown').classList.remove('open');
 });
 
-function filterProducts(kw) {
-    kw = (kw || '').trim().toLowerCase();
-    var rows = document.querySelectorAll('#manualProductTable tbody tr.pos-manual-row');
-    var found = 0;
-    rows.forEach(function(r) {
-        var match = !kw || (r.getAttribute('data-masp') || '').indexOf(kw) >= 0 || (r.getAttribute('data-name') || '').indexOf(kw) >= 0;
-        r.style.display = match ? '' : 'none';
-        if (match) found++;
+var MANUAL_PAGE_SIZE = 8;
+var manualCurrentPage = 1;
+var manualLastKw = '';
+
+function filterProducts(kw, keepPage) {
+    if (kw !== undefined) manualLastKw = String(kw || '').trim().toLowerCase();
+    if (!keepPage) manualCurrentPage = 1;
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#manualProductTable tbody tr.pos-manual-row'));
+    var matched = rows.filter(function(r) {
+        var stEl = r.querySelector('[id^="stock_display_"]');
+        var stVal = stEl ? parseInt((stEl.textContent || '0').replace(/[^0-9]/g, ''), 10) : 1;
+        if (!isNaN(stVal) && stVal <= 0) return false;
+        return !manualLastKw || (r.getAttribute('data-masp') || '').indexOf(manualLastKw) >= 0 || (r.getAttribute('data-name') || '').indexOf(manualLastKw) >= 0;
     });
-    document.getElementById('noProductMsg').style.display = found === 0 ? 'block' : 'none';
+    var totalMatched = matched.length;
+    var totalPages = Math.max(1, Math.ceil(totalMatched / MANUAL_PAGE_SIZE));
+    if (manualCurrentPage > totalPages) manualCurrentPage = totalPages;
+    if (manualCurrentPage < 1) manualCurrentPage = 1;
+    var startIdx = (manualCurrentPage - 1) * MANUAL_PAGE_SIZE;
+    var endIdx = startIdx + MANUAL_PAGE_SIZE;
+
+    rows.forEach(function(r) { r.style.display = 'none'; });
+    matched.forEach(function(r, idx) {
+        if (idx >= startIdx && idx < endIdx) {
+            r.style.display = '';
+            var sttCell = r.querySelector('.pos-manual-stt');
+            if (sttCell) sttCell.textContent = String(idx + 1);
+        }
+    });
+    document.getElementById('noProductMsg').style.display = totalMatched === 0 ? 'block' : 'none';
+    var infoEl = document.getElementById('manualPageInfo');
+    var lblEl = document.getElementById('manualPageLabel');
+    var prevBtn = document.getElementById('manualPrevBtn');
+    var nextBtn = document.getElementById('manualNextBtn');
+    if (infoEl) infoEl.textContent = totalMatched > 0 ? ('Hiển thị ' + (startIdx + 1) + '–' + Math.min(endIdx, totalMatched) + ' / ' + totalMatched + ' sản phẩm') : '0 sản phẩm';
+    if (lblEl) lblEl.textContent = 'Trang ' + manualCurrentPage + ' / ' + totalPages;
+    if (prevBtn) prevBtn.disabled = manualCurrentPage <= 1;
+    if (nextBtn) nextBtn.disabled = manualCurrentPage >= totalPages;
+}
+
+function changeManualPage(delta) {
+    manualCurrentPage += delta;
+    filterProducts(manualLastKw, true);
 }
 
 function syncPosWorkspaceGate(activeCode) {
@@ -1215,11 +1179,23 @@ function updatePosStepper(stateItems) {
     syncPosWorkspaceGate();
 }
 
-function renderPendingOrderTabs(orders) {
+var MAX_POS_PENDING = 20;
+var currentPosPendingCount = ${not empty pendingCount ? pendingCount : fn:length(pendingOrders)};
+var isCreatingPosInvoice = false;
+
+function renderPendingOrderTabs(orders, serverCount) {
     var box = document.getElementById('posPendingTabs');
     var countBadge = document.getElementById('pendingCountBadge');
+    var createBtn = document.getElementById('btnCreatePosOrder');
+    var count = (typeof serverCount === 'number' && !isNaN(serverCount)) ? serverCount : (orders ? orders.length : 0);
+    currentPosPendingCount = count;
     if (countBadge) {
-        countBadge.textContent = 'Đang chờ: ' + (orders ? orders.length : 0) + '/20';
+        countBadge.textContent = 'Đang chờ: ' + count + '/' + MAX_POS_PENDING;
+        countBadge.className = 'badge ' + (count >= MAX_POS_PENDING ? 'badge-danger' : 'badge-neutral') + ' font-mono';
+    }
+    if (createBtn) {
+        createBtn.disabled = count >= MAX_POS_PENDING;
+        createBtn.title = count >= MAX_POS_PENDING ? ('Đã đạt tối đa ' + MAX_POS_PENDING + ' hóa đơn chờ tại quầy') : 'Tạo hóa đơn mới';
     }
     if (!box) return;
     var activeId = parseInt(document.getElementById('holdIdPost').value || '0', 10);
@@ -1288,6 +1264,12 @@ function updateLocalVariantStock(variantId, newStock) {
 }
 
 function createNewPosInvoice(cb) {
+    if (isCreatingPosInvoice) return;
+    if (currentPosPendingCount >= MAX_POS_PENDING) {
+        alert('Đã đạt giới hạn tối đa ' + MAX_POS_PENDING + ' hóa đơn chờ tại quầy. Vui lòng thanh toán hoặc hủy bớt hóa đơn chờ trước khi tạo mới.');
+        return;
+    }
+    isCreatingPosInvoice = true;
     fetch('${pageContext.request.contextPath}/OrderServlet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -1295,6 +1277,9 @@ function createNewPosInvoice(cb) {
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
+        if (data && data.pendingOrders) {
+            renderPendingOrderTabs(data.pendingOrders, data.pendingCount);
+        }
         if (data && data.success && data.orderId) {
             document.getElementById('holdIdPost').value = data.orderId;
             syncPosWorkspaceGate(data.orderCode || ('#' + data.orderId));
@@ -1307,15 +1292,15 @@ function createNewPosInvoice(cb) {
                     if (bc) bc.focus();
                 }, 100);
             }
-            if (data.pendingOrders) renderPendingOrderTabs(data.pendingOrders);
             updatePosStepper(cart);
             showFeedbackToast('Đã tạo hóa đơn mới #' + (data.orderCode || data.orderId));
             if (cb) cb(data.orderId);
         } else {
-            alert('Không thể tạo hóa đơn mới.');
+            alert((data && data.message) ? data.message : 'Không thể tạo hóa đơn mới.');
         }
     })
-    .catch(function() { alert('Lỗi kết nối máy chủ khi tạo hóa đơn.'); });
+    .catch(function() { alert('Lỗi kết nối máy chủ khi tạo hóa đơn.'); })
+    .finally(function() { isCreatingPosInvoice = false; });
 }
 
 function ensureActivePosOrder(cb) {
@@ -1341,7 +1326,7 @@ function switchPosOrder(orderId) {
                 }
                 fetch('${pageContext.request.contextPath}/OrderServlet?ajaxPendingPos=1')
                     .then(function(r2){ return r2.json(); })
-                    .then(function(p){ if (p && p.orders) renderPendingOrderTabs(p.orders); });
+                    .then(function(p){ if (p && p.orders) renderPendingOrderTabs(p.orders, p.pendingCount); });
             }
         });
 }
@@ -1491,6 +1476,23 @@ function changeQty(idx, diff) {
     item.qty = next; renderCart();
 }
 
+function setExactCartQty(idx, rawVal) {
+    var item = cart[idx];
+    if (!item) return;
+    var target = parseInt(rawVal, 10);
+    if (isNaN(target) || target < 1) target = 1;
+    if (item.tonKho > 0 && target > item.tonKho) {
+        alert('Kho chỉ còn tối đa ' + item.tonKho + ' sản phẩm!');
+        target = item.tonKho;
+    }
+    if (navigator.onLine && item.idBT > 0) {
+        syncPosItemMutation('updatePosItemQty', item.idBT, 0, target);
+        return;
+    }
+    item.qty = target;
+    renderCart();
+}
+
 function removeCart(idx) {
     var item = cart[idx];
     if (!item) return;
@@ -1530,7 +1532,7 @@ function renderCart() {
             return '<tr>' +
                 '<td style="font-weight:600;color:var(--color-text);">'+item.tenSP+v+'</td>' +
                 '<td class="font-mono" style="font-weight:600;color:var(--color-text-muted);">'+item.maSP+'</td>' +
-                '<td style="text-align:center;"><div style="display:inline-flex;align-items:center;gap:4px;background:var(--color-bg-subtle);border:1px solid var(--color-border);border-radius:4px;padding:2px 4px;"><button type="button" class="btn btn-outline" style="width:24px;height:24px;padding:0;font-weight:700;" onclick="changeQty('+i+',-1)">-</button><strong class="font-mono" style="min-width:24px;text-align:center;font-size:13.5px;">'+item.qty+'</strong><button type="button" class="btn btn-outline" style="width:24px;height:24px;padding:0;font-weight:700;" onclick="changeQty('+i+',1)">+</button></div></td>' +
+                '<td style="text-align:center;"><div style="display:inline-flex;align-items:center;gap:4px;background:var(--color-bg-subtle);border:1px solid var(--color-border);border-radius:4px;padding:2px 4px;"><button type="button" class="btn btn-outline" style="width:24px;height:24px;padding:0;font-weight:700;" onclick="changeQty('+i+',-1)">-</button><input type="number" class="font-mono" min="1" max="'+item.tonKho+'" value="'+item.qty+'" onchange="setExactCartQty('+i+',this.value)" style="width:46px;height:24px;text-align:center;font-size:13px;font-weight:700;border:none;background:transparent;color:var(--text-primary);padding:0 2px;"><button type="button" class="btn btn-outline" style="width:24px;height:24px;padding:0;font-weight:700;" onclick="changeQty('+i+',1)">+</button></div></td>' +
                 '<td class="money font-mono" style="font-size:13px;color:var(--color-text-muted);">'+money(item.gia)+'</td>' +
                 '<td class="money font-mono" style="font-weight:700;color:var(--color-text);">'+money(item.gia*item.qty)+'</td>' +
                 '<td style="text-align:right;"><button type="button" onclick="removeCart('+i+')" class="btn btn-outline" style="padding:2px 8px;font-size:11px;color:var(--color-danger);border-color:var(--color-danger);">✕</button></td>' +
@@ -1543,6 +1545,9 @@ function renderCart() {
                '<input type="hidden" name="trongLuong[]" value="'+(item.trongLuong||'')+'">'+
                '<input type="hidden" name="donGia[]" value="'+item.gia+'">'; }).join('');
     calculateTotals();
+    if (!window._voucherManuallyCancelled && !window._voucherManualCode && navigator.onLine) {
+        scheduleAutoBestVoucher();
+    }
 }
 
 // -------------------------------------------------------------
@@ -1611,6 +1616,7 @@ function syncOfflineOrders() {
 
 function openManualProductModal() {
     openModal('modalManualProducts');
+    filterProducts(document.getElementById('productSearch') ? document.getElementById('productSearch').value : '', false);
     setTimeout(function() {
         var inp = document.getElementById('productSearch');
         if (inp) inp.focus();
@@ -1808,6 +1814,7 @@ function playErrorBeep() {
 }
 
 function handlePaidInput(el) {
+    _paidManuallyEdited = true;
     var raw = (el.value || '').replace(/[^0-9]/g, '');
     if (raw === '') {
         el.value = '';
@@ -1827,9 +1834,11 @@ function calculateTotals() {
         appliedVoucherType = '';
         appliedVoucherValue = 0;
         appliedVoucherMaxCap = 0;
+        _paidManuallyEdited = false;
         if(document.getElementById('voucherInput')) document.getElementById('voucherInput').value = '';
         var resEl = document.getElementById('voucherResult');
         if (resEl) { resEl.className = 'voucher-result'; resEl.textContent = ''; resEl.style.display = 'none'; }
+        if (document.getElementById('bestVoucherBadge')) document.getElementById('bestVoucherBadge').style.display = 'none';
         if (document.getElementById('btnCancelVoucher')) document.getElementById('btnCancelVoucher').style.display = 'none';
     } else if (appliedVoucherCode && appliedVoucherMinOrder > 0 && subtotal < appliedVoucherMinOrder) {
         appliedVoucherCode = '';
@@ -1840,6 +1849,7 @@ function calculateTotals() {
         var reqMin = appliedVoucherMinOrder;
         appliedVoucherMinOrder = 0;
         if(document.getElementById('voucherInput')) document.getElementById('voucherInput').value = '';
+        if (document.getElementById('bestVoucherBadge')) document.getElementById('bestVoucherBadge').style.display = 'none';
         var resEl = document.getElementById('voucherResult');
         if (resEl) {
             resEl.className = 'alert alert-warning';
@@ -1856,23 +1866,28 @@ function calculateTotals() {
     var disc = Math.round(subtotal * currentDiscountPct / 100);
     var voucherDisc = appliedVoucherAmount > 0 ? Math.min(appliedVoucherAmount, Math.max(0, subtotal - disc)) : 0;
     var taxableBase = Math.max(0, subtotal - disc - voucherDisc);
-    var vat = Math.round(taxableBase * VAT_PCT / 100); 
-    var grand = taxableBase + vat;
+    var vat = 0;
+    var grand = taxableBase;
 
-    var paidStr = (document.getElementById('customerPaidInput').value || '').replace(/[^0-9]/g, '');
+    var paidEl = document.getElementById('customerPaidInput');
+    if (paidEl && !_paidManuallyEdited && currentPayMethod === 'cash') {
+        paidEl.value = grand > 0 ? String(Math.round(grand)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : '0';
+    }
+    var paidStr = (paidEl ? paidEl.value : '0').replace(/[^0-9]/g, '');
     var paid = parseFloat(paidStr) || 0;
     if (paid < 0) paid = 0;
     var change = Math.max(0, paid - grand);
     document.getElementById('subtotalText').textContent = money(subtotal);
     document.getElementById('discountPctLabel').textContent = currentDiscountPct;
     document.getElementById('discountAmountText').textContent = '- ' + money(disc);
-    document.getElementById('vatAmountText').textContent = '+ ' + money(vat);
+    var vatTextEl = document.getElementById('vatAmountText');
+    if (vatTextEl) vatTextEl.textContent = '+ ' + money(0);
     document.getElementById('grandTotalText').textContent = money(grand);
     document.getElementById('changeText').textContent = money(change);
     var warnEl = document.getElementById('paidWarn');
     warnEl.style.display = (paid > 0 && paid < grand) ? 'block' : 'none';
     document.getElementById('discountAmountPost').value = disc;
-    document.getElementById('vatAmountPost').value = vat;
+    if (document.getElementById('vatAmountPost')) document.getElementById('vatAmountPost').value = 0;
     document.getElementById('customerPaidPost').value = paid;
     if (document.getElementById('voucherCodePost')) document.getElementById('voucherCodePost').value = appliedVoucherCode || '';
     if (document.getElementById('voucherAmountPost')) document.getElementById('voucherAmountPost').value = voucherDisc || 0;
@@ -1889,12 +1904,13 @@ function calculateTotals() {
 function selectPayMethod(method) {
     currentPayMethod = method;
     if (typeof stopQRPolling === 'function') stopQRPolling();
+    if (method === 'cash') _paidManuallyEdited = false;
     document.getElementById('btnCash').classList.toggle('active', method==='cash');
     document.getElementById('btnBank').classList.toggle('active', method==='bank');
     document.getElementById('cashSection').style.display = method==='cash' ? '' : 'none';
     document.getElementById('bankSection').classList.toggle('show', method==='bank');
     document.getElementById('thanhToanPost').value = method==='cash' ? 'Tiền mặt' : 'Chuyển khoản';
-    if (method==='bank') { calculateTotals(); }
+    if (method==='bank' || method==='cash') { calculateTotals(); }
 }
 
 var bankInfo = {
@@ -1923,14 +1939,21 @@ function selectBank(el, code, name) {
     updateQR(grand);
 }
 
+var _lastQrAmount = 0;
+var _qrRemainingSec = 0;
+var _qrCountdownTimer = null;
+
 function updateQR(amount) {
     if (typeof stopQRPolling === 'function') stopQRPolling();
+    _lastQrAmount = Number(amount || 0);
+    var cdWrap = document.getElementById('qrCountdownWrap');
     if (!amount || amount <= 0 || !cart.length) {
         document.getElementById('qrCodeImg').style.display='none';
         document.getElementById('qrPlaceholder').style.display='block';
         document.getElementById('qrPlaceholder').innerHTML = "Vui lòng chọn sản phẩm vào đơn để tạo mã QR.";
         var stEl = document.getElementById('qrStatusText');
         if (stEl) stEl.textContent = "Chờ thêm sản phẩm...";
+        if (cdWrap) cdWrap.style.display = 'none';
         return;
     }
     var info = bankInfo[selectedBank];
@@ -1938,34 +1961,118 @@ function updateQR(amount) {
     
     document.getElementById('qrCodeImg').style.display='none';
     document.getElementById('qrPlaceholder').style.display='block';
-    document.getElementById('qrPlaceholder').innerHTML = "Đang tạo mã QR xác nhận...";
+    document.getElementById('qrPlaceholder').innerHTML = "Đang tạo mã VietQR động...";
     var stEl = document.getElementById('qrStatusText');
-    if (stEl) stEl.textContent = "Chờ khách quét QR & xác nhận trên điện thoại...";
+    if (stEl) stEl.textContent = "Chờ khách quét VietQR & xác nhận...";
 
     var custName = (typeof selectedKH !== 'undefined' && selectedKH) ? (selectedKH.ten || "Khách hàng") : "Khách vãng lai";
     var bankName = info.name || selectedBank;
     
-    fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=init&amount=" + amount + "&bank=" + encodeURIComponent(bankName) + "&customer=" + encodeURIComponent(custName))
+    fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=init&amount=" + Math.round(amount) + "&bank=" + encodeURIComponent(bankName) + "&customer=" + encodeURIComponent(custName))
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (data && data.token && data.url) {
                 var img = document.getElementById('qrCodeImg');
+                var fallbackQrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" + encodeURIComponent(data.url);
                 img.onload = function(){ document.getElementById('qrPlaceholder').style.display='none'; img.style.display='block'; };
-                img.onerror = function(){ document.getElementById('qrPlaceholder').innerHTML='Lỗi hiển thị ảnh QR.'; };
-                img.src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" + encodeURIComponent(data.url);
+                img.onerror = function(){
+                    if (img.src !== fallbackQrUrl) { img.src = fallbackQrUrl; }
+                    else { document.getElementById('qrPlaceholder').innerHTML='Lỗi hiển thị ảnh QR.'; }
+                };
+                img.src = data.vietQrUrl || fallbackQrUrl;
                 
                 var guideHtml = info.guide;
+                if (data.orderRef) {
+                    guideHtml += '<br>Nội dung CK: <b class="font-mono">' + escHtml(data.orderRef) + '</b>';
+                }
                 if (data.lanIP) {
                     guideHtml += '<br><span style="color:var(--color-success);font-weight:700">Mạng nội bộ IP: ' + data.lanIP + '</span>';
                 }
                 document.getElementById('bankGuide').innerHTML = guideHtml;
-                
+                _qrRemainingSec = Number(data.ttlSeconds || 180);
+                startQRCountdownDisplay();
                 if (typeof startQRPolling === 'function') startQRPolling(data.token);
             }
         })
         .catch(function(e) {
             console.log("Lỗi tạo QR:", e);
         });
+}
+
+function startQRCountdownDisplay() {
+    if (_qrCountdownTimer) clearInterval(_qrCountdownTimer);
+    var cdWrap = document.getElementById('qrCountdownWrap');
+    var cdText = document.getElementById('qrCountdownText');
+    if (cdWrap) cdWrap.style.display = 'block';
+    function draw() {
+        var m = String(Math.floor(Math.max(0, _qrRemainingSec) / 60)).padStart(2, '0');
+        var s = String(Math.max(0, _qrRemainingSec) % 60).padStart(2, '0');
+        if (cdText) cdText.textContent = m + ':' + s;
+    }
+    draw();
+    _qrCountdownTimer = setInterval(function() {
+        _qrRemainingSec--;
+        draw();
+        if (_qrRemainingSec <= 0) {
+            clearInterval(_qrCountdownTimer);
+            _qrCountdownTimer = null;
+            if (currentPayMethod === 'bank' && _lastQrAmount > 0 && cart.length > 0) {
+                var stEl = document.getElementById('qrStatusText');
+                if (stEl) stEl.textContent = "Mã QR đã hết hạn (180s). Đang tạo lại mã QR mới...";
+                updateQR(_lastQrAmount);
+            }
+        }
+    }, 1000);
+}
+
+function applyVoucherObjectToCart(vObj, isBestAuto) {
+    if (!vObj || !vObj.voucher_code) return;
+    appliedVoucherCode = vObj.voucher_code;
+    appliedVoucherAmount = Number(vObj.computed_discount || 0);
+    appliedVoucherType = vObj.discount_type || '';
+    appliedVoucherValue = Number(vObj.discount_value || 0);
+    appliedVoucherMaxCap = Number(vObj.max_discount_amount || 0);
+    appliedVoucherMinOrder = Number(vObj.min_order_value || 0);
+    if (document.getElementById('voucherInput')) document.getElementById('voucherInput').value = appliedVoucherCode;
+    var resultEl = document.getElementById('voucherResult');
+    if (resultEl) {
+        resultEl.className = 'alert alert-success';
+        resultEl.textContent = 'Đang áp dụng ' + appliedVoucherCode + ' (Giảm ' + money(appliedVoucherAmount) + ')';
+        resultEl.style.display = 'block';
+    }
+    var badgeEl = document.getElementById('bestVoucherBadge');
+    if (badgeEl) badgeEl.style.display = isBestAuto ? 'inline-block' : 'none';
+    if (document.getElementById('btnCancelVoucher')) document.getElementById('btnCancelVoucher').style.display = 'inline-block';
+    calculateTotals();
+}
+
+function scheduleAutoBestVoucher() {
+    if (_bestAutoTimer) clearTimeout(_bestAutoTimer);
+    _bestAutoTimer = setTimeout(autoApplyBestVoucher, 180);
+}
+
+function autoApplyBestVoucher() {
+    if (!cart.length || !navigator.onLine || window._voucherManuallyCancelled || window._voucherManualCode) return;
+    var subtotal = Math.round(cart.reduce(function(t,i){return t+i.gia*i.qty},0));
+    if (subtotal <= 0) return;
+    var custId = (selectedKH && selectedKH.id) ? selectedKH.id : 0;
+    fetch('${pageContext.request.contextPath}/OrderServlet?ajaxBestVoucher=1&subtotal=' + subtotal + '&customerId=' + custId)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (window._voucherManuallyCancelled || window._voucherManualCode) return;
+            if (data && data.found && data.voucher) {
+                applyVoucherObjectToCart(data.voucher, true);
+            } else if (!window._voucherManualCode && appliedVoucherCode) {
+                appliedVoucherCode = '';
+                appliedVoucherAmount = 0;
+                if (document.getElementById('voucherInput')) document.getElementById('voucherInput').value = '';
+                if (document.getElementById('bestVoucherBadge')) document.getElementById('bestVoucherBadge').style.display = 'none';
+                var resEl = document.getElementById('voucherResult');
+                if (resEl) { resEl.style.display = 'none'; resEl.textContent = ''; }
+                if (document.getElementById('btnCancelVoucher')) document.getElementById('btnCancelVoucher').style.display = 'none';
+                calculateTotals();
+            }
+        }).catch(function(){});
 }
 
 function submitInvoice(type) {
@@ -1977,8 +2084,7 @@ function submitInvoice(type) {
         var offCode = 'OFF-' + (Date.now() % 1000000);
         var subtotal = cart.reduce(function(t,i){return t+i.gia*i.qty},0);
         var disc = Math.round(subtotal * currentDiscountPct / 100);
-        var vat = Math.round(subtotal * VAT_PCT / 100);
-        var grand = subtotal - disc + vat;
+        var grand = Math.max(0, subtotal - disc);
         var offOrder = {
             action: 'create',
             invoiceType: type,
@@ -2007,11 +2113,41 @@ function submitInvoice(type) {
     }
 
     var subtotal = cart.reduce(function(t,i){return t+i.gia*i.qty},0);
+    if (type === 'paid') {
+        fetch('${pageContext.request.contextPath}/OrderServlet?ajaxRecheckVoucher=1&code=' + encodeURIComponent(appliedVoucherCode || '') + '&subtotal=' + Math.round(subtotal))
+            .then(function(r) { return r.json(); })
+            .then(function(chk) {
+                if (chk && chk.status === 'EXPIRED_OR_USED_UP') {
+                    alert((chk.reason || 'Voucher hiện tại vừa hết hạn hoặc hết lượt sử dụng!') + '\nHệ thống đã cập nhật lại giá trị đơn hàng trước khi thanh toán.');
+                    if (chk.bestVoucher && !window._voucherManuallyCancelled) {
+                        applyVoucherObjectToCart(chk.bestVoucher, true);
+                    } else {
+                        cancelVoucher();
+                    }
+                    return;
+                }
+                if (chk && chk.status === 'BETTER_AVAILABLE' && chk.bestVoucher) {
+                    var bv = chk.bestVoucher;
+                    if (confirm('Phát hiện voucher ' + bv.voucher_code + ' ưu đãi tốt hơn (giảm ' + money(bv.computed_discount) + '). Bạn có muốn tự động áp dụng voucher này không?')) {
+                        applyVoucherObjectToCart(bv, true);
+                    }
+                }
+                finalizeSubmitInvoiceAfterCheck(type);
+            })
+            .catch(function() {
+                finalizeSubmitInvoiceAfterCheck(type);
+            });
+        return;
+    }
+    finalizeSubmitInvoiceAfterCheck(type);
+}
+
+function finalizeSubmitInvoiceAfterCheck(type) {
+    calculateTotals();
+    var subtotal = cart.reduce(function(t,i){return t+i.gia*i.qty},0);
     var disc = Math.round(subtotal * currentDiscountPct / 100);
     var voucherDisc = appliedVoucherAmount > 0 ? Math.min(appliedVoucherAmount, Math.max(0, subtotal - disc)) : 0;
-    var taxableBase = Math.max(0, subtotal - disc - voucherDisc);
-    var vat = Math.round(taxableBase * VAT_PCT / 100);
-    var grand = taxableBase + vat;
+    var grand = Math.max(0, subtotal - disc - voucherDisc);
 
     if (type === 'paid' && currentPayMethod === 'cash') {
         var paidStr = (document.getElementById('customerPaidInput').value || '').replace(/[^0-9]/g, '');
@@ -2030,9 +2166,7 @@ function submitInvoice(type) {
         if (appliedVoucherCode && appliedVoucherCode.trim() !== '') {
             cancelVoucher();
             voucherDisc = 0;
-            taxableBase = Math.max(0, subtotal - disc);
-            vat = Math.round(taxableBase * VAT_PCT / 100);
-            grand = taxableBase + vat;
+            grand = Math.max(0, subtotal - disc);
         }
         document.getElementById('customerPaidPost').value = 0;
         document.getElementById('orderNotePost').value = 'Hóa đơn chờ - Bán hàng tại quầy';
@@ -2040,7 +2174,6 @@ function submitInvoice(type) {
 
     document.getElementById('voucherCodePost').value = appliedVoucherCode || '';
     document.getElementById('voucherAmountPost').value = voucherDisc || 0;
-
     document.getElementById('invoiceTypePost').value = type;
     var confirmMsg = type === 'hold'
         ? 'Tạo hóa đơn chờ ' + money(grand) + '? (Trạng thái Chưa thanh toán)'
@@ -2055,6 +2188,19 @@ function printInvoice(id) {
         .then(function(data){
             document.getElementById('prMaDH').textContent = 'Mã đơn: ' + (data.maDH||'');
             document.getElementById('prNgayTao').textContent = 'Ngày: ' + (data.ngayTao||'');
+            var prQrEl = document.getElementById('prOrderQr');
+            if (prQrEl) {
+                if (window.qrcode) {
+                    try {
+                        var pqr = qrcode(0, 'M');
+                        pqr.addData(String(data.maDH || ('HD' + id)));
+                        pqr.make();
+                        prQrEl.innerHTML = pqr.createSvgTag(2, 0);
+                    } catch (e) { prQrEl.innerHTML = ''; }
+                } else {
+                    prQrEl.innerHTML = '';
+                }
+            }
             document.getElementById('prTenKH').textContent = data.tenKH||'Khách lẻ';
             document.getElementById('prSdtKH').textContent = data.sdtKH||'-';
             document.getElementById('prDiaChiKH').textContent = data.diaChiKH||'-';
@@ -2242,6 +2388,8 @@ document.querySelectorAll('.modal-bg, .modal').forEach(function(m){
 });
 
 function cancelVoucher() {
+    window._voucherManuallyCancelled = true;
+    window._voucherManualCode = '';
     appliedVoucherCode = '';
     appliedVoucherAmount = 0;
     appliedVoucherMinOrder = 0;
@@ -2251,6 +2399,7 @@ function cancelVoucher() {
     if (document.getElementById('voucherInput')) document.getElementById('voucherInput').value = '';
     var resEl = document.getElementById('voucherResult');
     if (resEl) { resEl.className = 'voucher-result'; resEl.textContent = ''; resEl.style.display = 'none'; }
+    if (document.getElementById('bestVoucherBadge')) document.getElementById('bestVoucherBadge').style.display = 'none';
     if (document.getElementById('btnCancelVoucher')) document.getElementById('btnCancelVoucher').style.display = 'none';
     calculateTotals();
 }
@@ -2292,6 +2441,10 @@ function applyVoucher(isRevalidate) {
         .then(function(data){
             var discAmt = Number(data && (data.amount !== undefined ? data.amount : data.discountVoucher) || 0);
             if (data && data.valid && discAmt > 0) {
+                if (!isRevalidate) {
+                    window._voucherManuallyCancelled = false;
+                    window._voucherManualCode = data.code || finalCode;
+                }
                 appliedVoucherCode = data.code || finalCode;
                 appliedVoucherAmount = discAmt;
                 appliedVoucherType = data.discountType || '';
@@ -2299,6 +2452,7 @@ function applyVoucher(isRevalidate) {
                 appliedVoucherMaxCap = Number(data.maxDiscount || 0);
                 appliedVoucherMinOrder = Number(data.minOrder || 0);
                 if (document.getElementById('voucherInput')) document.getElementById('voucherInput').value = appliedVoucherCode;
+                if (document.getElementById('bestVoucherBadge')) document.getElementById('bestVoucherBadge').style.display = 'none';
                 resultEl.className = 'alert alert-success';
                 resultEl.textContent = data.message || ('Áp dụng thành công mã ' + appliedVoucherCode + ' (Giảm ' + money(discAmt) + ')');
                 if (document.getElementById('btnCancelVoucher')) document.getElementById('btnCancelVoucher').style.display = 'inline-block';
@@ -2343,6 +2497,10 @@ function startQRPolling(token) {
                     setTimeout(function() {
                         submitInvoiceBank();
                     }, 800);
+                } else if (data && data.status === 'EXPIRED' && currentPayMethod === 'bank' && _lastQrAmount > 0 && cart.length > 0) {
+                    var stEl = document.getElementById('qrStatusText');
+                    if (stEl) stEl.textContent = "Mã QR đã hết hạn (180s). Đang tạo lại...";
+                    updateQR(_lastQrAmount);
                 }
             }).catch(function(e) { console.log('QR Check Error:', e); });
     }, 1500);
@@ -2350,6 +2508,7 @@ function startQRPolling(token) {
 
 function stopQRPolling() {
     if (qrPollingInterval) { clearInterval(qrPollingInterval); qrPollingInterval = null; }
+    if (_qrCountdownTimer) { clearInterval(_qrCountdownTimer); _qrCountdownTimer = null; }
     currentQRToken = '';
 }
 

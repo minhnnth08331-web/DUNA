@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @WebServlet(name = "QRConfirmServlet", urlPatterns = {"/QRConfirmServlet"})
 public class QRConfirmServlet extends BaseServlet {
+    private static final long QR_TTL_MS = 180_000L;
     private static final Map<String, Map<String, Object>> QR_TOKENS = new ConcurrentHashMap<>();
 
     @Override
@@ -31,11 +32,22 @@ public class QRConfirmServlet extends BaseServlet {
 
         if ("init".equalsIgnoreCase(action)) {
             String newToken = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+            String bank = RequestUtil.getString(req, "bank", "MB Bank");
+            String amountRaw = RequestUtil.getString(req, "amount", "0").replaceAll("[^0-9]", "");
+            if (amountRaw.isEmpty()) amountRaw = "0";
+            String orderRef = "DUNA" + newToken.substring(0, 6);
+            String bin = resolveBankBin(bank);
+            String vietQrUrl = "https://img.vietqr.io/image/" + bin + "-0378885173-compact2.png?amount="
+                    + amountRaw + "&addInfo=" + orderRef + "&accountName=DUNA%20MENS%20WEAR";
+
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("token", newToken);
-            entry.put("bank", RequestUtil.getString(req, "bank", "MB Bank"));
-            entry.put("amount", RequestUtil.getString(req, "amount", "0"));
+            entry.put("bank", bank);
+            entry.put("amount", amountRaw);
             entry.put("customer", RequestUtil.getString(req, "customer", "Khach hang DUNA"));
+            entry.put("orderRef", orderRef);
+            entry.put("vietQrUrl", vietQrUrl);
+            entry.put("createdAt", System.currentTimeMillis());
             entry.put("status", "PENDING");
             QR_TOKENS.put(newToken, entry);
 
@@ -44,6 +56,10 @@ public class QRConfirmServlet extends BaseServlet {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("ok", Boolean.TRUE);
             out.put("token", newToken);
+            out.put("orderRef", orderRef);
+            out.put("vietQrUrl", vietQrUrl);
+            out.put("ttlSeconds", (int) (QR_TTL_MS / 1000L));
+            out.put("remainingSeconds", (int) (QR_TTL_MS / 1000L));
             out.put("status", "PENDING");
             out.put("lanIP", lanIp);
             out.put("url", baseUrl + "/QRConfirmServlet?token=" + newToken);
@@ -53,23 +69,43 @@ public class QRConfirmServlet extends BaseServlet {
 
         if ("check".equalsIgnoreCase(action)) {
             Map<String, Object> entry = QR_TOKENS.get(token);
+            String status = "EXPIRED";
+            long remSec = 0L;
+            if (entry != null) {
+                status = String.valueOf(entry.get("status"));
+                long created = entry.get("createdAt") instanceof Number ? ((Number) entry.get("createdAt")).longValue() : 0L;
+                long elapsed = System.currentTimeMillis() - created;
+                remSec = Math.max(0L, (QR_TTL_MS - elapsed) / 1000L);
+                if ("PENDING".equals(status) && elapsed > QR_TTL_MS) {
+                    status = "EXPIRED";
+                    entry.put("status", "EXPIRED");
+                }
+            }
             Map<String, Object> out = new LinkedHashMap<>();
-            out.put("ok", entry != null);
+            out.put("ok", entry != null && !"EXPIRED".equals(status));
             out.put("token", token);
-            out.put("status", entry != null ? entry.get("status") : "EXPIRED");
+            out.put("status", status);
+            out.put("remainingSeconds", remSec);
             writeJson(resp, HttpServletResponse.SC_OK, out);
             return;
         }
 
         if ("confirm".equalsIgnoreCase(action)) {
             Map<String, Object> entry = QR_TOKENS.get(token);
+            String status = "EXPIRED";
             if (entry != null) {
-                entry.put("status", "CONFIRMED");
+                long created = entry.get("createdAt") instanceof Number ? ((Number) entry.get("createdAt")).longValue() : 0L;
+                if (System.currentTimeMillis() - created <= QR_TTL_MS || "CONFIRMED".equals(entry.get("status"))) {
+                    entry.put("status", "CONFIRMED");
+                    status = "CONFIRMED";
+                } else {
+                    entry.put("status", "EXPIRED");
+                }
             }
             Map<String, Object> out = new LinkedHashMap<>();
-            out.put("ok", entry != null);
+            out.put("ok", "CONFIRMED".equals(status));
             out.put("token", token);
-            out.put("status", entry != null ? "CONFIRMED" : "EXPIRED");
+            out.put("status", status);
             writeJson(resp, HttpServletResponse.SC_OK, out);
             return;
         }
@@ -78,6 +114,16 @@ public class QRConfirmServlet extends BaseServlet {
         req.setAttribute("token", token);
         req.setAttribute("qrData", QR_TOKENS.get(token));
         forwardView(req, resp, "/qr-mobile.jsp");
+    }
+
+    private String resolveBankBin(String bank) {
+        String b = bank == null ? "" : bank.toLowerCase();
+        if (b.contains("vietcombank") || b.contains("vcb")) return "970436";
+        if (b.contains("techcombank") || b.contains("tcb")) return "970407";
+        if (b.contains("bidv")) return "970418";
+        if (b.contains("vpbank")) return "970432";
+        if (b.contains("acb")) return "970416";
+        return "970422"; // MB Bank
     }
 
     private String resolveLanIp(String fallbackHost) {

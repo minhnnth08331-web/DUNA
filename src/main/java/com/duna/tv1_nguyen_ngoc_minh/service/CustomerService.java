@@ -74,6 +74,18 @@ public class CustomerService {
         return customerDAO.uc034_autoUpgradeAllCustomerTiers();
     }
 
+    public int resetExpiredCustomerTiers(int months) {
+        return customerDAO.resetExpiredCustomerTiers(months);
+    }
+
+    public int countUpcomingBirthdayCustomers(int withinDays) {
+        return customerDAO.countUpcomingBirthdayCustomers(withinDays);
+    }
+
+    public int issueBirthdayVouchers(int withinDays) {
+        return customerDAO.issueBirthdayVouchers(withinDays);
+    }
+
     public List<Map<String, Object>> listGroups(String keyword) {
         return customerDAO.uc035_listCustomerGroups(keyword);
     }

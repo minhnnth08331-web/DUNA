@@ -298,11 +298,12 @@ public class PromotionVoucherDAO extends BaseDAO {
                 + "CASE WHEN v.usage_limit IS NULL THEN 999 WHEN v.usage_limit > v.used_count THEN v.usage_limit - v.used_count ELSE 0 END AS ConLai, "
                 + "CAST(v.is_active AS INT) AS TrangThai, "
                 + "CASE WHEN v.is_active = 0 THEN 'locked' "
-                + "     WHEN GETDATE() < v.start_date OR GETDATE() > v.end_date THEN 'expired' "
+                + "     WHEN GETDATE() < v.start_date THEN 'upcoming' "
+                + "     WHEN GETDATE() > v.end_date THEN 'expired' "
                 + "     WHEN v.usage_limit IS NOT NULL AND v.used_count >= v.usage_limit THEN 'used' "
                 + "     ELSE 'available' END AS TrangThaiCode, "
-                + "CONVERT(VARCHAR(10), v.start_date, 103) AS NgayBatDau, "
-                + "CONVERT(VARCHAR(10), v.end_date, 103) AS NgayKetThuc, "
+                + "CONVERT(VARCHAR(10), v.start_date, 103) + ' ' + CONVERT(VARCHAR(5), v.start_date, 108) AS NgayBatDau, "
+                + "CONVERT(VARCHAR(10), v.end_date, 103) + ' ' + CONVERT(VARCHAR(5), v.end_date, 108) AS NgayKetThuc, "
                 + "(SELECT TOP 1 o.order_code FROM voucher_usages vu JOIN orders o ON vu.order_id = o.order_id "
                 + " WHERE vu.voucher_id = v.voucher_id ORDER BY vu.used_at DESC) AS DonHangSuDung "
                 + "FROM vouchers v WHERE 1=1 "
@@ -329,10 +330,12 @@ public class PromotionVoucherDAO extends BaseDAO {
         }
         if ("available".equalsIgnoreCase(st)) {
             sql.append("AND v.is_active = 1 AND GETDATE() BETWEEN v.start_date AND v.end_date AND (v.usage_limit IS NULL OR v.used_count < v.usage_limit) ");
+        } else if ("upcoming".equalsIgnoreCase(st)) {
+            sql.append("AND v.is_active = 1 AND GETDATE() < v.start_date ");
         } else if ("used".equalsIgnoreCase(st)) {
             sql.append("AND v.usage_limit IS NOT NULL AND v.used_count >= v.usage_limit ");
         } else if ("expired".equalsIgnoreCase(st)) {
-            sql.append("AND v.is_active = 1 AND (GETDATE() < v.start_date OR GETDATE() > v.end_date) ");
+            sql.append("AND v.is_active = 1 AND GETDATE() > v.end_date ");
         } else if ("locked".equalsIgnoreCase(st)) {
             sql.append("AND v.is_active = 0 ");
         }
@@ -435,13 +438,30 @@ public class PromotionVoucherDAO extends BaseDAO {
         }
         Double maxD = "PERCENT".equals(type)
                 ? ((giamToiDa != null && giamToiDa > 0) ? giamToiDa : null)
-                : val;
+                : Double.valueOf(val);
         double minOrder = Math.max(0, donToiThieu);
         int limit = Math.max(1, soLuong);
-        String sd = (ngayBatDau != null && ngayBatDau.matches("\\d{4}-\\d{2}-\\d{2}"))
-                ? ngayBatDau + " 00:00:00" : null;
-        String ed = (ngayKetThuc != null && ngayKetThuc.matches("\\d{4}-\\d{2}-\\d{2}"))
-                ? ngayKetThuc + " 23:59:59" : null;
+        java.time.LocalDateTime startDt = parseFlexibleDateTime(ngayBatDau, false);
+        java.time.LocalDateTime endDt = parseFlexibleDateTime(ngayKetThuc, true);
+        if (startDt != null) {
+            boolean isDateOnly = ngayBatDau != null && ngayBatDau.trim().matches("\\d{4}-\\d{2}-\\d{2}");
+            if (isDateOnly) {
+                if (startDt.toLocalDate().isBefore(java.time.LocalDate.now())) {
+                    return -3;
+                }
+            } else if (startDt.isBefore(java.time.LocalDateTime.now().minusMinutes(15))) {
+                return -3;
+            }
+        }
+        if (endDt != null) {
+            java.time.LocalDateTime cmpStart = startDt != null ? startDt : java.time.LocalDateTime.now().minusMinutes(15);
+            if (!endDt.isAfter(cmpStart)) {
+                return -3;
+            }
+        }
+        java.time.format.DateTimeFormatter sqlFmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        String sd = startDt != null ? startDt.format(sqlFmt) : null;
+        String ed = endDt != null ? endDt.format(sqlFmt) : null;
         String sql = "INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, "
                 + "min_order_value, usage_limit, per_user_limit, start_date, end_date, is_active) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, 1, "
@@ -458,5 +478,119 @@ public class PromotionVoucherDAO extends BaseDAO {
         if (sd != null) params.add(sd);
         if (ed != null) params.add(ed);
         return executeUpdate(sql, params.toArray());
+    }
+
+    private java.time.LocalDateTime parseFlexibleDateTime(String raw, boolean isEnd) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        if (s.isEmpty()) return null;
+        try {
+            if (s.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                java.time.LocalDate d = java.time.LocalDate.parse(s);
+                return isEnd ? d.atTime(23, 59, 59) : d.atStartOfDay();
+            }
+            if (s.matches("\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}")) {
+                return java.time.LocalDateTime.parse(s.replace(" ", "T") + (isEnd ? ":59" : ":00"));
+            }
+            if (s.matches("\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}")) {
+                return java.time.LocalDateTime.parse(s.replace(" ", "T"));
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    private double computeVoucherDiscountAmount(Map<String, Object> v, double subtotal) {
+        if (v == null || subtotal <= 0) return 0;
+        String dtype = String.valueOf(v.get("discount_type"));
+        double dval = v.get("discount_value") instanceof Number ? ((Number) v.get("discount_value")).doubleValue() : 0;
+        double maxD = v.get("max_discount_amount") instanceof Number ? ((Number) v.get("max_discount_amount")).doubleValue() : 0;
+        double disc = "PERCENT".equalsIgnoreCase(dtype) ? (subtotal * dval / 100.0) : dval;
+        if ("PERCENT".equalsIgnoreCase(dtype) && maxD > 0 && disc > maxD) {
+            disc = maxD;
+        }
+        return Math.min(Math.round(disc), Math.round(subtotal));
+    }
+
+    public Map<String, Object> findBestVoucherForOrder(double subtotal, Integer customerId) {
+        if (subtotal <= 0) return null;
+        List<Map<String, Object>> candidates = queryRows(
+                "SELECT voucher_id, voucher_code, voucher_name, discount_type, discount_value, "
+                + "ISNULL(max_discount_amount, 0) AS max_discount_amount, ISNULL(min_order_value, 0) AS min_order_value, "
+                + "CONVERT(VARCHAR(16), end_date, 120) AS end_date "
+                + "FROM vouchers "
+                + "WHERE is_active = 1 AND GETDATE() BETWEEN start_date AND end_date "
+                + "AND (usage_limit IS NULL OR used_count < usage_limit) "
+                + "AND ISNULL(min_order_value, 0) <= ? "
+                + "ORDER BY voucher_id DESC",
+                subtotal);
+        Map<String, Object> best = null;
+        double bestDiscount = -1;
+        for (Map<String, Object> c : candidates) {
+            double disc = computeVoucherDiscountAmount(c, subtotal);
+            if (disc > bestDiscount) {
+                bestDiscount = disc;
+                best = c;
+            }
+        }
+        if (best != null && bestDiscount > 0) {
+            best.put("computed_discount", bestDiscount);
+            return best;
+        }
+        return null;
+    }
+
+    public Map<String, Object> recheckVoucherBeforeCheckout(String voucherCode, double subtotal) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        String code = voucherCode == null ? "" : voucherCode.trim().toUpperCase();
+        Map<String, Object> best = findBestVoucherForOrder(subtotal, null);
+        out.put("bestVoucher", best);
+        if (code.isEmpty()) {
+            out.put("valid", Boolean.TRUE);
+            out.put("status", best != null ? "BETTER_AVAILABLE" : "NONE");
+            return out;
+        }
+        Map<String, Object> current = queryFirstRow(
+                "SELECT voucher_id, voucher_code, voucher_name, discount_type, discount_value, "
+                + "ISNULL(max_discount_amount, 0) AS max_discount_amount, ISNULL(min_order_value, 0) AS min_order_value, "
+                + "is_active, usage_limit, used_count, "
+                + "CASE WHEN is_active = 0 THEN 0 WHEN GETDATE() < start_date OR GETDATE() > end_date THEN 0 "
+                + "     WHEN usage_limit IS NOT NULL AND used_count >= usage_limit THEN 0 ELSE 1 END AS is_currently_valid, "
+                + "CONVERT(VARCHAR(16), end_date, 120) AS end_date "
+                + "FROM vouchers WHERE UPPER(voucher_code) = ?",
+                code);
+        boolean ok = false;
+        String reason = "";
+        if (current == null) {
+            reason = "Mã voucher không tồn tại.";
+        } else {
+            int curValid = current.get("is_currently_valid") instanceof Number ? ((Number) current.get("is_currently_valid")).intValue() : 0;
+            double minOrder = current.get("min_order_value") instanceof Number ? ((Number) current.get("min_order_value")).doubleValue() : 0;
+            if (curValid == 0) {
+                reason = "Voucher đã hết hạn, bị khóa hoặc đã hết lượt sử dụng!";
+            } else if (subtotal < minOrder) {
+                reason = "Đơn hàng chưa đạt mức tối thiểu để áp dụng voucher (" + Math.round(minOrder) + " đ).";
+            } else {
+                ok = true;
+            }
+        }
+        if (!ok) {
+            out.put("valid", Boolean.FALSE);
+            out.put("status", "EXPIRED_OR_USED_UP");
+            out.put("reason", reason);
+            return out;
+        }
+        double currentDisc = computeVoucherDiscountAmount(current, subtotal);
+        current.put("computed_discount", currentDisc);
+        out.put("currentVoucher", current);
+        out.put("valid", Boolean.TRUE);
+        if (best != null && !code.equalsIgnoreCase(String.valueOf(best.get("voucher_code")))) {
+            double bestDisc = best.get("computed_discount") instanceof Number ? ((Number) best.get("computed_discount")).doubleValue() : 0;
+            if (bestDisc > currentDisc) {
+                out.put("status", "BETTER_AVAILABLE");
+                return out;
+            }
+        }
+        out.put("status", "OK");
+        return out;
     }
 }

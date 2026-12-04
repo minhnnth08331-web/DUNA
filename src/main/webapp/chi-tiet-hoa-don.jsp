@@ -346,12 +346,12 @@
                 </div>
             </div>
 
-            <!-- Thẻ 2: Khách hàng & Người nhận -->
+            <!-- Thẻ 2: Thông tin khách hàng -->
             <div class="panel" style="padding: 16px 18px;">
                 <div class="detail-card-head">
                     <h3 class="detail-card-title">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.7"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span>Khách hàng &amp; Người nhận</span>
+                        <span>Thông tin khách hàng</span>
                     </h3>
                     <c:choose>
                         <c:when test="${order.customerId > 0}">
@@ -366,10 +366,12 @@
                 <div class="detail-kv-row"><span class="detail-kv-label">Họ và tên:</span><span class="detail-kv-val">${order.tenKH}</span></div>
                 <div class="detail-kv-row"><span class="detail-kv-label">Số điện thoại:</span><span class="detail-kv-val font-mono">${order.sdtKH}</span></div>
                 <div class="detail-kv-row"><span class="detail-kv-label">Email:</span><span class="detail-kv-val">${order.emailKH}</span></div>
+                <c:if test="${order.channel != 'POS' and not empty order.diaChiKH and order.diaChiKH != 'Tại cửa hàng DUNA'}">
                 <div style="border-top: 1px dashed var(--border); margin-top: 8px; padding-top: 8px; font-size: 12.5px;">
                     <div style="color: var(--muted); margin-bottom: 4px;">Địa chỉ nhận hàng:</div>
-                    <div style="color: var(--text);">${not empty order.diaChiKH ? order.diaChiKH : 'Tại cửa hàng DUNA'}</div>
+                    <div style="color: var(--text);">${order.diaChiKH}</div>
                 </div>
+                </c:if>
             </div>
 
             <!-- Thẻ 3: Thanh toán & Tổng kết -->
@@ -389,7 +391,6 @@
                 <c:if test="${order.tongGiamGia > 0}">
                     <div class="detail-kv-row"><span class="detail-kv-label">Giảm giá / Voucher:</span><span class="detail-kv-val font-mono tabular" style="color:var(--positive);">-<fmt:formatNumber value="${order.tongGiamGia}" type="number" groupingUsed="true"/> đ</span></div>
                 </c:if>
-                <div class="detail-kv-row"><span class="detail-kv-label">Thuế VAT:</span><span class="detail-kv-val font-mono tabular"><fmt:formatNumber value="${order.tienVAT}" type="number" groupingUsed="true"/> đ</span></div>
 
                 <c:if test="${not empty order.voucherCode}">
                     <div style="background: var(--positive-bg); border: 1px solid var(--positive-border); border-radius: var(--radius-sm); padding: 8px 10px; margin: 6px 0; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
@@ -483,7 +484,12 @@
                                 <td class="text-center" style="color:var(--muted);">${loop.index + 1}</td>
                                 <td>
                                     <div style="font-weight: 600; color: var(--text-primary);">${it.tenSP}</div>
-                                    <div class="font-mono" style="font-size:11.5px; color:var(--muted);">Mã SKU: ${it.sku}</div>
+                                    <div class="font-mono" style="font-size:11.5px; color:var(--muted);">
+                                        Mã SKU: ${it.sku}
+                                        <c:if test="${not empty it.lotCode}">
+                                            <span class="badge badge-info font-mono" style="margin-left:6px; font-size:10.5px;">Lô: <c:out value="${it.lotCode}"/></span>
+                                        </c:if>
+                                    </div>
                                 </td>
                                 <td class="text-center"><span class="badge badge-neutral">${it.mauSac}</span></td>
                                 <td class="text-center"><span class="badge badge-warning font-mono">${it.size}</span></td>
@@ -668,7 +674,6 @@
                         + '<div style="margin-top:8px; padding-top:6px; font-size:11.5px; line-height:1.6;">'
                         + '<div style="display:flex; justify-content:space-between;"><span>Cộng tiền hàng:</span><span>' + subtotalVal.toLocaleString('vi-VN') + ' đ</span></div>'
                         + (discVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Giảm giá' + (d.voucherCode ? ' (' + d.voucherCode + ')' : '') + ':</span><span>-' + discVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
-                        + (vatVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Thuế VAT:</span><span>+' + vatVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
                         + '</div>'
                         + '<div style="margin-top:8px; border-top:1.5px dashed #111; border-bottom:1.5px dashed #111; padding:8px 0; display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">'
                         + '<span>TỔNG THANH TOÁN:</span><span>' + Number(d.tongTien || 0).toLocaleString('vi-VN') + ' đ</span>'

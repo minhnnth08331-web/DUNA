@@ -148,6 +148,10 @@
         <c:if test="${param.error == 'invalid'}">
             <div class="alert alert-danger" style="margin-bottom: 14px;">Lỗi: Giá trị giảm không hợp lệ (Phần trăm từ 1% đến 100%, Số tiền phải lớn hơn 0).</div>
         </c:if>
+        <c:if test="${param.error == 'date'}">
+            <div class="alert alert-danger" style="margin-bottom: 14px;">Lỗi: Thời gian bắt đầu không được ở trong quá khứ và thời gian kết thúc phải lớn hơn thời gian bắt đầu.</div>
+        </c:if>
+        <div id="vInlineError" class="alert alert-danger" style="display:none; margin-bottom: 14px;"></div>
 
         <div class="page-header" style="margin-bottom: 18px;">
             <div>
@@ -178,7 +182,7 @@
                         <div style="display:flex; flex-direction:column; gap:14px;">
                             <div>
                                 <label class="form-label" for="vTenCT">Tên chương trình / Phiếu giảm giá <span style="color:var(--negative)">*</span></label>
-                                <input type="text" id="vTenCT" name="tenChuongTrinh" class="form-control" required placeholder="VD: Sale chào mùa hè 2027" oninput="updateTicketPreview()">
+                                <input type="text" id="vTenCT" name="tenChuongTrinh" class="form-control" required placeholder="VD: Sale chào mùa hè 2027" oninput="updateTicketPreview(); validateVoucherRealtime();">
                                 <div class="field-hint">Tên sẽ hiển thị với khách hàng và nhân viên thu ngân tại quầy.</div>
                             </div>
                             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
@@ -190,7 +194,7 @@
                                 <div>
                                     <label class="form-label" for="vSoLuong">Số lượng phát hành <span style="color:var(--negative)">*</span></label>
                                     <div class="input-suffix-wrap">
-                                        <input type="number" id="vSoLuong" name="soLuong" class="form-control font-mono" value="100" min="1" max="100000" required>
+                                        <input type="number" id="vSoLuong" name="soLuong" class="form-control font-mono" value="100" min="1" max="100000" required oninput="validateVoucherRealtime()">
                                         <span class="input-suffix">lượt</span>
                                     </div>
                                     <div class="field-hint">Tổng số lượt áp dụng phiếu.</div>
@@ -232,7 +236,7 @@
                             <div>
                                 <label class="form-label" for="vGiamGia">Giá trị giảm <span style="color:var(--negative)">*</span></label>
                                 <div class="input-suffix-wrap">
-                                    <input type="number" id="vGiamGia" name="giamGia" class="form-control font-mono" value="10" min="1" step="1" required oninput="updateTicketPreview()">
+                                    <input type="number" id="vGiamGia" name="giamGia" class="form-control font-mono" value="10" min="1" step="1" required oninput="updateTicketPreview(); validateVoucherRealtime();">
                                     <span class="input-suffix" id="vGiamSuffix">%</span>
                                 </div>
                                 <div class="field-hint" id="vGiamHint">Nhập từ 1% đến 100%.</div>
@@ -240,7 +244,7 @@
                             <div id="vMaxCapWrap">
                                 <label class="form-label" for="vGiamToiDa">Giảm tối đa (tùy chọn)</label>
                                 <div class="input-suffix-wrap">
-                                    <input type="number" id="vGiamToiDa" name="giamToiDa" class="form-control font-mono" min="0" step="1000" placeholder="Để trống = không giới hạn" oninput="updateTicketPreview()">
+                                    <input type="number" id="vGiamToiDa" name="giamToiDa" class="form-control font-mono" min="0" step="1" placeholder="Để trống = không giới hạn" oninput="updateTicketPreview(); validateVoucherRealtime();">
                                     <span class="input-suffix">VNĐ</span>
                                 </div>
                                 <div class="field-hint">Giới hạn số tiền giảm tối đa khi đơn giá trị lớn.</div>
@@ -250,7 +254,7 @@
                         <div>
                             <label class="form-label" for="vDonToiThieu">Đơn hàng tối thiểu</label>
                             <div class="input-suffix-wrap">
-                                <input type="number" id="vDonToiThieu" name="donToiThieu" class="form-control font-mono" value="0" min="0" step="1000" oninput="updateTicketPreview()">
+                                <input type="number" id="vDonToiThieu" name="donToiThieu" class="form-control font-mono" value="0" min="0" step="1" oninput="updateTicketPreview(); validateVoucherRealtime();">
                                 <span class="input-suffix">VNĐ</span>
                             </div>
                             <div class="field-hint">Áp dụng với đơn &ge; mức này (0 = mọi đơn).</div>
@@ -265,13 +269,13 @@
                         </div>
                         <div style="display:grid; grid-template-columns: 1fr auto 1fr; gap:12px; align-items:end;">
                             <div>
-                                <label class="form-label" for="vStartDate">Ngày bắt đầu <span style="color:var(--negative)">*</span></label>
-                                <input type="date" id="vStartDate" name="ngayBatDau" class="form-control" required onchange="updateTicketPreview()">
+                                <label class="form-label" for="vStartDate">Thời gian bắt đầu <span style="color:var(--negative)">*</span></label>
+                                <input type="datetime-local" id="vStartDate" name="ngayBatDau" class="form-control" required onchange="updateTicketPreview(); validateVoucherRealtime();" oninput="validateVoucherRealtime();">
                             </div>
                             <div style="padding-bottom:9px; color:var(--muted); font-weight:600;">&rarr;</div>
                             <div>
-                                <label class="form-label" for="vEndDate">Ngày kết thúc <span style="color:var(--negative)">*</span></label>
-                                <input type="date" id="vEndDate" name="ngayKetThuc" class="form-control" required onchange="updateTicketPreview()">
+                                <label class="form-label" for="vEndDate">Thời gian kết thúc <span style="color:var(--negative)">*</span></label>
+                                <input type="datetime-local" id="vEndDate" name="ngayKetThuc" class="form-control" required onchange="updateTicketPreview(); validateVoucherRealtime();" oninput="validateVoucherRealtime();">
                             </div>
                         </div>
                     </section>
@@ -322,18 +326,27 @@
     <jsp:include page="footer.jsp" />
 
     <script>
+        function fmtLocalDtInput(d) {
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            var hh = String(d.getHours()).padStart(2, '0');
+            var mm = String(d.getMinutes()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + day + 'T' + hh + ':' + mm;
+        }
         (function initDefaultDates() {
             var sd = document.getElementById('vStartDate');
             var ed = document.getElementById('vEndDate');
             var now = new Date();
             var later = new Date(now.getTime() + 30 * 86400000);
-            function fmtIso(d) {
-                var m = String(d.getMonth() + 1).padStart(2, '0');
-                var day = String(d.getDate()).padStart(2, '0');
-                return d.getFullYear() + '-' + m + '-' + day;
+            var minIso = fmtLocalDtInput(now);
+            if (sd) {
+                sd.min = minIso;
+                if (!sd.value) sd.value = minIso;
             }
-            if (sd && !sd.value) sd.value = fmtIso(now);
-            if (ed && !ed.value) ed.value = fmtIso(later);
+            if (ed) {
+                ed.min = minIso;
+                if (!ed.value) ed.value = fmtLocalDtInput(later);
+            }
             updateTicketPreview();
         })();
 
@@ -359,6 +372,7 @@
                 maxWrap.style.display = 'none';
             }
             updateTicketPreview();
+            validateVoucherRealtime();
         }
 
         function updateTicketPreview() {
@@ -378,31 +392,65 @@
                 ? ('Áp dụng đơn từ ' + minOrder.toLocaleString('vi-VN') + ' đ')
                 : 'Áp dụng cho mọi đơn hàng';
             if (endIso && endIso.indexOf('-') > -1) {
-                var p = endIso.split('-');
-                document.getElementById('pvExpiry').textContent = 'HSD: ' + p[2] + '/' + p[1] + '/' + p[0];
+                var datePart = endIso.split('T')[0];
+                var timePart = endIso.split('T')[1] || '';
+                var p = datePart.split('-');
+                document.getElementById('pvExpiry').textContent = 'HSD: ' + p[2] + '/' + p[1] + '/' + p[0] + (timePart ? (' ' + timePart) : '');
             } else {
                 document.getElementById('pvExpiry').textContent = 'HSD: --/--/----';
             }
         }
 
-        function validateAddVoucherForm() {
+        function getVoucherValidationError() {
+            var ten = (document.getElementById('vTenCT').value || '').trim();
+            var soLuong = Number(document.getElementById('vSoLuong').value || 0);
             var type = document.getElementById('loaiGiamInput').value;
             var val = Number(document.getElementById('vGiamGia').value || 0);
+            var maxValRaw = document.getElementById('vGiamToiDa').value;
+            var minOrder = Number(document.getElementById('vDonToiThieu').value || 0);
             var sd = document.getElementById('vStartDate').value;
             var ed = document.getElementById('vEndDate').value;
-            if (type === 'PERCENT' && (val < 1 || val > 100)) {
-                alert('Phần trăm giảm phải từ 1% đến 100%!');
+
+            if (!ten) return 'Vui lòng nhập tên chương trình giảm giá.';
+            if (!soLuong || soLuong < 1) return 'Số lượng phát hành phải lớn hơn 0.';
+            if (type === 'PERCENT' && (val <= 0 || val > 100)) return 'Phần trăm giảm phải trong khoảng từ 1% đến 100%.';
+            if (type === 'FIXED' && val <= 0) return 'Số tiền giảm cố định phải lớn hơn 0 VNĐ.';
+            if (maxValRaw !== '' && Number(maxValRaw) < 0) return 'Giảm tối đa không được âm.';
+            if (minOrder < 0) return 'Đơn hàng tối thiểu không được âm.';
+            if (sd) {
+                var sdDate = new Date(sd);
+                var nowGrace = new Date(Date.now() - 15 * 60000);
+                if (isNaN(sdDate.getTime()) || sdDate < nowGrace) {
+                    return 'Thời gian bắt đầu không được ở trong quá khứ.';
+                }
+            }
+            if (sd && ed && new Date(ed) <= new Date(sd)) {
+                return 'Thời gian kết thúc phải lớn hơn thời gian bắt đầu.';
+            }
+            return '';
+        }
+
+        function validateVoucherRealtime() {
+            var errEl = document.getElementById('vInlineError');
+            if (!errEl) return;
+            var msg = getVoucherValidationError();
+            if (msg) {
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            } else {
+                errEl.style.display = 'none';
+            }
+        }
+
+        function validateAddVoucherForm() {
+            var msg = getVoucherValidationError();
+            if (msg) {
+                var errEl = document.getElementById('vInlineError');
+                if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+                alert(msg);
                 return false;
             }
-            if (type === 'FIXED' && val <= 0) {
-                alert('Số tiền giảm cố định phải lớn hơn 0 VNĐ!');
-                return false;
-            }
-            if (sd && ed && ed < sd) {
-                alert('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!');
-                return false;
-            }
-            return true;
+            return confirm('Xác nhận lưu phiếu giảm giá mới này vào hệ thống DUNA?');
         }
     </script>
 </body>

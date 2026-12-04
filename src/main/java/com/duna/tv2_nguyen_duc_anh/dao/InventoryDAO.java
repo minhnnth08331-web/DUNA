@@ -23,7 +23,12 @@ public class InventoryDAO extends BaseDAO {
                 + "p.product_id, p.product_code, p.product_name, CAST(p.cost_price AS BIGINT) AS cost_price, "
                 + "c.color_name, s.size_code, pv.sku, ISNULL(pv.barcode, '') AS barcode, "
                 + "inv.stock_quantity, inv.reserved_quantity, "
-                + "(inv.stock_quantity - inv.reserved_quantity) AS available_qty, inv.low_stock_threshold "
+                + "(inv.stock_quantity - inv.reserved_quantity) AS available_qty, inv.low_stock_threshold, "
+                + "ISNULL(inv.lot_code, '') AS lot_code, "
+                + "ISNULL((SELECT STUFF((SELECT ', ' + ISNULL(gri.lot_code, '') + ' (' + CAST(ISNULL(gri.remaining_qty, 0) AS VARCHAR(12)) + ')' "
+                + "        FROM goods_receipt_items gri JOIN goods_receipts gr ON gri.receipt_id = gr.receipt_id "
+                + "        WHERE gri.variant_id = inv.variant_id AND gr.warehouse_id = inv.warehouse_id AND ISNULL(gri.remaining_qty, 0) > 0 "
+                + "        ORDER BY gri.receipt_item_id ASC FOR XML PATH('')), 1, 2, '')), ISNULL(inv.lot_code, '-')) AS active_lots "
                 + "FROM inventories inv JOIN warehouses w ON inv.warehouse_id = w.warehouse_id "
                 + "JOIN product_variants pv ON inv.variant_id = pv.variant_id "
                 + "JOIN products p ON pv.product_id = p.product_id "
@@ -61,22 +66,44 @@ public class InventoryDAO extends BaseDAO {
                 Math.max(0, threshold), variantId, warehouseId);
     }
 
-    // UC055: Nhap kho bo sung so luong bien the & ghi nhat ky RESTOCK
+    // UC055: Nhap kho bo sung so luong bien the kem ma lo (Lot/Batch) & ghi nhat ky RESTOCK
     public int restockInventory(int variantId, int warehouseId, int addQty, String reason, int userId) {
+        return restockInventory(variantId, warehouseId, addQty, "", reason, userId);
+    }
+
+    public int restockInventory(int variantId, int warehouseId, int addQty, String lotCode, String reason, int userId) {
         if (addQty <= 0) return 0;
+        String cleanLot = (lotCode == null || lotCode.trim().isEmpty())
+                ? ("LOT-" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"))
+                + "-V" + variantId + "-" + (System.currentTimeMillis() % 1000))
+                : lotCode.trim().toUpperCase().replaceAll("[^A-Z0-9_-]", "");
+        if (cleanLot.isEmpty()) {
+            cleanLot = "LOT-" + System.currentTimeMillis();
+        }
+        String safeReason = (reason == null || reason.trim().isEmpty()) ? "Nhập bổ sung kho" : reason.trim();
         int updated = executeUpdate(
-                "UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
-                addQty, variantId, warehouseId);
+                "UPDATE inventories SET stock_quantity = stock_quantity + ?, lot_code = ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
+                addQty, cleanLot, variantId, warehouseId);
         if (updated == 0) {
             updated = executeUpdate(
-                    "INSERT INTO inventories (variant_id, warehouse_id, stock_quantity) VALUES (?, ?, ?)",
-                    variantId, warehouseId, addQty);
+                    "INSERT INTO inventories (variant_id, warehouse_id, stock_quantity, lot_code) VALUES (?, ?, ?, ?)",
+                    variantId, warehouseId, addQty, cleanLot);
         }
         if (updated > 0) {
+            String rcCode = "GR-RS-" + System.currentTimeMillis() + "-" + variantId;
+            long receiptId = executeInsertGetId(
+                    "INSERT INTO goods_receipts (receipt_code, po_id, warehouse_id, received_by, note) VALUES (?, NULL, ?, ?, ?)",
+                    rcCode, warehouseId, userId > 0 ? userId : null, safeReason);
+            if (receiptId > 0) {
+                executeUpdate(
+                        "INSERT INTO goods_receipt_items (receipt_id, variant_id, quantity, remaining_qty, unit_cost, lot_code) "
+                                + "VALUES (?, ?, ?, ?, ISNULL((SELECT TOP 1 p.cost_price FROM product_variants pv JOIN products p ON pv.product_id = p.product_id WHERE pv.variant_id = ?), 0), ?)",
+                        receiptId, variantId, addQty, addQty, variantId, cleanLot);
+            }
             executeUpdate(
-                    "INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reason, created_by) "
-                            + "VALUES (?, ?, 'RESTOCK', ?, ?, ?)",
-                    variantId, warehouseId, addQty, (reason == null || reason.trim().isEmpty()) ? "Nhập bổ sung kho" : reason.trim(), userId);
+                    "INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id, lot_code, reason, created_by) "
+                            + "VALUES (?, ?, 'RESTOCK', ?, 'GOODS_RECEIPT', ?, ?, ?, ?)",
+                    variantId, warehouseId, addQty, receiptId > 0 ? receiptId : null, cleanLot, safeReason + " [Lô: " + cleanLot + "]", userId > 0 ? userId : null);
         }
         return updated;
     }
@@ -125,7 +152,7 @@ public class InventoryDAO extends BaseDAO {
         String fd = (fromDate == null || fromDate.trim().isEmpty()) ? "" : fromDate.trim();
         String td = (toDate == null || toDate.trim().isEmpty()) ? "" : toDate.trim() + " 23:59:59";
         String sql = "SELECT TOP 200 l.log_id, l.variant_id, pv.sku, p.product_name, w.warehouse_name, l.change_type, l.quantity_changed, "
-                + "l.reason, ISNULL(u.full_name, N'Hệ thống') AS full_name, CONVERT(VARCHAR(19), l.created_at, 120) AS created_at "
+                + "ISNULL(l.lot_code, '') AS lot_code, l.reason, ISNULL(u.full_name, N'Hệ thống') AS full_name, CONVERT(VARCHAR(19), l.created_at, 120) AS created_at "
                 + "FROM inventory_logs l JOIN product_variants pv ON l.variant_id = pv.variant_id "
                 + "JOIN products p ON pv.product_id = p.product_id "
                 + "LEFT JOIN warehouses w ON l.warehouse_id = w.warehouse_id "

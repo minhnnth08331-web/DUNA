@@ -163,12 +163,82 @@ public class CustomerDAO extends BaseDAO {
         return executeUpdate(sql, minSpend, discountPercent, tierId);
     }
 
-    // UC034: Tu dong nang hang thanh vien theo tong chi tieu tich luy
+    // UC034: Tu dong nang hang thanh vien theo tong chi tieu tich luy VA so don hang toi thieu
     public int uc034_autoUpgradeAllCustomerTiers() {
         String sql = "UPDATE customers SET tier_id = ("
-                + "SELECT TOP 1 t.tier_id FROM membership_tiers t WHERE t.min_spend <= customers.total_spent ORDER BY t.min_spend DESC"
+                + "SELECT TOP 1 t.tier_id FROM membership_tiers t "
+                + "WHERE t.min_spend <= customers.total_spent AND ISNULL(t.min_orders, 0) <= customers.total_orders "
+                + "ORDER BY t.min_spend DESC"
                 + ") WHERE is_active = 1";
         return executeUpdate(sql);
+    }
+
+    public int resetExpiredCustomerTiers(int months) {
+        int cycleMonths = Math.max(1, months);
+        String sql = "UPDATE c SET c.tier_id = ISNULL((SELECT TOP 1 tier_id FROM membership_tiers ORDER BY min_spend ASC), 1), "
+                + "c.updated_at = GETDATE() "
+                + "FROM customers c "
+                + "OUTER APPLY (SELECT MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.customer_id = c.customer_id AND o.status IN ('COMPLETED', 'DELIVERED')) ordMax "
+                + "WHERE c.is_active = 1 AND ISNULL(c.tier_id, 1) > ISNULL((SELECT TOP 1 tier_id FROM membership_tiers ORDER BY min_spend ASC), 1) "
+                + "AND DATEADD(MONTH, ?, ISNULL(ordMax.last_order_at, c.created_at)) < GETDATE()";
+        return executeUpdate(sql, cycleMonths);
+    }
+
+    public int countUpcomingBirthdayCustomers(int withinDays) {
+        int days = Math.max(1, withinDays);
+        String sql = "SELECT COUNT(*) FROM customers c "
+                + "WHERE c.is_active = 1 AND c.birth_date IS NOT NULL "
+                + "AND ISNULL(c.birthday_voucher_year, 0) < YEAR(GETDATE()) "
+                + "AND ("
+                + "  (DATEFROMPARTS(YEAR(GETDATE()), MONTH(c.birth_date), CASE WHEN MONTH(c.birth_date)=2 AND DAY(c.birth_date)=29 AND (YEAR(GETDATE())%4<>0 OR (YEAR(GETDATE())%100=0 AND YEAR(GETDATE())%400<>0)) THEN 28 ELSE DAY(c.birth_date) END) "
+                + "   BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, ?, CAST(GETDATE() AS DATE))) "
+                + "  OR "
+                + "  (DATEFROMPARTS(YEAR(GETDATE())+1, MONTH(c.birth_date), CASE WHEN MONTH(c.birth_date)=2 AND DAY(c.birth_date)=29 AND ((YEAR(GETDATE())+1)%4<>0 OR ((YEAR(GETDATE())+1)%100=0 AND (YEAR(GETDATE())+1)%400<>0)) THEN 28 ELSE DAY(c.birth_date) END) "
+                + "   BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, ?, CAST(GETDATE() AS DATE)))"
+                + ")";
+        return queryInt(sql, days, days);
+    }
+
+    public int issueBirthdayVouchers(int withinDays) {
+        int days = Math.max(1, withinDays);
+        String sql = "SELECT c.customer_id, c.user_id, c.full_name "
+                + "FROM customers c "
+                + "WHERE c.is_active = 1 AND c.birth_date IS NOT NULL "
+                + "AND ISNULL(c.birthday_voucher_year, 0) < YEAR(GETDATE()) "
+                + "AND ("
+                + "  (DATEFROMPARTS(YEAR(GETDATE()), MONTH(c.birth_date), CASE WHEN MONTH(c.birth_date)=2 AND DAY(c.birth_date)=29 AND (YEAR(GETDATE())%4<>0 OR (YEAR(GETDATE())%100=0 AND YEAR(GETDATE())%400<>0)) THEN 28 ELSE DAY(c.birth_date) END) "
+                + "   BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, ?, CAST(GETDATE() AS DATE))) "
+                + "  OR "
+                + "  (DATEFROMPARTS(YEAR(GETDATE())+1, MONTH(c.birth_date), CASE WHEN MONTH(c.birth_date)=2 AND DAY(c.birth_date)=29 AND ((YEAR(GETDATE())+1)%4<>0 OR ((YEAR(GETDATE())+1)%100=0 AND (YEAR(GETDATE())+1)%400<>0)) THEN 28 ELSE DAY(c.birth_date) END) "
+                + "   BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, ?, CAST(GETDATE() AS DATE)))"
+                + ")";
+        List<Map<String, Object>> targets = queryRows(sql, days, days);
+        int issued = 0;
+        int yr = java.time.LocalDate.now().getYear();
+        String yrSuffix = String.valueOf(yr % 100);
+        for (Map<String, Object> row : targets) {
+            int cid = ((Number) row.get("customer_id")).intValue();
+            Integer uid = row.get("user_id") instanceof Number ? ((Number) row.get("user_id")).intValue() : null;
+            String fullName = row.get("full_name") != null ? String.valueOf(row.get("full_name")) : ("KH #" + cid);
+            String vCode = "BDAY" + cid + "Y" + yrSuffix;
+            int ins = executeUpdate(
+                    "IF NOT EXISTS (SELECT 1 FROM vouchers WHERE voucher_code = ?) "
+                            + "INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, min_order_value, usage_limit, per_user_limit, start_date, end_date, is_active) "
+                            + "VALUES (?, ?, 'PERCENT', 15, 300000, 500000, 1, 1, GETDATE(), DATEADD(DAY, 14, GETDATE()), 1)",
+                    vCode, vCode, "Chúc mừng sinh nhật " + fullName + " (Giảm 15%)");
+            if (ins > 0) {
+                executeUpdate("UPDATE customers SET birthday_voucher_year = ?, updated_at = GETDATE() WHERE customer_id = ?", yr, cid);
+                if (uid != null && uid > 0) {
+                    executeUpdate(
+                            "INSERT INTO notifications (user_id, title, content, is_read) VALUES (?, ?, ?, 0)",
+                            uid,
+                            "Quà tặng sinh nhật DUNA: Mã " + vCode,
+                            "DUNA Men's Wear chúc mừng sinh nhật " + fullName + "! Tặng bạn voucher giảm 15% (tối đa 300.000đ, đơn từ 500.000đ): " + vCode + ", hiệu lực 14 ngày.");
+                }
+                issued++;
+            }
+        }
+        return issued;
     }
 
     // UC035: Xem danh sach nhom khach hang cham soc
@@ -507,7 +577,7 @@ public class CustomerDAO extends BaseDAO {
                             + "SELECT account_id, ?, 'EARN', ?, DATEADD(MONTH, 12, GETDATE()) FROM loyalty_accounts WHERE customer_id = ?",
                     points, (note == null || note.trim().isEmpty()) ? ("Tích điểm đơn " + orderAmountVnd + "đ (10k=1đ)") : note.trim(), customerId);
             executeUpdate("UPDATE customers SET total_spent = total_spent + ?, "
-                    + "tier_id = ISNULL((SELECT TOP 1 tier_id FROM membership_tiers WHERE min_spend <= (customers.total_spent + ?) ORDER BY min_spend DESC), tier_id), "
+                    + "tier_id = ISNULL((SELECT TOP 1 tier_id FROM membership_tiers WHERE min_spend <= (customers.total_spent + ?) AND ISNULL(min_orders, 0) <= customers.total_orders ORDER BY min_spend DESC), tier_id), "
                     + "updated_at = GETDATE() WHERE customer_id = ?", orderAmountVnd, orderAmountVnd, customerId);
         }
         return points;

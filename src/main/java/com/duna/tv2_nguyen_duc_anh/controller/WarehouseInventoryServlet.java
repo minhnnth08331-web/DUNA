@@ -135,9 +135,10 @@ public class WarehouseInventoryServlet extends BaseServlet {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             int whId = RequestUtil.getInt(req, "warehouseId", 1);
             int addQty = RequestUtil.getInt(req, "qty", 0);
+            String lotCode = RequestUtil.getString(req, "lotCode", "");
             String reason = RequestUtil.getString(req, "reason", "Nhập kho bổ sung");
-            affected = service.restockInventory(variantId, whId, addQty, reason, userId);
-            notice = affected > 0 ? "Đã nhập bổ sung +" + addQty + " SP và ghi nhật ký RESTOCK." : "Số lượng nhập phải lớn hơn 0.";
+            affected = service.restockInventory(variantId, whId, addQty, lotCode, reason, userId);
+            notice = affected > 0 ? "Đã nhập bổ sung +" + addQty + " SP (theo dõi lô hàng FIFO) và ghi nhật ký RESTOCK." : "Số lượng nhập phải lớn hơn 0.";
         } else if ("exportDamage".equals(action)) {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             int whId = RequestUtil.getInt(req, "warehouseId", 1);

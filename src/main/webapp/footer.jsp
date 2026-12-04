@@ -160,10 +160,62 @@ window.addEventListener('popstate', function() {
 });
 </script>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+<style>
+.select2-container { width: 100% !important; min-width: 120px; }
+.select2-container--default .select2-selection--single {
+    height: 36px; border: 1px solid var(--border, #d1d5db); border-radius: var(--radius-sm, 6px);
+    background: var(--surface, var(--card, #fff)); color: var(--text-primary, #111827);
+    display: flex; align-items: center;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--text-primary, #111827); line-height: 34px; padding-left: 10px; padding-right: 26px; font-size: 13px;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow { height: 34px; right: 6px; }
+.select2-dropdown {
+    background: var(--surface, var(--card, #fff)); border: 1px solid var(--border, #d1d5db);
+    color: var(--text-primary, #111827); z-index: 99999 !important;
+}
+.select2-search--dropdown .select2-search__field {
+    background: var(--raised, #f9fafb); color: var(--text-primary, #111827);
+    border: 1px solid var(--border, #d1d5db); border-radius: 4px; padding: 5px 8px; font-size: 12.5px;
+}
+.select2-container--default .select2-results__option { font-size: 13px; padding: 6px 10px; color: var(--text-primary, #111827); }
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background: var(--brand-accent, #3b82f6); color: #fff;
+}
+.select2-container--default .select2-results__option[aria-selected=true] {
+    background: var(--raised, rgba(59,130,246,0.12)); color: var(--text-primary, #111827); font-weight: 600;
+}
+.duna-dt-top .select2-container { width: auto !important; min-width: 70px; display: inline-block; }
+</style>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
+window.initDunaSelect2 = function(scope) {
+    if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+    var root = scope || document;
+    var selects = root.querySelectorAll ? root.querySelectorAll('select') : [];
+    for (var i = 0; i < selects.length; i++) {
+        var sel = selects[i];
+        if (!sel || sel.disabled || sel.multiple) continue;
+        if (sel.classList.contains('no-select2') || sel.classList.contains('select2-hidden-accessible')) continue;
+        if (sel.closest && (sel.closest('.dataTables_length') || sel.closest('#modalManualProducts table'))) continue;
+        var parentModal = sel.closest ? sel.closest('.modal-bg, .modal-box') : null;
+        try {
+            jQuery(sel).select2({
+                width: '100%',
+                dropdownParent: parentModal ? jQuery(parentModal) : jQuery(document.body),
+                language: {
+                    noResults: function() { return 'Không tìm thấy kết quả'; },
+                    searching: function() { return 'Đang tìm...'; }
+                }
+            });
+        } catch (e) {}
+    }
+};
 window.initDunaDataTables = function(scope) {
     if (!window.jQuery || !jQuery.fn || !jQuery.fn.DataTable) return;
     var root = scope || document;
@@ -218,6 +270,20 @@ window.dunaToast = function(message, type) {
 };
 document.addEventListener('DOMContentLoaded', function() {
     window.initDunaDataTables(document);
+    window.initDunaSelect2(document);
+    try {
+        if (window.MutationObserver && document.body) {
+            var s2Obs = new MutationObserver(function(muts) {
+                for (var i = 0; i < muts.length; i++) {
+                    var m = muts[i];
+                    if (m.type === 'attributes' && m.attributeName === 'class' && m.target && m.target.classList && m.target.classList.contains('open')) {
+                        window.initDunaSelect2(m.target);
+                    }
+                }
+            });
+            s2Obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+        }
+    } catch (e) {}
     try {
         var sp = new URLSearchParams(window.location.search);
         var msg = sp.get('msg');

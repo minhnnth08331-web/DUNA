@@ -47,7 +47,19 @@
             <p class="page-subtitle">Hồ sơ khách hàng, chiết khấu hội viên DUNA Club và chu kỳ thăng hạng 3 tháng cuốn chiếu</p>
         </div>
         <c:if test="${sessionScope.role == 'MANAGER' or sessionScope.role == 'ADMIN' or sessionScope.roleID == 1}">
-            <div class="action-buttons">
+            <div class="action-buttons" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <form method="post" action="${pageContext.request.contextPath}/CustomerServlet" style="display:inline; margin:0;"
+                      onsubmit="return confirm('Phát voucher giảm 15% cho các khách hàng có sinh nhật trong 7 ngày tới?');">
+                    <input type="hidden" name="action" value="sendBirthdayVouchers">
+                    <button type="submit" class="btn btn-outline">
+                        Voucher Sinh Nhật (${not empty upcomingBirthdayCount ? upcomingBirthdayCount : 0})
+                    </button>
+                </form>
+                <form method="post" action="${pageContext.request.contextPath}/CustomerServlet" style="display:inline; margin:0;"
+                      onsubmit="return confirm('Rà soát và hạ về Thành Viên với các hội viên quá 3 tháng không phát sinh đơn?');">
+                    <input type="hidden" name="action" value="resetExpiredTiers">
+                    <button type="submit" class="btn btn-outline">Reset hạng quá hạn</button>
+                </form>
                 <button type="button" class="btn btn-primary" onclick="openAdd()">+ Thêm Khách Hàng</button>
             </div>
         </c:if>
@@ -201,39 +213,39 @@
             <span class="badge badge-neutral" style="font-size: 11.5px; font-weight: 600;">Chu kỳ 3 tháng cuốn chiếu</span>
         </div>
         <p style="margin: 0 0 16px 0; color: var(--muted); font-size: 13px; line-height: 1.5;">
-            Hệ thống tự động xét duyệt thăng hạng theo <strong>tổng chi tiêu đơn hàng hoàn tất</strong> trong bảng <code>membership_tiers</code> và đồng bộ trực tiếp với tài khoản hội viên &amp; ví điểm thưởng:
+            Hệ thống xét duyệt thăng hạng khi thỏa đồng thời <strong>tổng chi tiêu</strong> và <strong>số đơn hàng hoàn tất tối thiểu</strong> trong chu kỳ 3 tháng cuốn chiếu (tự động reset về Thành Viên nếu quá 3 tháng không phát sinh đơn và tặng voucher sinh nhật hàng năm):
         </p>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
             <div class="panel" style="padding: 14px; background: var(--raised); border: 1px solid var(--border); border-radius: 8px;">
                 <div style="margin-bottom: 8px;"><span class="badge badge-neutral" style="font-size: 12px; font-weight: 700;">Thành Viên &bull; 0%</span></div>
                 <div style="font-size: 12.5px; color: var(--text); line-height: 1.6;">
-                    &bull; Điều kiện: Dưới <strong>3.000.000 đ</strong><br>
+                    &bull; Điều kiện: Dưới <strong>3.000.000 đ</strong> (hoặc &lt; 2 đơn)<br>
                     &bull; Quyền lợi: <strong>Giá niêm yết (0%)</strong><br>
-                    &bull; Tích điểm: Hệ số <strong>x1.0</strong>
+                    &bull; Sinh nhật: <strong>Voucher 15%</strong> (tối đa 300K)
                 </div>
             </div>
             <div class="panel" style="padding: 14px; background: var(--raised); border: 1px solid var(--border); border-radius: 8px;">
                 <div style="margin-bottom: 8px;"><span class="badge badge-neutral" style="font-size: 12px; font-weight: 700;">Bạc &bull; Giảm 3%</span></div>
                 <div style="font-size: 12.5px; color: var(--text); line-height: 1.6;">
-                    &bull; Điều kiện: Từ <strong>3.000.000 đ</strong> trở lên<br>
+                    &bull; Điều kiện: Từ <strong>3.000.000 đ</strong> &amp; &ge; <strong>2 đơn hàng</strong><br>
                     &bull; Quyền lợi: Chiết khấu <strong>3%</strong> trực tiếp<br>
-                    &bull; Tích điểm: Hệ số <strong>x1.25</strong>
+                    &bull; Sinh nhật: <strong>Voucher 15%</strong> + giữ hạng 3 tháng
                 </div>
             </div>
             <div class="panel" style="padding: 14px; background: var(--raised); border: 1px solid var(--border); border-radius: 8px;">
                 <div style="margin-bottom: 8px;"><span class="badge badge-warning" style="font-size: 12px; font-weight: 700;">Vàng &bull; Giảm 7%</span></div>
                 <div style="font-size: 12.5px; color: var(--text); line-height: 1.6;">
-                    &bull; Điều kiện: Từ <strong>10.000.000 đ</strong> trở lên<br>
+                    &bull; Điều kiện: Từ <strong>10.000.000 đ</strong> &amp; &ge; <strong>3 đơn hàng</strong><br>
                     &bull; Quyền lợi: Chiết khấu <strong>7%</strong> trực tiếp<br>
-                    &bull; Tích điểm: Hệ số <strong>x1.5</strong>
+                    &bull; Sinh nhật: <strong>Voucher 15%</strong> + giữ hạng 3 tháng
                 </div>
             </div>
             <div class="panel" style="padding: 14px; background: var(--raised); border: 1px solid var(--border); border-radius: 8px;">
                 <div style="margin-bottom: 8px;"><span class="badge" style="background: var(--brand-accent-tint); color: var(--brand-accent-ink); border: 1px solid var(--brand-accent); font-size: 12px; font-weight: 700;">Kim Cương &bull; Giảm 10%</span></div>
                 <div style="font-size: 12.5px; color: var(--text); line-height: 1.6;">
-                    &bull; Điều kiện: Từ <strong>20.000.000 đ</strong> trở lên<br>
+                    &bull; Điều kiện: Từ <strong>20.000.000 đ</strong> &amp; &ge; <strong>5 đơn hàng</strong><br>
                     &bull; Quyền lợi: Chiết khấu VIP <strong>10%</strong><br>
-                    &bull; Tích điểm: Hệ số <strong>x2.0</strong>
+                    &bull; Sinh nhật: <strong>Voucher 15%</strong> + ưu tiên bảo hành
                 </div>
             </div>
         </div>
@@ -377,6 +389,10 @@ function validateCustomerForm(event) {
         return false;
     }
     clearPhoneError();
+    if (!confirm('Xác nhận lưu thông tin khách hàng này?')) {
+        event.preventDefault();
+        return false;
+    }
     return true;
 }
 function openAdd(){
@@ -386,6 +402,7 @@ function openAdd(){
     ['fName','fSdt','fEmail','fAddr'].forEach(function(i){document.getElementById(i).value=''; document.getElementById(i).readOnly=false;});
     document.getElementById('fDob').value=''; document.getElementById('fDob').readOnly=false;
     document.getElementById('fGender').value='Nam'; document.getElementById('fGender').disabled=false;
+    if (window.jQuery && jQuery.fn.select2) jQuery('#fGender').trigger('change.select2');
     document.getElementById('btnSubmitKH').style.display='inline-flex';
     document.getElementById('btnCancelKH').textContent='Hủy';
     openModal('modalKH');
@@ -398,6 +415,7 @@ function openEdit(id,ten,sdt,email,gt,dob,dc){
     document.getElementById('fSdt').value=sdt || ''; document.getElementById('fSdt').readOnly=false;
     document.getElementById('fEmail').value=email; document.getElementById('fEmail').readOnly=false;
     document.getElementById('fGender').value=gt; document.getElementById('fGender').disabled=false;
+    if (window.jQuery && jQuery.fn.select2) jQuery('#fGender').trigger('change.select2');
     document.getElementById('fDob').value=dob; document.getElementById('fDob').readOnly=false;
     document.getElementById('fAddr').value=dc; document.getElementById('fAddr').readOnly=false;
     document.getElementById('btnSubmitKH').style.display='inline-flex';
@@ -412,6 +430,7 @@ function openDetail(id,ten,sdt,email,gt,dob,dc){
     document.getElementById('fSdt').value=sdt || ''; document.getElementById('fSdt').readOnly=true;
     document.getElementById('fEmail').value=email; document.getElementById('fEmail').readOnly=true;
     document.getElementById('fGender').value=gt; document.getElementById('fGender').disabled=true;
+    if (window.jQuery && jQuery.fn.select2) jQuery('#fGender').trigger('change.select2');
     document.getElementById('fDob').value=dob; document.getElementById('fDob').readOnly=true;
     document.getElementById('fAddr').value=dc; document.getElementById('fAddr').readOnly=true;
     document.getElementById('btnSubmitKH').style.display='none';

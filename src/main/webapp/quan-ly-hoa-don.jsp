@@ -161,7 +161,7 @@
         color: var(--muted);
         font-size: 12px;
         font-weight: 500;
-        padding: 12px 16px;
+        padding: 10px 10px;
         border-bottom: 1px solid var(--border);
         white-space: nowrap;
         text-align: left;
@@ -171,7 +171,7 @@
         text-align: right;
     }
     .orders-table td {
-        padding: 12px 16px;
+        padding: 10px 10px;
         border-bottom: 1px solid var(--rule);
         vertical-align: middle;
         color: var(--text);
@@ -464,7 +464,8 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-primary">Tra cứu</button>
-                    <a href="${pageContext.request.contextPath}/OrderServlet" class="btn btn-outline">Làm mới</a>
+                    <a href="${pageContext.request.contextPath}/OrderServlet?all=1" class="btn btn-outline">Xem tất cả ngày</a>
+                    <a href="${pageContext.request.contextPath}/OrderServlet" class="btn btn-outline">Hôm nay</a>
                 </div>
             </div>
         </form>
@@ -475,15 +476,15 @@
             <table id="ordersTable" class="orders-table duna-datatable">
                 <thead>
                 <tr>
-                    <th style="width: 52px; text-align: center;">STT</th>
-                    <th style="width: 132px;">Mã hóa đơn</th>
-                    <th style="width: 168px;">Nhân viên</th>
+                    <th style="width: 44px; text-align: center;">STT</th>
+                    <th style="width: 120px;">Mã hóa đơn</th>
+                    <th style="width: 145px;">Nhân viên</th>
                     <th>Khách hàng</th>
-                    <th style="width: 120px;">Số điện thoại</th>
-                    <th class="th-money" style="width: 132px;">Tổng tiền</th>
-                    <th style="width: 144px;">Ngày thanh toán</th>
-                    <th style="width: 136px;">Trạng thái</th>
-                    <th class="th-actions" style="width: 100px; text-align: center;">Thao tác</th>
+                    <th style="width: 105px;">Số điện thoại</th>
+                    <th class="th-money" style="width: 115px;">Tổng tiền</th>
+                    <th style="width: 125px;">Ngày thanh toán</th>
+                    <th style="width: 120px;">Trạng thái</th>
+                    <th class="th-actions" style="width: 90px; text-align: center;">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -670,7 +671,6 @@ function printInvoice(id) {
                 + '<div style="margin-top:8px; padding-top:6px; font-size:11.5px; line-height:1.6;">'
                 + '<div style="display:flex; justify-content:space-between;"><span>Cộng tiền hàng:</span><span>' + subtotalVal.toLocaleString('vi-VN') + ' đ</span></div>'
                 + (discVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Giảm giá' + (d.voucherCode ? ' (' + d.voucherCode + ')' : '') + ':</span><span>-' + discVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
-                + (vatVal > 0 ? '<div style="display:flex; justify-content:space-between;"><span>Thuế VAT:</span><span>+' + vatVal.toLocaleString('vi-VN') + ' đ</span></div>' : '')
                 + '</div>'
                 + '<div style="margin-top:8px; border-top:1.5px dashed #111; border-bottom:1.5px dashed #111; padding:8px 0; display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">'
                 + '<span>TỔNG THANH TOÁN:</span><span>' + Number(d.tongTien || 0).toLocaleString('vi-VN') + ' đ</span>'

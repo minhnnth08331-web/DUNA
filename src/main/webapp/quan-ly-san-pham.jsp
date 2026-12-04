@@ -217,7 +217,7 @@
         <div class="modal-header">
             <h3 class="modal-title" id="modalTitle">Thêm sản phẩm thời trang DUNA</h3>
         </div>
-        <form method="post" action="${pageContext.request.contextPath}/ProductServlet" id="formSP">
+        <form method="post" action="${pageContext.request.contextPath}/ProductServlet" id="formSP" onsubmit="return confirm('Xác nhận lưu thông tin sản phẩm này?');">
             <input type="hidden" name="action" id="fAction" value="add">
             <input type="hidden" name="id"     id="fId">
             <div class="modal-body">
@@ -698,7 +698,7 @@
     <div class="modal-box" style="max-width:460px;">
         <button type="button" class="close-btn" onclick="closeModal('modalFreeze')">&times;</button>
         <div class="modal-header"><h3 class="modal-title">Đóng băng sản phẩm ngừng gia công</h3></div>
-        <form method="post" action="${pageContext.request.contextPath}/ProductServlet">
+        <form method="post" action="${pageContext.request.contextPath}/ProductServlet" onsubmit="return confirm('Xác nhận đóng băng ngừng gia công sản phẩm này?');">
             <input type="hidden" name="action" value="freezeProduct">
             <input type="hidden" name="id" id="freezeId">
             <div class="modal-body">
@@ -749,6 +749,11 @@ function openAdd() {
     document.getElementById('fBrand').value = 'DUNA';
     document.getElementById('fChatLieu').value = '';
     document.getElementById('fFormDang').value = 'REGULAR_FIT';
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('#fCollection').trigger('change.select2');
+        jQuery('#fCat').trigger('change.select2');
+        jQuery('#fFormDang').trigger('change.select2');
+    }
     document.getElementById('fCare').value = '';
     document.getElementById('fCostPrice').value = '';
     document.getElementById('fPrice').value = '';
@@ -779,6 +784,11 @@ function openEdit(id, maSP, ten, cat, colId, brand, giaBan, giaNhap, sl, tt, cha
     document.getElementById('fBrand').value = brand || 'DUNA';
     document.getElementById('fChatLieu').value = chatLieu || '';
     document.getElementById('fFormDang').value = (formDang === 'SLIM_FIT' || formDang === 'OVERSIZE') ? formDang : 'REGULAR_FIT';
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('#fCollection').trigger('change.select2');
+        jQuery('#fCat').trigger('change.select2');
+        jQuery('#fFormDang').trigger('change.select2');
+    }
     document.getElementById('fCare').value = care || '';
     document.getElementById('fCostPrice').value = giaNhap || '';
     document.getElementById('fPrice').value = giaBan || '';
@@ -845,6 +855,10 @@ function openEditVariant(id, mau, tl, gia, sl) {
     document.getElementById('vefIdBT').value = id;
     document.getElementById('vefMauSac').value = mau;
     document.getElementById('vefTrongLuong').value = tl;
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('#vefMauSac').trigger('change.select2');
+        jQuery('#vefTrongLuong').trigger('change.select2');
+    }
     document.getElementById('vefGiaBan').value = gia;
     document.getElementById('vefSoLuong').value = sl;
     document.getElementById('variantEditForm').style.display = 'block';
@@ -871,7 +885,7 @@ function validateVariant(type) {
             return false;
         }
     }
-    return true;
+    return confirm(type === 'add' ? 'Xác nhận thêm biến thể mới cho sản phẩm?' : 'Xác nhận cập nhật thông tin biến thể này?');
 }
 
 // IN TEM MÁC BARCODE DUNA

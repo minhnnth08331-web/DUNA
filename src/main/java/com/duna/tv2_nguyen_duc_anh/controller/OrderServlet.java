@@ -115,6 +115,25 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
+        if ("1".equals(req.getParameter("ajaxBestVoucher"))) {
+            double subtotal = RequestUtil.getDouble(req, "subtotal", 0);
+            int customerId = RequestUtil.getInt(req, "customerId", 0);
+            Map<String, Object> best = promotionService.findBestVoucherForOrder(subtotal, customerId > 0 ? customerId : null);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("found", best != null);
+            out.put("voucher", best);
+            writeJson(resp, 200, out);
+            return;
+        }
+
+        if ("1".equals(req.getParameter("ajaxRecheckVoucher"))) {
+            String code = RequestUtil.getString(req, "code", "").toUpperCase();
+            double subtotal = RequestUtil.getDouble(req, "subtotal", 0);
+            Map<String, Object> res = promotionService.recheckVoucherBeforeCheckout(code, subtotal);
+            writeJson(resp, 200, res);
+            return;
+        }
+
         if ("1".equals(req.getParameter("ajaxLookupVouchers"))) {
             String vSearch = RequestUtil.getString(req, "search", "");
             String vStatus = RequestUtil.getString(req, "status", "");
@@ -160,6 +179,8 @@ public class OrderServlet extends BaseServlet {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("success", Boolean.TRUE);
             out.put("orders", orderDAO.listActivePosPendingOrders());
+            out.put("pendingCount", orderDAO.countActivePosPendingOrders());
+            out.put("maxPending", OrderDAO.MAX_POS_PENDING_ORDERS);
             writeJson(resp, 200, out);
             return;
         }
@@ -187,6 +208,8 @@ public class OrderServlet extends BaseServlet {
             req.setAttribute("listKH", orderDAO.listPosCustomers());
             req.setAttribute("listSP", orderDAO.listPosProducts());
             req.setAttribute("pendingOrders", orderDAO.listActivePosPendingOrders());
+            req.setAttribute("pendingCount", orderDAO.countActivePosPendingOrders());
+            req.setAttribute("maxPending", OrderDAO.MAX_POS_PENDING_ORDERS);
             req.setAttribute("currentVat", orderDAO.getVatRate());
             long holdId = RequestUtil.getLong(req, "holdId", 0L);
             if (holdId > 0) {
@@ -243,8 +266,10 @@ public class OrderServlet extends BaseServlet {
         String trangThai = RequestUtil.getString(req, "status", RequestUtil.getString(req, "trangThai", ""));
         String payMethod = RequestUtil.getString(req, "pay", RequestUtil.getString(req, "paymentMethod", ""));
         String custType = RequestUtil.getString(req, "custType", "");
-        String fromDate = RequestUtil.getSafeDate(req, "fromDate", "");
-        String toDate = RequestUtil.getSafeDate(req, "toDate", "");
+        boolean isInitialVisit = req.getParameter("fromDate") == null && req.getParameter("toDate") == null && !"1".equals(req.getParameter("all"));
+        String todayIso = java.time.LocalDate.now().toString();
+        String fromDate = isInitialVisit ? todayIso : RequestUtil.getSafeDate(req, "fromDate", "");
+        String toDate = isInitialVisit ? todayIso : RequestUtil.getSafeDate(req, "toDate", "");
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
         int pageSize = 500;
 
@@ -327,14 +352,22 @@ public class OrderServlet extends BaseServlet {
             long orderId = orderDAO.saveClassicPosOrder(holdId, custId > 0 ? custId : null, userId, isPaid,
                     payMethod, vCode, vipDisc, voucherDisc, vat, customerPaid, note, spIds, qtys, prices, colors, sizes);
             if (wantsJson(req)) {
-                if (orderId <= 0) {
+                if (orderId == -3L) {
+                    writeErrJson(resp, 400, "Voucher đã hết hạn hoặc vừa hết lượt sử dụng trong lúc thao tác!");
+                } else if (orderId == -2L) {
+                    writeErrJson(resp, 400, "Đã đạt giới hạn tối đa " + OrderDAO.MAX_POS_PENDING_ORDERS + " hóa đơn chờ tại quầy.");
+                } else if (orderId <= 0) {
                     writeErrJson(resp, 400, "Khong the tao don hang: du lieu san pham khong hop le");
                 } else {
                     writeOkJson(resp, "UC217", "Tao don POS thanh cong", orderId);
                 }
                 return;
             }
-            if (orderId <= 0) {
+            if (orderId == -3L) {
+                resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=sell&error=voucherExpired");
+            } else if (orderId == -2L) {
+                resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=sell&error=pendingLimit");
+            } else if (orderId <= 0) {
                 resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=sell&error=emptyCart");
             } else {
                 resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=sell&success=" + (isPaid ? "1" : "hold") + "&id=" + orderId);
@@ -345,7 +378,10 @@ public class OrderServlet extends BaseServlet {
         if ("createPendingPosOrder".equalsIgnoreCase(action)) {
             Map<String, Object> created = orderDAO.createEmptyPosOrder(userId);
             created.put("pendingOrders", orderDAO.listActivePosPendingOrders());
-            writeJson(resp, 200, created);
+            created.put("pendingCount", orderDAO.countActivePosPendingOrders());
+            created.put("maxPending", OrderDAO.MAX_POS_PENDING_ORDERS);
+            int statusCode = Boolean.TRUE.equals(created.get("success")) ? 200 : 400;
+            writeJson(resp, statusCode, created);
             return;
         }
 
@@ -374,7 +410,7 @@ public class OrderServlet extends BaseServlet {
 
         if ("cancelPosOrder".equalsIgnoreCase(action)) {
             long orderId = RequestUtil.getLong(req, "orderId", 0L);
-            int affected = orderService.cancelOrder(orderId, "POS_CANCEL", "Hủy hóa đơn chờ tại quầy POS", userId);
+            int affected = orderDAO.deletePosPendingDraft(orderId);
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("success", affected > 0);
             out.put("pendingOrders", orderDAO.listActivePosPendingOrders());

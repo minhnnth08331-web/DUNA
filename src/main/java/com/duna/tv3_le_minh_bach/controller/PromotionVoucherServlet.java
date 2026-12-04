@@ -122,13 +122,14 @@ public class PromotionVoucherServlet extends BaseServlet {
             }
             double donToiThieu = RequestUtil.getDouble(req, "donToiThieu", 0);
             int soLuong = RequestUtil.getInt(req, "soLuong", 100);
-            String ngayBatDau = RequestUtil.getSafeDate(req, "ngayBatDau", "");
-            String ngayKetThuc = RequestUtil.getSafeDate(req, "ngayKetThuc", "");
+            String ngayBatDau = RequestUtil.getString(req, "ngayBatDau", "").trim();
+            String ngayKetThuc = RequestUtil.getString(req, "ngayKetThuc", "").trim();
             int res = voucherDAO.createFullClassicVoucher(code, tenCT, loaiGiam, giamGia, giamToiDa, donToiThieu, soLuong, ngayBatDau, ngayKetThuc);
             if (res > 0) {
                 resp.sendRedirect(req.getContextPath() + "/VoucherServlet?msg=created");
             } else {
-                resp.sendRedirect(req.getContextPath() + "/VoucherServlet?view=add&error=" + (res == -1 ? "exist" : "invalid"));
+                String errCode = res == -1 ? "exist" : (res == -3 ? "date" : "invalid");
+                resp.sendRedirect(req.getContextPath() + "/VoucherServlet?view=add&error=" + errCode);
             }
             return;
         }

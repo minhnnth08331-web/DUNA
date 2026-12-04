@@ -99,4 +99,12 @@ public class PromotionService {
     public List<Map<String, Object>> listRunningFlashItems() {
         return promoDAO.uc174_listRunningFlashSaleItems();
     }
+
+    public Map<String, Object> findBestVoucherForOrder(double subtotal, Integer customerId) {
+        return promoDAO.findBestVoucherForOrder(subtotal, customerId);
+    }
+
+    public Map<String, Object> recheckVoucherBeforeCheckout(String voucherCode, double subtotal) {
+        return promoDAO.recheckVoucherBeforeCheckout(voucherCode, subtotal);
+    }
 }

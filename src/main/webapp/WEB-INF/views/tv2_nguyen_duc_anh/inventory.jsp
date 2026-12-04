@@ -102,6 +102,7 @@
                         <th>SKU / Màu / Size</th>
                         <th style="width:88px; text-align:right;">Tồn thực</th>
                         <th style="width:86px; text-align:right;">Giữ chỗ</th>
+                        <th style="width:150px;">Lô hàng (FIFO)</th>
                         <th style="width:88px; text-align:right;">Khả dụng</th>
                         <th style="width:82px; text-align:right;">Ngưỡng</th>
                         <th style="width:196px; text-align:center;">Thao tác kho</th>
@@ -121,6 +122,9 @@
                             </td>
                             <td class="text-right tabular font-bold" style="color:${r.stock_quantity <= r.low_stock_threshold ? 'var(--negative)' : 'var(--text-primary)'};">${r.stock_quantity}</td>
                             <td class="text-right tabular" style="color:var(--warning);">${r.reserved_quantity}</td>
+                            <td>
+                                <span class="font-mono" style="font-size:11.5px; color:var(--text-secondary);"><c:out value="${not empty r.active_lots ? r.active_lots : (not empty r.lot_code ? r.lot_code : '-')}"/></span>
+                            </td>
                             <td class="text-right tabular font-bold">${r.stock_quantity - r.reserved_quantity}</td>
                             <td class="text-right tabular" style="color:var(--muted);">${r.low_stock_threshold}</td>
                             <td class="text-center">
@@ -165,7 +169,7 @@
                         </tr>
                     </c:forEach>
                     <c:if test="${empty rows}">
-                        <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;">Không có bản ghi tồn kho nào phù hợp.</td></tr>
+                        <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:28px;">Không có bản ghi tồn kho nào phù hợp.</td></tr>
                     </c:if>
                     </tbody>
                 </table>
@@ -202,7 +206,10 @@
                                 ${r.quantity_changed > 0 ? '+' : ''}${r.quantity_changed}
                             </td>
                             <td>
-                                <div style="font-size:12.5px;"><c:out value="${r.reason}"/></div>
+                                <div style="font-size:12.5px;">
+                                    <c:if test="${not empty r.lot_code}"><span class="badge badge-info font-mono" style="margin-right:4px;">Lô: <c:out value="${r.lot_code}"/></span></c:if>
+                                    <c:out value="${r.reason}"/>
+                                </div>
                                 <div style="font-size:11.5px; color:var(--muted);">Bởi: <c:out value="${r.full_name}"/></div>
                             </td>
                         </tr>
@@ -266,8 +273,7 @@
     <div class="modal-box" style="max-width:480px;">
         <button type="button" class="close-btn" onclick="closeInvModal('modalInvAction')">&times;</button>
         <div class="modal-header"><h3 class="modal-title" id="iaTitle">Thao tác tồn kho</h3></div>
-        <form method="post" action="${pageContext.request.contextPath}/inventory">
-            <input type="hidden" name="action" id="iaAction" value="restock">
+        <form method="post" action="${pageContext.request.contextPath}/inventory" onsubmit="return confirm('Xác nhận cập nhật dữ liệu tồn kho này?');">
             <input type="hidden" name="tab" id="iaTab" value="stock">
             <input type="hidden" name="variantId" id="iaVid">
             <input type="hidden" name="warehouseId" id="iaWh">
@@ -306,6 +312,10 @@
                             <option value="TRANSFER_OUT">Xuất hàng mẫu / điều chuyển (TRANSFER_OUT)</option>
                         </select>
                     </div>
+                    <div class="full" id="iaLotWrap">
+                        <label>Mã lô hàng nhập (Lot Code)</label>
+                        <input type="text" name="lotCode" id="iaLotCode" class="form-control font-mono" placeholder="Để trống = hệ thống tự sinh (VD: LOT-261204-...)">
+                    </div>
                     <div class="full">
                         <label>Lý do / Ghi chú nhật ký</label>
                         <input type="text" name="reason" id="iaReason" class="form-control" required placeholder="Nhập lý do...">
@@ -325,7 +335,7 @@
     <div class="modal-box" style="max-width:460px;">
         <button type="button" class="close-btn" onclick="closeInvModal('modalInvReserve')">&times;</button>
         <div class="modal-header"><h3 class="modal-title">Quản lý giữ chỗ tồn kho (Reserved)</h3></div>
-        <form method="post" action="${pageContext.request.contextPath}/inventory">
+        <form method="post" action="${pageContext.request.contextPath}/inventory" onsubmit="return confirm('Xác nhận cập nhật trạng thái giữ chỗ tồn kho?');">
             <input type="hidden" name="tab" id="irTab" value="stock">
             <input type="hidden" name="variantId" id="irVid">
             <input type="hidden" name="warehouseId" id="irWh">
@@ -376,7 +386,7 @@
     <div class="modal-box" style="max-width:420px;">
         <button type="button" class="close-btn" onclick="closeInvModal('modalInvThreshold')">&times;</button>
         <div class="modal-header"><h3 class="modal-title">Cập nhật ngưỡng cảnh báo</h3></div>
-        <form method="post" action="${pageContext.request.contextPath}/inventory">
+        <form method="post" action="${pageContext.request.contextPath}/inventory" onsubmit="return confirm('Xác nhận lưu ngưỡng cảnh báo tồn kho mới?');">
             <input type="hidden" name="action" value="updateThreshold">
             <input type="hidden" name="tab" id="itTab" value="stock">
             <input type="hidden" name="variantId" id="itVid">
@@ -453,12 +463,19 @@ function openInvActionModal(mode, btn) {
     document.getElementById('iaVid').value = d.vid;
     document.getElementById('iaWh').value = d.wh;
     var iaSel = document.getElementById('iaVarSelect');
-    if (iaSel && d.vid && d.wh) iaSel.value = d.vid + '-' + d.wh;
+    if (iaSel && d.vid && d.wh) {
+        iaSel.value = d.vid + '-' + d.wh;
+        if (window.jQuery && jQuery.fn.select2) jQuery(iaSel).trigger('change.select2');
+    }
     document.getElementById('iaSku').textContent = d.sku || '';
     document.getElementById('iaCurStock').textContent = d.stock || '0';
     document.getElementById('iaQtyWrap').style.display = mode === 'adjustStock' ? 'none' : 'block';
     document.getElementById('iaNewQtyWrap').style.display = mode === 'adjustStock' ? 'block' : 'none';
     document.getElementById('iaTypeWrap').style.display = mode === 'exportDamage' ? 'block' : 'none';
+    var lotWrap = document.getElementById('iaLotWrap');
+    if (lotWrap) lotWrap.style.display = mode === 'restock' ? 'block' : 'none';
+    var lotInp = document.getElementById('iaLotCode');
+    if (lotInp) lotInp.value = '';
     if (mode === 'restock') {
         document.getElementById('iaTitle').textContent = 'Nhập kho bổ sung biến thể';
         document.getElementById('iaQtyLabel').textContent = 'Số lượng nhập thêm';
@@ -487,7 +504,10 @@ function openReserveModal(btn) {
     document.getElementById('irVid').value = d.vid;
     document.getElementById('irWh').value = d.wh;
     var irSel = document.getElementById('irVarSelect');
-    if (irSel && d.vid && d.wh) irSel.value = d.vid + '-' + d.wh;
+    if (irSel && d.vid && d.wh) {
+        irSel.value = d.vid + '-' + d.wh;
+        if (window.jQuery && jQuery.fn.select2) jQuery(irSel).trigger('change.select2');
+    }
     document.getElementById('irSku').textContent = d.sku || '';
     document.getElementById('irCurRes').textContent = d.reserved || '0';
     document.getElementById('irAvail').textContent = d.avail || '0';
@@ -504,7 +524,10 @@ function openThresholdModal(btn) {
     document.getElementById('itVid').value = d.vid;
     document.getElementById('itWh').value = d.wh;
     var itSel = document.getElementById('itVarSelect');
-    if (itSel && d.vid && d.wh) itSel.value = d.vid + '-' + d.wh;
+    if (itSel && d.vid && d.wh) {
+        itSel.value = d.vid + '-' + d.wh;
+        if (window.jQuery && jQuery.fn.select2) jQuery(itSel).trigger('change.select2');
+    }
     document.getElementById('itSku').textContent = d.sku || '';
     document.getElementById('itThreshold').value = d.threshold || '5';
     openInvModal('modalInvThreshold');

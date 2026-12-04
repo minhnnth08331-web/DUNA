@@ -80,21 +80,29 @@ public class ProcurementDAO extends BaseDAO {
         return executeUpdate(sql, poId, poId);
     }
 
-    // UC088: Lap phieu nhap kho theo don dat hang va cong ton kho
+    // UC088: Lap phieu nhap kho theo don dat hang va cong ton kho kem ma lo (Lot/Batch)
     public long uc088_createGoodsReceiptAndRestock(String receiptCode, int poId, int warehouseId, int userId,
                                                    int variantId, int qty, double unitCost, String note) {
         long receiptId = executeInsertGetId(
                 "INSERT INTO goods_receipts (receipt_code, po_id, warehouse_id, received_by, note) VALUES (?, ?, ?, ?, ?)",
-                receiptCode, poId, warehouseId, userId, note);
+                receiptCode, poId > 0 ? poId : null, warehouseId, userId > 0 ? userId : null, note);
         if (receiptId > 0) {
-            executeUpdate("INSERT INTO goods_receipt_items (receipt_id, variant_id, quantity, unit_cost) VALUES (?, ?, ?, ?)",
-                    receiptId, variantId, qty, unitCost);
-            executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
-                    qty, variantId, warehouseId);
+            String lotCode = "LOT-" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"))
+                    + "-GR" + receiptId;
             executeUpdate(
-                    "INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id, reason, created_by) "
-                            + "VALUES (?, ?, 'RESTOCK', ?, 'GOODS_RECEIPT', ?, ?, ?)",
-                    variantId, warehouseId, qty, receiptId, note, userId);
+                    "INSERT INTO goods_receipt_items (receipt_id, variant_id, quantity, remaining_qty, unit_cost, lot_code) VALUES (?, ?, ?, ?, ?, ?)",
+                    receiptId, variantId, qty, qty, unitCost, lotCode);
+            int invUpd = executeUpdate(
+                    "UPDATE inventories SET stock_quantity = stock_quantity + ?, lot_code = ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
+                    qty, lotCode, variantId, warehouseId);
+            if (invUpd == 0) {
+                executeUpdate("INSERT INTO inventories (variant_id, warehouse_id, stock_quantity, lot_code) VALUES (?, ?, ?, ?)",
+                        variantId, warehouseId, qty, lotCode);
+            }
+            executeUpdate(
+                    "INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id, lot_code, reason, created_by) "
+                            + "VALUES (?, ?, 'RESTOCK', ?, 'GOODS_RECEIPT', ?, ?, ?, ?)",
+                    variantId, warehouseId, qty, receiptId, lotCode, note, userId > 0 ? userId : null);
         }
         return receiptId;
     }

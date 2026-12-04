@@ -56,6 +56,10 @@ public class InventoryProcurementService {
         return inventoryDAO.restockInventory(variantId, whId, addQty, reason, userId);
     }
 
+    public int restockInventory(int variantId, int whId, int addQty, String lotCode, String reason, int userId) {
+        return inventoryDAO.restockInventory(variantId, whId, addQty, lotCode, reason, userId);
+    }
+
     public int exportSampleOrDamage(int variantId, int whId, int qty, String changeType, String reason, int userId) {
         return inventoryDAO.exportInventorySampleOrDamage(variantId, whId, qty, changeType, reason, userId);
     }
