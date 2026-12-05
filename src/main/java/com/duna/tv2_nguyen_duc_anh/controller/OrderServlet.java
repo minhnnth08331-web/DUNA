@@ -307,28 +307,47 @@ public class OrderServlet extends BaseServlet {
 
         if ("updateVAT".equalsIgnoreCase(action)) {
             double vatPct = RequestUtil.getDouble(req, "vatPct", 8.0);
+            if (vatPct < 0 || vatPct > 100) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Thuế VAT phải nằm trong khoảng 0% đến 100%");
+                writeJson(resp, 400, err);
+                return;
+            }
             orderDAO.updateVatRate(vatPct);
             Map<String, Object> res = new LinkedHashMap<>();
             res.put("success", Boolean.TRUE);
-            res.put("newVat", vatPct);
-            res.put("message", "Đã lưu mức thuế VAT " + (int) vatPct + "% vào hệ thống thành công!");
+            res.put("newVat", Math.round(vatPct));
+            res.put("message", "Đã lưu mức thuế VAT " + Math.round(vatPct) + "% vào hệ thống thành công!");
             writeJson(resp, 200, res);
             return;
         }
 
         if ("createFullOrder".equalsIgnoreCase(action)) {
+            int qty = RequestUtil.getInt(req, "quantity", 0);
+            String rName = RequestUtil.getString(req, "receiverName", "").trim();
+            String rPhone = RequestUtil.getString(req, "receiverPhone", "").trim();
+            String addr = RequestUtil.getString(req, "shippingAddress", "").trim();
+            if (qty <= 0 || rName.isEmpty() || rPhone.isEmpty() || addr.isEmpty()) {
+                resp.sendRedirect(req.getContextPath() + "/orders?uc=UC109&flashType=error&flashMessage="
+                        + java.net.URLEncoder.encode("Số lượng phải > 0 và thông tin người nhận, SĐT, địa chỉ không được để trống", "UTF-8"));
+                return;
+            }
             long oid = orderDAO.createOrderFromVariant(
                     RequestUtil.getInt(req, "customerId", 1),
                     userId,
                     RequestUtil.getInt(req, "variantId", 1),
-                    RequestUtil.getInt(req, "quantity", 1),
-                    RequestUtil.getString(req, "receiverName", "Khách đặt hàng"),
-                    RequestUtil.getString(req, "receiverPhone", "0912345678"),
-                    RequestUtil.getString(req, "shippingAddress", "Hà Nội"),
+                    qty,
+                    rName,
+                    rPhone,
+                    addr,
                     RequestUtil.getString(req, "voucherCode", ""),
-                    "Đơn đặt đa kênh (UC108–113)");
+                    "Đơn đặt đa kênh");
+            String oMsg = oid > 0
+                    ? "Đã tạo đơn hàng #" + oid + ", trừ kho và ghi lịch sử trạng thái!"
+                    : (oid == -2L ? "Tồn kho biến thể không đủ cho số lượng đặt hàng!" : "Không thể tạo đơn hàng");
             resp.sendRedirect(req.getContextPath() + "/orders?uc=UC109&flashType=" + (oid > 0 ? "success" : "error")
-                    + "&flashMessage=" + java.net.URLEncoder.encode(oid > 0 ? "Đã tạo đơn hàng #" + oid + ", trừ kho & ghi lịch sử trạng thái!" : "Không thể tạo đơn", "UTF-8"));
+                    + "&flashMessage=" + java.net.URLEncoder.encode(oMsg, "UTF-8"));
             return;
         }
 
@@ -431,6 +450,21 @@ public class OrderServlet extends BaseServlet {
                 return;
             }
             Map<String, Object> state = orderDAO.addOrUpdatePosItem(orderId, variantId, qtyDelta, exactQty);
+            state.put("pendingOrders", orderDAO.listActivePosPendingOrders());
+            writeJson(resp, 200, state);
+            return;
+        }
+
+        if ("clearPosCart".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "orderId", 0L);
+            if (orderId <= 0) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Chưa chọn hóa đơn POS để xóa giỏ hàng.");
+                writeJson(resp, 400, err);
+                return;
+            }
+            Map<String, Object> state = orderDAO.clearPosOrderItems(orderId);
             state.put("pendingOrders", orderDAO.listActivePosPendingOrders());
             writeJson(resp, 200, state);
             return;

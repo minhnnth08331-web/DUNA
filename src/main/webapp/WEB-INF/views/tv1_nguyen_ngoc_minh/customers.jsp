@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="Hồ Sơ Khách Hàng, VIP &amp; Loyalty — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="customers" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>
@@ -124,6 +125,45 @@
                     <div class="duna-field"><label class="form-label">Chiều cao (cm) *</label><input type="number" step="0.1" name="heightCm" class="form-control" value="175" required></div>
                     <div class="duna-field"><button type="submit" class="btn btn-secondary btn-sm">+ Ghi cân nặng mới</button></div>
                 </form>
+                <c:if test="${not empty weightHistories}">
+                    <div style="margin: 12px 0 18px; height: 220px; position: relative;">
+                        <canvas id="weightHistoryChart"></canvas>
+                    </div>
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                    <script>
+                    (function() {
+                        var el = document.getElementById('weightHistoryChart');
+                        if (!el || typeof Chart === 'undefined') return;
+                        var pts = [
+                            <c:forEach items="${weightHistories}" var="wh" varStatus="st">
+                            { label: "${fn:escapeXml(wh.recorded_at)} (${fn:escapeXml(wh.full_name)})", weight: ${wh.weight_kg != null ? wh.weight_kg : 0} }${!st.last ? ',' : ''}
+                            </c:forEach>
+                        ].reverse();
+                        new Chart(el.getContext('2d'), {
+                            type: 'line',
+                            data: {
+                                labels: pts.map(function(p) { return p.label.length > 24 ? p.label.slice(0, 16) : p.label; }),
+                                datasets: [{
+                                    label: 'Cân nặng (kg)',
+                                    data: pts.map(function(p) { return p.weight; }),
+                                    borderColor: '#2563eb',
+                                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                                    borderWidth: 2,
+                                    pointRadius: 4,
+                                    tension: 0.25,
+                                    fill: true
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: true, position: 'top' } },
+                                scales: { y: { beginAtZero: false, title: { display: true, text: 'Cân nặng (kg)' } } }
+                            }
+                        });
+                    })();
+                    </script>
+                </c:if>
                 <div class="table-wrap">
                     <table class="styled-table">
                         <thead><tr><th>ID</th><th>Khách hàng</th><th>Cân nặng (kg)</th><th>Chiều cao (cm)</th><th>Thanh trực quan</th><th>Ngày ghi nhận</th></tr></thead>
@@ -352,6 +392,69 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <div class="duna-card">
+                <h3 class="duna-card-title">Ghi nhận lượt tra cứu tư vấn Size mới</h3>
+                <form method="post" action="${pageContext.request.contextPath}/customers" class="duna-form-grid">
+                    <input type="hidden" name="action" value="addSizeConsultation">
+                    <div class="duna-field">
+                        <label class="form-label">Khách hàng</label>
+                        <select name="customerId" class="form-control">
+                            <option value="0">-- Khách tại quầy / Mặc định --</option>
+                            <c:forEach items="${customerList}" var="cu">
+                                <option value="${cu.customer_id}" ${selectedCustomerId == cu.customer_id ? 'selected' : ''}>${cu.full_name}</option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Sản phẩm *</label>
+                        <select name="productId" class="form-control" required>
+                            <c:forEach items="${productOptions}" var="po">
+                                <option value="${po.product_id}">${po.product_code} - ${po.product_name}</option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Chiều cao (cm) *</label>
+                        <input type="number" step="0.5" min="100" max="230" id="crmConsultHeight" name="heightCm" class="form-control" value="172" oninput="autoPickCrmSize()" required>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Cân nặng (kg) *</label>
+                        <input type="number" step="0.5" min="30" max="200" id="crmConsultWeight" name="weightKg" class="form-control" value="68" oninput="autoPickCrmSize()" required>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Size gợi ý *</label>
+                        <select name="sizeId" id="crmConsultSizeId" class="form-control" required>
+                            <c:forEach items="${sizeOptions}" var="so">
+                                <option value="${so.size_id}" data-code="${so.size_code}" ${so.size_code == 'L' ? 'selected' : ''}>${so.size_code}</option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="duna-field">
+                        <button type="submit" class="btn btn-primary btn-sm">+ Lưu nhật ký tư vấn Size</button>
+                    </div>
+                </form>
+                <script>
+                function autoPickCrmSize() {
+                    var h = parseFloat(document.getElementById('crmConsultHeight').value) || 0;
+                    var w = parseFloat(document.getElementById('crmConsultWeight').value) || 0;
+                    var sel = document.getElementById('crmConsultSizeId');
+                    if (!sel || (h <= 0 && w <= 0)) return;
+                    var code = 'L';
+                    if ((w > 0 && w < 58) || (h > 0 && h < 165 && w <= 60)) code = 'S';
+                    else if ((w >= 58 && w <= 65) || (h >= 165 && h <= 170 && w <= 66)) code = 'M';
+                    else if ((w > 65 && w <= 72) || (h > 170 && h <= 175 && w <= 73)) code = 'L';
+                    else if ((w > 72 && w <= 80) || (h > 175 && h <= 180 && w <= 82)) code = 'XL';
+                    else if (w > 80 || h > 180) code = 'XXL';
+                    for (var i = 0; i < sel.options.length; i++) {
+                        if ((sel.options[i].getAttribute('data-code') || '').toUpperCase() === code) {
+                            sel.selectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+                </script>
             </div>
 
             <div class="duna-card">
@@ -617,16 +720,28 @@
                 </form>
             </div>
 
-            <div class="toolbar-section" style="margin-top:12px;">
-                <form method="post" action="${pageContext.request.contextPath}/customers" class="filter-form" style="width:100%;">
+            <div class="duna-card">
+                <h3 class="duna-card-title">Thêm nhanh khách hàng mới</h3>
+                <form method="post" action="${pageContext.request.contextPath}/customers" class="duna-form-grid">
                     <input type="hidden" name="action" value="addCustomer">
-                    <input type="text" name="fullName" class="form-control" style="max-width:220px;" placeholder="Họ tên khách hàng" required>
-                    <input type="tel" name="phone" class="form-control" style="max-width:170px;" placeholder="0912345678" maxlength="10" pattern="0[35789][0-9]{8}" title="Số điện thoại bắt đầu bằng số 0, gồm đúng 10 chữ số (03, 05, 07, 08, 09)" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required>
-                    <select name="gender" class="form-control" style="max-width:120px;">
-                        <option value="MALE">Nam</option>
-                        <option value="FEMALE">Nữ</option>
-                    </select>
-                    <button type="submit" class="btn btn-primary btn-sm">+ Thêm khách hàng</button>
+                    <div class="duna-field">
+                        <label class="form-label">Họ tên khách hàng *</label>
+                        <input type="text" name="fullName" class="form-control" placeholder="VD: Nguyễn Văn Nam" required>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Số điện thoại (10 số) *</label>
+                        <input type="tel" name="phone" class="form-control font-mono" placeholder="0912345678" maxlength="10" pattern="0[35789][0-9]{8}" title="Số điện thoại bắt đầu bằng số 0, gồm đúng 10 chữ số (03, 05, 07, 08, 09)" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required>
+                    </div>
+                    <div class="duna-field">
+                        <label class="form-label">Giới tính</label>
+                        <select name="gender" class="form-control">
+                            <option value="MALE">Nam</option>
+                            <option value="FEMALE">Nữ</option>
+                        </select>
+                    </div>
+                    <div class="duna-field">
+                        <button type="submit" class="btn btn-primary btn-sm">+ Thêm khách hàng</button>
+                    </div>
                 </form>
             </div>
 

@@ -304,6 +304,8 @@ public class PromotionVoucherDAO extends BaseDAO {
                 + "     ELSE 'available' END AS TrangThaiCode, "
                 + "CONVERT(VARCHAR(10), v.start_date, 103) + ' ' + CONVERT(VARCHAR(5), v.start_date, 108) AS NgayBatDau, "
                 + "CONVERT(VARCHAR(10), v.end_date, 103) + ' ' + CONVERT(VARCHAR(5), v.end_date, 108) AS NgayKetThuc, "
+                + "CONVERT(VARCHAR(10), v.start_date, 23) AS NgayBatDauIso, "
+                + "CONVERT(VARCHAR(10), v.end_date, 23) AS NgayKetThucIso, "
                 + "(SELECT TOP 1 o.order_code FROM voucher_usages vu JOIN orders o ON vu.order_id = o.order_id "
                 + " WHERE vu.voucher_id = v.voucher_id ORDER BY vu.used_at DESC) AS DonHangSuDung "
                 + "FROM vouchers v WHERE 1=1 "
@@ -614,9 +616,45 @@ public class PromotionVoucherDAO extends BaseDAO {
     }
 
     public int uc219_221_updateVoucherConfig(int voucherId, double minOrder, double maxDisc, int addDays, int usageLimit) {
-        return executeUpdate("UPDATE vouchers SET min_order_value = ?, max_discount_amount = ?, "
-                + "end_date = DATEADD(DAY, ?, end_date), usage_limit = ? WHERE voucher_id = ?",
-                minOrder, maxDisc > 0 ? maxDisc : null, addDays, Math.max(1, usageLimit), voucherId);
+        return uc219_221_updateVoucherConfig(voucherId, minOrder, maxDisc, addDays, usageLimit, null, null);
+    }
+
+    public int uc219_221_updateVoucherConfig(int voucherId, double minOrder, double maxDisc, int addDays, int usageLimit,
+                                             String startDate, String endDate) {
+        double safeMin = Math.max(0, minOrder);
+        int safeDays = Math.max(0, addDays);
+        int safeLimit = Math.max(1, usageLimit);
+        java.time.LocalDateTime startDt = parseFlexibleDateTime(startDate, false);
+        java.time.LocalDateTime endDt = parseFlexibleDateTime(endDate, true);
+        if (startDt != null && endDt != null && endDt.isBefore(startDt)) {
+            return 0;
+        }
+        java.time.format.DateTimeFormatter sqlFmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        StringBuilder sql = new StringBuilder(
+                "UPDATE vouchers SET min_order_value = ?, max_discount_amount = ?, "
+                        + "usage_limit = CASE WHEN ? < ISNULL(used_count, 0) THEN ISNULL(used_count, 0) ELSE ? END");
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        params.add(safeMin);
+        params.add(maxDisc > 0 ? maxDisc : null);
+        params.add(safeLimit);
+        params.add(safeLimit);
+        if (startDt != null) {
+            sql.append(", start_date = CAST(? AS DATETIME2)");
+            params.add(startDt.format(sqlFmt));
+        }
+        if (endDt != null) {
+            if (safeDays > 0) {
+                endDt = endDt.plusDays(safeDays);
+            }
+            sql.append(", end_date = CAST(? AS DATETIME2)");
+            params.add(endDt.format(sqlFmt));
+        } else if (safeDays > 0) {
+            sql.append(", end_date = DATEADD(DAY, ?, end_date)");
+            params.add(safeDays);
+        }
+        sql.append(" WHERE voucher_id = ?");
+        params.add(voucherId);
+        return executeUpdate(sql.toString(), params.toArray());
     }
 
     public int uc224_disableVoucherEarly(int voucherId) {

@@ -66,7 +66,7 @@ public class RolePermissionDAO extends BaseDAO {
     // Helper: Xoa vai tro va kiem tra tai khoan dang su dung
     public int helper_deleteRoleIfUnused(int roleId) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM users WHERE role_id = ?) "
-                + "DELETE FROM roles WHERE role_id = ?";
+                + "DELETE FROM roles WHERE role_id = ? AND role_code NOT IN ('ADMIN','MANAGER','STAFF','CUSTOMER')";
         return executeUpdate(sql, roleId, roleId);
     }
 

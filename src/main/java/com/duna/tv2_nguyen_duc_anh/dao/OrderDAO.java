@@ -140,6 +140,12 @@ public class OrderDAO extends BaseDAO {
                 "SELECT pv.variant_id, pv.sku, pv.price, p.product_name FROM product_variants pv "
                         + "JOIN products p ON pv.product_id = p.product_id WHERE pv.variant_id = ?", variantId);
         if (v == null || qty <= 0) return 0;
+        Map<String, Object> inv = queryFirstRow(
+                "SELECT ISNULL(SUM(stock_quantity - reserved_quantity), 0) AS avail FROM inventories WHERE variant_id = ?", variantId);
+        int avail = (inv != null && inv.get("avail") != null) ? ((Number) inv.get("avail")).intValue() : 0;
+        if (avail < qty) {
+            return -2L;
+        }
         double unitPrice = ((Number) v.get("price")).doubleValue();
         double subtotal = unitPrice * qty;
         double discount = 0;
@@ -147,7 +153,10 @@ public class OrderDAO extends BaseDAO {
         if (voucherCode != null && !voucherCode.trim().isEmpty()) {
             Map<String, Object> vou = queryFirstRow(
                     "SELECT TOP 1 voucher_id, discount_type, discount_value, ISNULL(max_discount_amount, 0) AS max_disc "
-                            + "FROM vouchers WHERE UPPER(voucher_code) = UPPER(?) AND is_active = 1 AND ISNULL(min_order_value, 0) <= ?",
+                            + "FROM vouchers WHERE UPPER(voucher_code) = UPPER(?) AND is_active = 1 "
+                            + "AND (end_date IS NULL OR end_date >= GETDATE()) "
+                            + "AND (usage_limit IS NULL OR ISNULL(used_count, 0) < usage_limit) "
+                            + "AND ISNULL(min_order_value, 0) <= ?",
                     voucherCode.trim(), subtotal);
             if (vou != null) {
                 voucherId = ((Number) vou.get("voucher_id")).intValue();
@@ -182,7 +191,7 @@ public class OrderDAO extends BaseDAO {
                         voucherId, customerId, staffUserId, orderId, discount);
                 executeUpdate("UPDATE vouchers SET used_count = used_count + 1 WHERE voucher_id = ?", voucherId);
             }
-            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, NULL, 'PENDING', ?, N'Khởi tạo đơn hàng mới (UC108–113)')",
+            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, NULL, 'PENDING', ?, N'Khởi tạo đơn hàng mới')",
                     orderId, staffUserId);
         }
         return orderId;
@@ -490,7 +499,9 @@ public class OrderDAO extends BaseDAO {
     }
 
     public int updateVatRate(double newVat) {
-        return executeUpdate("UPDATE system_settings SET setting_value = '0', updated_at = GETDATE() WHERE setting_key = 'VAT_RATE'");
+        double safeVat = Math.max(0, Math.min(100, newVat));
+        String valStr = String.valueOf(Math.round(safeVat));
+        return executeUpdate("UPDATE system_settings SET setting_value = ?, updated_at = GETDATE() WHERE setting_key = 'VAT_RATE'", valStr);
     }
 
     public Map<String, Object> getHoldOrderInfo(long orderId) {
@@ -1488,6 +1499,42 @@ public class OrderDAO extends BaseDAO {
             executeUpdate("DELETE FROM return_requests WHERE order_id = ?", orderId);
             executeUpdate("DELETE FROM order_items WHERE order_id = ?", orderId);
             return executeUpdate("DELETE FROM orders WHERE order_id = ? AND channel = 'POS' AND status = 'PENDING' AND payment_status = 'UNPAID'", orderId);
+        }
+    }
+
+    // UC097: Xoa toan bo gio hang POS cua hoa don cho dang mo va hoan tra ton kho
+    public Map<String, Object> clearPosOrderItems(long orderId) {
+        synchronized (POS_STOCK_LOCK) {
+            Map<String, Object> order = queryFirstRow(
+                    "SELECT order_id, status FROM orders WHERE order_id = ?", orderId);
+            if (order == null || !"PENDING".equalsIgnoreCase(String.valueOf(order.get("status")))) {
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("success", Boolean.FALSE);
+                err.put("message", "Hóa đơn không ở trạng thái Đang chờ để xóa giỏ hàng.");
+                return err;
+            }
+            List<Map<String, Object>> oldItems = queryRows(
+                    "SELECT DISTINCT variant_id FROM order_items WHERE order_id = ?", orderId);
+            restoreDeductedPosStockForOrder(orderId);
+            executeUpdate("UPDATE inv SET reserved_quantity = CASE WHEN inv.reserved_quantity >= oi.quantity THEN inv.reserved_quantity - oi.quantity ELSE 0 END "
+                    + "FROM inventories inv JOIN order_items oi ON inv.variant_id = oi.variant_id WHERE oi.order_id = ?", orderId);
+            executeUpdate("DELETE FROM order_items WHERE order_id = ?", orderId);
+            executeUpdate("UPDATE orders SET subtotal = 0, discount_amount = 0, tax_amount = 0, total_amount = 0, voucher_id = NULL, updated_at = GETDATE() WHERE order_id = ?",
+                    orderId);
+
+            List<Map<String, Object>> updatedStocks = new ArrayList<>();
+            for (Map<String, Object> it : oldItems) {
+                int vid = ((Number) it.get("variant_id")).intValue();
+                int rem = queryInt("SELECT ISNULL(SUM(stock_quantity), 0) FROM inventories WHERE variant_id = ?", vid);
+                Map<String, Object> st = new LinkedHashMap<>();
+                st.put("variantId", vid);
+                st.put("stock", rem);
+                updatedStocks.add(st);
+            }
+            Map<String, Object> state = getPosOrderState(orderId);
+            state.put("restoredStocks", updatedStocks);
+            state.put("message", "Đã xóa toàn bộ sản phẩm trong giỏ hàng và hoàn tồn kho.");
+            return state;
         }
     }
 

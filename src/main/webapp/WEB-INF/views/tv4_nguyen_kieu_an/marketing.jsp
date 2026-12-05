@@ -387,7 +387,10 @@
         <c:when test="${activeTab == 'engine'}">
             <div class="duna-section-grid">
                 <div class="duna-card">
-                    <h3 class="duna-card-title">Engine Gợi ý Outfit theo Vóc dáng &amp; Hoàn cảnh</h3>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                        <h3 class="duna-card-title" style="margin:0;">Engine Gợi ý Outfit theo Vóc dáng &amp; Hoàn cảnh</h3>
+                        <a href="${pageContext.request.contextPath}/cart" class="btn btn-outline btn-sm">Xem Giỏ hàng Online</a>
+                    </div>
                     <form method="get" action="${pageContext.request.contextPath}/marketing" class="duna-form-grid" style="margin-bottom:14px;">
                         <input type="hidden" name="uc" value="UC179">
                         <div class="duna-field">

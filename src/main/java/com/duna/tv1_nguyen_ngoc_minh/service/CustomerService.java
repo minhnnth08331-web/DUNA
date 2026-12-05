@@ -130,6 +130,10 @@ public class CustomerService {
     public List<Map<String, Object>> listFavoriteSizes(int cid) { return customerDAO.listFavoriteSizes(cid); }
     public int addFavoriteSize(int cid, String cat, String sz, String fit) { return customerDAO.addFavoriteSize(cid, cat, sz, fit); }
     public int deleteFavoriteSize(int fid) { return customerDAO.deleteFavoriteSize(fid); }
+    public List<Map<String, Object>> listSimpleSizes() { return customerDAO.listSimpleSizes(); }
+    public int addSizeConsultationLog(int cid, int fallbackUid, int pid, double h, double w, int sizeId, String sizeCode) {
+        return customerDAO.addSizeConsultationLog(cid, fallbackUid, pid, h, w, sizeId, sizeCode);
+    }
     public List<Map<String, Object>> listSizeConsultationLogs(int cid) { return customerDAO.listSizeConsultationLogs(cid); }
     public List<Map<String, Object>> listLoyaltyAccounts(String kw) { return customerDAO.listLoyaltyAccounts(kw); }
     public int earnLoyaltyByOrderAmount(int cid, long amt, String note) { return customerDAO.earnLoyaltyByOrderAmount(cid, amt, note); }

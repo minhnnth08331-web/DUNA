@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="Quản Lý Đổi Trả Hàng — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="returns" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>
@@ -117,6 +118,19 @@
                         <td>
                             <span class="badge ${r.request_type == 'EXCHANGE' ? 'badge-info' : 'badge-warning'}">${r.request_type == 'EXCHANGE' ? 'Đổi hàng' : 'Trả hàng'}</span>
                             <div style="font-size:12px;margin-top:3px;"><c:out value="${r.reason}"/></div>
+                            <c:if test="${not empty r.condition_note}">
+                                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;"><c:out value="${r.condition_note}"/></div>
+                            </c:if>
+                            <c:if test="${fn:contains(r.condition_note, '/uploads/')}">
+                                <c:set var="evRaw" value="${fn:substringAfter(r.condition_note, '/uploads/')}"/>
+                                <c:set var="evPath" value="/uploads/${fn:trim(fn:substringBefore(evRaw.concat(' '), ' '))}"/>
+                                <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+                                    <a href="${pageContext.request.contextPath}${evPath}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--brand-accent);text-decoration:none;">
+                                        <img src="${pageContext.request.contextPath}${evPath}" alt="Bằng chứng" style="height:32px;width:32px;object-fit:cover;border-radius:4px;border:1px solid var(--border);" onerror="this.style.display='none'">
+                                        <span>Xem ảnh bằng chứng</span>
+                                    </a>
+                                </div>
+                            </c:if>
                             <c:if test="${r.exchange_variant_id > 0}">
                                 <div style="font-size:11.5px;color:var(--brand-accent);">Đổi sang: <strong><c:out value="${r.exchange_label}"/></strong></div>
                             </c:if>
@@ -139,12 +153,7 @@
                                     <input type="hidden" name="returnId" value="${r.return_id}">
                                     <button type="submit" class="btn btn-primary btn-xs">Duyệt</button>
                                 </form>
-                                <form method="post" action="${pageContext.request.contextPath}/returns" style="display:inline;">
-                                    <input type="hidden" name="action" value="reject">
-                                    <input type="hidden" name="returnId" value="${r.return_id}">
-                                    <input type="hidden" name="reason" value="Không đạt điều kiện đổi trả">
-                                    <button type="submit" class="btn btn-outline btn-xs" style="color:var(--negative);">Từ chối</button>
-                                </form>
+                                <button type="button" class="btn btn-outline btn-xs" style="color:var(--negative);" onclick="openRejectReturnModal(${r.return_id}, '${fn:escapeXml(r.return_code)}')">Từ chối</button>
                             </c:if>
                             <c:if test="${r.status == 'APPROVED'}">
                                 <form method="post" action="${pageContext.request.contextPath}/returns" style="display:inline;">
@@ -183,6 +192,41 @@
             </table>
         </div>
     </div>
+
+    <div class="modal-bg" id="modalRejectReturn">
+        <div class="modal-box" style="max-width:480px;">
+            <button type="button" class="close-btn" onclick="closeRejectReturnModal()">&times;</button>
+            <div class="modal-header"><h3 class="modal-title" id="rejReturnTitle">Từ chối phiếu đổi trả</h3></div>
+            <form method="post" action="${pageContext.request.contextPath}/returns">
+                <input type="hidden" name="action" value="reject">
+                <input type="hidden" name="returnId" id="rejReturnId" value="">
+                <div class="modal-body">
+                    <div class="duna-field">
+                        <label class="form-label">Lý do từ chối cụ thể <span style="color:var(--negative)">*</span></label>
+                        <textarea name="reason" id="rejReturnReason" class="form-control" rows="3" required placeholder="VD: Quá thời hạn 7 ngày, sản phẩm mất tem mác hoặc đã qua sử dụng..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeRejectReturnModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm" style="background:var(--negative);border-color:var(--negative);">Xác nhận từ chối</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function openRejectReturnModal(returnId, returnCode) {
+        document.getElementById('rejReturnId').value = returnId;
+        document.getElementById('rejReturnTitle').textContent = 'Từ chối phiếu ' + (returnCode || ('#' + returnId));
+        document.getElementById('rejReturnReason').value = '';
+        var m = document.getElementById('modalRejectReturn');
+        if (m) m.classList.add('open');
+    }
+    function closeRejectReturnModal() {
+        var m = document.getElementById('modalRejectReturn');
+        if (m) m.classList.remove('open');
+    }
+    </script>
 
     <%@ include file="/WEB-INF/views/common/uc-workbench.jspf" %>
 </div>

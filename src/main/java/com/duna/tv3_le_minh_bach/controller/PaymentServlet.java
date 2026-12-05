@@ -10,6 +10,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -89,32 +91,58 @@ public class PaymentServlet extends BaseServlet {
             res = service.updateTxRef(RequestUtil.getLong(req, "paymentId", 0L), RequestUtil.getString(req, "txRef", ""));
         } else if ("updatePayStatus".equals(action)) {
             res = service.updatePaymentStatus(RequestUtil.getLong(req, "paymentId", 0L), RequestUtil.getString(req, "status", "FAILED"));
-        } else if ("addMethod".equals(action)) {
+        }
+        String flashMsg = null;
+        if ("addMethod".equals(action)) {
             returnUc = "UC132";
-            res = service.addPaymentMethod(RequestUtil.getString(req, "methodCode", ""),
-                    RequestUtil.getString(req, "methodName", ""),
-                    "1".equals(req.getParameter("isOnline")),
-                    RequestUtil.getInt(req, "displayOrder", 4));
+            String mCode = RequestUtil.getString(req, "methodCode", "").trim();
+            String mName = RequestUtil.getString(req, "methodName", "").trim();
+            if (mCode.isEmpty() || mName.isEmpty()) {
+                flashMsg = "Mã và tên phương thức thanh toán không được để trống";
+            } else {
+                res = service.addPaymentMethod(mCode, mName,
+                        "1".equals(req.getParameter("isOnline")),
+                        RequestUtil.getInt(req, "displayOrder", 4));
+                flashMsg = res > 0 ? "Đã thêm phương thức thanh toán mới" : "Mã phương thức đã tồn tại hoặc không hợp lệ";
+            }
         } else if ("toggleMethod".equals(action)) {
             returnUc = "UC132";
             res = service.togglePaymentMethod(RequestUtil.getInt(req, "methodId", 0));
         } else if ("createRefund".equals(action)) {
             returnUc = "UC141";
-            res = service.createRefund(RequestUtil.getLong(req, "orderId", 1),
-                    null, null, RequestUtil.getDouble(req, "amount", 0),
-                    RequestUtil.getString(req, "refundMethod", "BANK_TRANSFER"));
+            double refAmt = RequestUtil.getDouble(req, "amount", 0);
+            if (refAmt <= 0) {
+                res = -1L;
+                flashMsg = "Số tiền hoàn phải lớn hơn 0";
+            } else {
+                res = service.createRefund(RequestUtil.getLong(req, "orderId", 0L),
+                        null, null, refAmt,
+                        RequestUtil.getString(req, "refundMethod", "BANK_TRANSFER"));
+                if (res == -2L) flashMsg = "Số tiền hoàn vượt quá tổng giá trị đơn hàng";
+                else if (res == -3L) flashMsg = "Giao dịch hoàn tiền đã tồn tại";
+                else if (res > 0) flashMsg = "Đã tạo phiếu hoàn tiền #" + res;
+                else flashMsg = "Không thể tạo phiếu hoàn tiền";
+            }
         } else if ("completeRefund".equals(action)) {
             returnUc = "UC141";
             res = service.completeRefund(RequestUtil.getInt(req, "refundId", 0));
+            flashMsg = res > 0 ? "Đã xác nhận hoàn tiền thành công" : "Không thể hoàn tất giao dịch hoàn tiền";
         } else if ("autoCancel".equals(action)) {
             res = service.autoCancelUnpaidOrders();
         } else if ("autoComplete".equals(action)) {
             res = service.autoCompleteDeliveredOrders();
         }
         if (wantsJson(req)) {
-            writeOkJson(resp, action, "Thanh cong", res);
+            writeOkJson(resp, action, flashMsg != null ? flashMsg : "Thanh cong", res);
         } else {
-            resp.sendRedirect(req.getContextPath() + "/payments?uc=" + returnUc + "&msg=" + (res > 0 ? "ok" : "skip"));
+            StringBuilder rd = new StringBuilder(req.getContextPath())
+                    .append("/payments?uc=").append(returnUc)
+                    .append("&msg=").append(res > 0 ? "ok" : "skip");
+            if (flashMsg != null) {
+                rd.append("&flashType=").append(res > 0 ? "success" : "error")
+                        .append("&flashMessage=").append(URLEncoder.encode(flashMsg, StandardCharsets.UTF_8.name()));
+            }
+            resp.sendRedirect(rd.toString());
         }
     }
 }

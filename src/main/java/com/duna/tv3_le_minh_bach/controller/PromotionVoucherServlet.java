@@ -11,6 +11,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -70,6 +72,7 @@ public class PromotionVoucherServlet extends BaseServlet {
 
         String resolvedUc = (uc == null || uc.isEmpty()) ? "UC222" : uc.toUpperCase();
         String keyword = RequestUtil.getString(req, "keyword", "");
+        String trangThai = RequestUtil.getString(req, "trangThai", "");
 
         if ("UC228".equalsIgnoreCase(resolvedUc) || "exportVip".equalsIgnoreCase(action)) {
             ExcelExportUtil.writeExcel(resp, "DUNA_KhachHang_VIP.xlsx", "KhachHangVIP", voucherDAO.uc228_listVipCustomersForExport());
@@ -97,7 +100,7 @@ public class PromotionVoucherServlet extends BaseServlet {
         } else if ("UC174".equalsIgnoreCase(resolvedUc)) {
             rows = service.listRunningFlashItems();
         } else {
-            rows = voucherDAO.listClassicVouchers(keyword, "", "");
+            rows = voucherDAO.listClassicVouchers(keyword, "", trangThai);
         }
         if (wantsJson(req)) {
             writeOkJson(resp, resolvedUc, "Thanh cong", rows);
@@ -109,6 +112,7 @@ public class PromotionVoucherServlet extends BaseServlet {
         req.setAttribute("stat_used", stats.get("stat_used"));
         req.setAttribute("stat_discount", stats.get("stat_discount"));
         req.setAttribute("keyword", keyword);
+        req.setAttribute("trangThai", trangThai);
         setResultRows(req, resolvedUc, "Voucher, Khuyến mãi & Flash Sale (" + resolvedUc + ")", rows);
         forwardView(req, resp, "/WEB-INF/views/tv3_le_minh_bach/promotions.jsp");
     }
@@ -167,55 +171,100 @@ public class PromotionVoucherServlet extends BaseServlet {
             affected = voucherDAO.generateClassicBatchVouchers(prefix, campaign, amount, minOrder, maxDiscount, qty);
             resp.sendRedirect(req.getContextPath() + "/VoucherServlet?success=batch&count=" + affected);
             return;
-        } else if ("createVoucher".equals(action)) {
-            affected = service.createVoucher(RequestUtil.getString(req, "voucherCode", ""),
-                    RequestUtil.getString(req, "voucherName", ""),
-                    RequestUtil.getString(req, "discountType", "PERCENT"),
-                    RequestUtil.getDouble(req, "discountValue", 10),
-                    RequestUtil.getDouble(req, "maxDiscountAmount", 100000),
-                    RequestUtil.getDouble(req, "minOrderValue", 300000),
-                    RequestUtil.getInt(req, "usageLimit", 500),
-                    RequestUtil.getInt(req, "perUserLimit", 1),
-                    RequestUtil.getSafeDate(req, "startDate", "2026-11-01"),
-                    RequestUtil.getSafeDate(req, "endDate", "2027-03-31"));
+        }
+        String errMsg = null;
+        if ("createVoucher".equals(action)) {
+            String vCode = RequestUtil.getString(req, "voucherCode", "").trim();
+            String vName = RequestUtil.getString(req, "voucherName", "").trim();
+            String dType = RequestUtil.getString(req, "discountType", "PERCENT");
+            double dVal = RequestUtil.getDouble(req, "discountValue", 0);
+            double minOrd = RequestUtil.getDouble(req, "minOrderValue", 0);
+            double maxDisc = RequestUtil.getDouble(req, "maxDiscountAmount", 100000);
+            int limit = RequestUtil.getInt(req, "usageLimit", 500);
+            String startDate = RequestUtil.getSafeDate(req, "startDate", java.time.LocalDate.now().toString());
+            String endDate = RequestUtil.getSafeDate(req, "endDate", java.time.LocalDate.now().plusDays(30).toString());
+            if (vCode.isEmpty() || vName.isEmpty()) {
+                errMsg = "Mã và tên Voucher không được để trống";
+            } else if ("PERCENT".equalsIgnoreCase(dType) && (dVal <= 0 || dVal > 100)) {
+                errMsg = "Phần trăm giảm giá phải nằm trong khoảng 1% đến 100%";
+            } else if (!"PERCENT".equalsIgnoreCase(dType) && dVal <= 0) {
+                errMsg = "Giá trị giảm tiền mặt phải lớn hơn 0";
+            } else if (minOrd < 0 || maxDisc < 0 || limit <= 0) {
+                errMsg = "Đơn tối thiểu, giảm tối đa >= 0 và lượt dùng > 0";
+            } else if (startDate.compareTo(endDate) > 0) {
+                errMsg = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu";
+            } else {
+                String endDateSql = endDate.matches("\\d{4}-\\d{2}-\\d{2}") ? (endDate + " 23:59:59") : endDate;
+                affected = service.createVoucher(vCode, vName, dType, dVal, maxDisc, minOrd, limit,
+                        RequestUtil.getInt(req, "perUserLimit", 1), startDate, endDateSql);
+                if (affected <= 0) errMsg = "Mã Voucher đã tồn tại hoặc không thể tạo";
+            }
         } else if ("toggleVoucher".equals(action)) {
             affected = service.toggleVoucher(RequestUtil.getInt(req, "voucherId", 0));
         } else if ("createPromotion".equals(action)) {
-            affected = service.createPromotion(RequestUtil.getString(req, "promotionName", ""),
-                    RequestUtil.getString(req, "promoType", "PERCENT"),
-                    RequestUtil.getDouble(req, "discountValue", 15),
-                    RequestUtil.getSafeDate(req, "startDate", "2026-11-01"),
-                    RequestUtil.getSafeDate(req, "endDate", "2027-01-31"),
-                    RequestUtil.getString(req, "bannerUrl", ""));
+            String pName = RequestUtil.getString(req, "promotionName", "").trim();
+            String pType = RequestUtil.getString(req, "promoType", "PERCENT");
+            double pVal = RequestUtil.getDouble(req, "discountValue", 15);
+            if (pName.isEmpty() || pVal <= 0 || ("PERCENT".equalsIgnoreCase(pType) && pVal > 100)) {
+                errMsg = "Tên khuyến mãi và mức giảm không hợp lệ";
+            } else {
+                affected = service.createPromotion(pName, pType, pVal,
+                        RequestUtil.getSafeDate(req, "startDate", "2026-11-01"),
+                        RequestUtil.getSafeDate(req, "endDate", "2027-01-31"),
+                        RequestUtil.getString(req, "bannerUrl", ""));
+            }
         } else if ("createFlashSale".equals(action)) {
             affected = service.createFlashSale(RequestUtil.getString(req, "title", ""),
                     RequestUtil.getString(req, "startTime", "2026-11-27 20:00"),
                     RequestUtil.getString(req, "endTime", "2026-11-27 22:00"));
         } else if ("updateVoucherConfig".equals(action)) {
-            affected = voucherDAO.uc219_221_updateVoucherConfig(
-                    RequestUtil.getInt(req, "voucherId", 0),
-                    RequestUtil.getDouble(req, "minOrderValue", 500000),
-                    RequestUtil.getDouble(req, "maxDiscountAmount", 150000),
-                    RequestUtil.getInt(req, "addDays", 0),
-                    RequestUtil.getInt(req, "usageLimit", 500));
+            int vid = RequestUtil.getInt(req, "voucherId", 0);
+            double minOrd = RequestUtil.getDouble(req, "minOrderValue", 0);
+            double maxDisc = RequestUtil.getDouble(req, "maxDiscountAmount", 0);
+            int addDays = RequestUtil.getInt(req, "addDays", 0);
+            int limit = RequestUtil.getInt(req, "usageLimit", 500);
+            String startDate = RequestUtil.getString(req, "startDate", "").trim();
+            String endDate = RequestUtil.getString(req, "endDate", "").trim();
+            if (vid <= 0 || minOrd < 0 || maxDisc < 0 || addDays < 0 || limit < 1) {
+                errMsg = "Cấu hình Voucher không hợp lệ (không nhận giá trị âm, lượt tối đa >= 1)";
+            } else if (!startDate.isEmpty() && !endDate.isEmpty() && startDate.compareTo(endDate) > 0) {
+                errMsg = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu";
+            } else {
+                affected = voucherDAO.uc219_221_updateVoucherConfig(vid, minOrd, maxDisc, addDays, limit, startDate, endDate);
+            }
         } else if ("disableVoucherEarly".equals(action)) {
             affected = voucherDAO.uc224_disableVoucherEarly(RequestUtil.getInt(req, "voucherId", 0));
         } else if ("createPromoBatch".equals(action)) {
-            affected = voucherDAO.generateClassicBatchVouchers(
-                    RequestUtil.getString(req, "batchPrefix", "DUNA"),
-                    RequestUtil.getString(req, "batchTen", "Sự kiện DUNA"),
-                    RequestUtil.getDouble(req, "batchAmount", 100000),
-                    RequestUtil.getDouble(req, "batchMinOrder", 500000),
-                    RequestUtil.getDouble(req, "batchMaxDiscount", 100000),
-                    RequestUtil.getInt(req, "batchQty", 10));
+            double bAmt = RequestUtil.getDouble(req, "batchAmount", 0);
+            int bQty = RequestUtil.getInt(req, "batchQty", 0);
+            if (bAmt <= 0 || bQty < 1 || bQty > 200) {
+                errMsg = "Mức giảm lô phải > 0 và số lượng phát hành từ 1 đến 200";
+            } else {
+                affected = voucherDAO.generateClassicBatchVouchers(
+                        RequestUtil.getString(req, "batchPrefix", "DUNA"),
+                        RequestUtil.getString(req, "batchTen", "Sự kiện DUNA"),
+                        bAmt,
+                        RequestUtil.getDouble(req, "batchMinOrder", 500000),
+                        RequestUtil.getDouble(req, "batchMaxDiscount", 100000),
+                        bQty);
+            }
         } else if ("syncFlash".equals(action)) {
             affected = service.syncFlashSaleStatuses();
         }
         if (wantsJson(req)) {
-            writeOkJson(resp, action, "Thanh cong", affected);
+            if (errMsg != null) writeErrJson(resp, 400, errMsg);
+            else writeOkJson(resp, action, "Thanh cong", affected);
         } else {
             String target = "/VoucherServlet".equals(servletPath) ? "/VoucherServlet" : "/promotions";
-            resp.sendRedirect(req.getContextPath() + target + "?msg=" + (affected > 0 ? "ok" : "skip"));
+            if (errMsg != null) {
+                resp.sendRedirect(req.getContextPath() + target + "?flashType=error&flashMessage="
+                        + URLEncoder.encode(errMsg, StandardCharsets.UTF_8.name()));
+            } else {
+                String okMsg = affected > 0 ? "Đã cập nhật dữ liệu khuyến mãi / Voucher thành công" : "Không có thay đổi nào được áp dụng";
+                resp.sendRedirect(req.getContextPath() + target + "?msg=" + (affected > 0 ? "ok" : "skip")
+                        + "&flashType=" + (affected > 0 ? "success" : "error")
+                        + "&flashMessage=" + URLEncoder.encode(okMsg, StandardCharsets.UTF_8.name()));
+            }
         }
     }
 }

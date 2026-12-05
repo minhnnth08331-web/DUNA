@@ -544,6 +544,41 @@ public class CustomerDAO extends BaseDAO {
         return executeUpdate("DELETE FROM user_favorite_sizes WHERE fav_size_id = ?", favSizeId);
     }
 
+    public List<Map<String, Object>> listSimpleSizes() {
+        return queryRows("SELECT size_id, size_code FROM sizes ORDER BY display_order ASC, size_id ASC");
+    }
+
+    public int addSizeConsultationLog(int customerId, int fallbackUserId, int productId,
+                                      double heightCm, double weightKg, int sizeId, String sizeCodeFallback) {
+        if (heightCm < 100 || heightCm > 230 || weightKg < 30 || weightKg > 200) {
+            return 0;
+        }
+        Integer uid = customerId > 0 ? resolveUserIdByCustomerId(customerId) : null;
+        if (uid == null || uid <= 0) {
+            uid = fallbackUserId > 0 ? fallbackUserId : queryInt("SELECT TOP 1 user_id FROM users ORDER BY user_id ASC");
+        }
+        if (uid == null || uid <= 0) return 0;
+
+        int pid = productId > 0 ? productId : queryInt("SELECT TOP 1 product_id FROM products WHERE is_active = 1 ORDER BY product_id ASC");
+        if (pid <= 0) pid = queryInt("SELECT TOP 1 product_id FROM products ORDER BY product_id ASC");
+        if (pid <= 0) return 0;
+
+        int sid = sizeId;
+        if (sid <= 0 && sizeCodeFallback != null && !sizeCodeFallback.trim().isEmpty()) {
+            String sc = sizeCodeFallback.trim().replace("Size ", "").trim();
+            sid = queryInt("SELECT TOP 1 size_id FROM sizes WHERE UPPER(size_code) = UPPER(?)", sc);
+        }
+        if (sid <= 0) {
+            sid = queryInt("SELECT TOP 1 size_id FROM sizes ORDER BY display_order ASC, size_id ASC");
+        }
+        if (sid <= 0) return 0;
+
+        return executeUpdate(
+                "INSERT INTO size_consultation_logs (user_id, product_id, input_height_cm, input_weight_kg, recommended_size_id) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                uid, pid, heightCm, weightKg, sid);
+    }
+
     public List<Map<String, Object>> listSizeConsultationLogs(int customerId) {
         String sql = "SELECT scl.consultation_id, u.full_name, p.product_code, p.product_name, "
                 + "scl.input_height_cm, scl.input_weight_kg, s.size_code, scl.consulted_at "

@@ -70,7 +70,15 @@
                     <div class="search-box-wrap">
                         <input type="text" name="keyword" value="<c:out value='${keyword}'/>" class="search-box" placeholder="Tìm nhanh theo mã Voucher hoặc tên chương trình...">
                     </div>
-                    <button type="submit" class="btn btn-secondary btn-sm">Tìm Voucher</button>
+                    <select name="trangThai" class="form-control" style="min-width:175px;">
+                        <option value="">-- Mọi trạng thái --</option>
+                        <option value="available" ${trangThai == 'available' ? 'selected' : ''}>Còn hạn &amp; sẵn sàng</option>
+                        <option value="upcoming" ${trangThai == 'upcoming' ? 'selected' : ''}>Sắp diễn ra</option>
+                        <option value="expired" ${trangThai == 'expired' ? 'selected' : ''}>Đã hết hạn</option>
+                        <option value="used" ${trangThai == 'used' ? 'selected' : ''}>Đã hết lượt</option>
+                        <option value="locked" ${trangThai == 'locked' ? 'selected' : ''}>Đã khóa</option>
+                    </select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Tìm &amp; Lọc Voucher</button>
                 </form>
             </div>
 
@@ -99,9 +107,21 @@
                                 <label class="form-label">Giá trị giảm</label>
                                 <input type="number" name="discountValue" class="form-control" value="15" min="1">
                             </div>
-                            <div class="duna-field duna-field-full">
-                                <label class="form-label">Giá trị đơn hàng tối thiểu (VNĐ)</label>
+                            <div class="duna-field">
+                                <label class="form-label">Đơn hàng tối thiểu (VNĐ)</label>
                                 <input type="number" name="minOrderValue" class="form-control" value="500000" min="0" step="10000">
+                            </div>
+                            <div class="duna-field">
+                                <label class="form-label">Giảm tối đa (VNĐ)</label>
+                                <input type="number" name="maxDiscountAmount" class="form-control" value="200000" min="0" step="10000">
+                            </div>
+                            <div class="duna-field">
+                                <label class="form-label">Ngày bắt đầu</label>
+                                <input type="date" name="startDate" class="form-control">
+                            </div>
+                            <div class="duna-field">
+                                <label class="form-label">Ngày kết thúc</label>
+                                <input type="date" name="endDate" class="form-control">
                             </div>
                         </div>
                         <div class="duna-form-actions">
@@ -143,31 +163,42 @@
                 <h3 class="duna-card-title">Danh sách Voucher &amp; Cấu hình Điều kiện / Gia hạn</h3>
                 <div class="table-wrap">
                     <table class="styled-table">
-                        <thead><tr><th>Mã</th><th>Tên chương trình</th><th>Giảm giá</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Lượt tối đa (đã dùng)</th><th>Gia hạn (ngày)</th><th>Thao tác</th></tr></thead>
+                        <thead><tr><th>Mã</th><th>Tên chương trình &amp; Trạng thái</th><th>Hiệu lực (Start &rarr; End)</th><th>Giảm giá</th><th>Đơn tối thiểu</th><th>Giảm tối đa</th><th>Lượt tối đa (đã dùng)</th><th>Gia hạn (+)</th><th>Thao tác</th></tr></thead>
                         <tbody>
                         <c:forEach items="${resultRows}" var="v">
                             <tr>
                                 <td>
-                                    <form id="vf_${v.id}" method="post" action="${pageContext.request.contextPath}/promotions" style="display:none;">
+                                    <form id="vf_${v.ID_Voucher}" method="post" action="${pageContext.request.contextPath}/promotions" style="display:none;">
                                         <input type="hidden" name="action" value="updateVoucherConfig">
-                                        <input type="hidden" name="voucherId" value="${v.id}">
+                                        <input type="hidden" name="voucherId" value="${v.ID_Voucher}">
                                     </form>
-                                    <code><c:out value="${v.maVoucher}"/></code>
+                                    <code><c:out value="${v.MaVoucher}"/></code>
                                 </td>
-                                <td><strong><c:out value="${v.tenChuongTrinh}"/></strong><br><small style="color:var(--muted);">${v.ngayBatDau} &rarr; ${v.ngayKetThuc}</small></td>
-                                <td class="font-mono"><c:choose><c:when test="${v.loaiGiam == 'PERCENT'}">${v.giamGia}%</c:when><c:otherwise><fmt:formatNumber value="${v.giamGia}" type="number" maxFractionDigits="0"/> đ</c:otherwise></c:choose></td>
-                                <td><input type="number" form="vf_${v.id}" name="minOrderValue" value="${v.donToiThieu}" class="form-control" style="width:105px;"></td>
-                                <td><input type="number" form="vf_${v.id}" name="maxDiscountAmount" value="${v.giamToiDa != null ? v.giamToiDa : 0}" class="form-control" style="width:105px;"></td>
-                                <td style="white-space:nowrap;">
-                                    <input type="number" form="vf_${v.id}" name="usageLimit" value="${v.soLuong}" class="form-control" style="width:72px;display:inline-block;">
-                                    <small style="color:var(--muted);">(${v.daDung})</small>
+                                <td>
+                                    <strong><c:out value="${v.TenChuongTrinh}"/></strong><br>
+                                    <span class="badge ${v.TrangThaiCode == 'available' ? 'badge-success' : (v.TrangThaiCode == 'expired' || v.TrangThaiCode == 'locked' ? 'badge-danger' : 'badge-warning')}" style="margin-top:3px;">
+                                        ${v.TrangThaiCode == 'available' ? 'Còn hạn' : (v.TrangThaiCode == 'upcoming' ? 'Sắp diễn ra' : (v.TrangThaiCode == 'used' ? 'Hết lượt' : (v.TrangThaiCode == 'expired' ? 'Hết hạn' : 'Đã khóa')))}
+                                    </span>
                                 </td>
-                                <td><input type="number" form="vf_${v.id}" name="addDays" value="0" class="form-control" style="width:68px;" title="Số ngày gia hạn thêm"></td>
                                 <td style="white-space:nowrap;">
-                                    <button type="submit" form="vf_${v.id}" class="btn btn-outline btn-xs">Lưu</button>
+                                    <div style="display:flex;flex-direction:column;gap:4px;">
+                                        <input type="date" form="vf_${v.ID_Voucher}" name="startDate" value="${v.NgayBatDauIso}" class="form-control" style="width:132px;font-size:12px;" title="Ngày bắt đầu">
+                                        <input type="date" form="vf_${v.ID_Voucher}" name="endDate" value="${v.NgayKetThucIso}" class="form-control" style="width:132px;font-size:12px;" title="Ngày kết thúc">
+                                    </div>
+                                </td>
+                                <td class="font-mono"><c:choose><c:when test="${v.LoaiGiam == 'PERCENT'}">${v.GiamGia}%</c:when><c:otherwise><fmt:formatNumber value="${v.GiamGia}" type="number" maxFractionDigits="0"/> đ</c:otherwise></c:choose></td>
+                                <td><input type="number" form="vf_${v.ID_Voucher}" name="minOrderValue" value="${v.DonToiThieu}" class="form-control" style="width:105px;"></td>
+                                <td><input type="number" form="vf_${v.ID_Voucher}" name="maxDiscountAmount" value="${v.GiamToiDa != null ? v.GiamToiDa : 0}" class="form-control" style="width:105px;"></td>
+                                <td style="white-space:nowrap;">
+                                    <input type="number" form="vf_${v.ID_Voucher}" name="usageLimit" value="${v.SoLuong}" class="form-control" style="width:72px;display:inline-block;">
+                                    <small style="color:var(--muted);">(${v.DaSuDung})</small>
+                                </td>
+                                <td><input type="number" form="vf_${v.ID_Voucher}" name="addDays" value="0" class="form-control" style="width:64px;" title="Cộng thêm ngày nếu không sửa ngày kết thúc"></td>
+                                <td style="white-space:nowrap;">
+                                    <button type="submit" form="vf_${v.ID_Voucher}" class="btn btn-outline btn-xs">Lưu</button>
                                     <form method="post" action="${pageContext.request.contextPath}/promotions" style="display:inline;" onsubmit="return confirm('Vô hiệu hóa Voucher này trước hạn?');">
                                         <input type="hidden" name="action" value="disableVoucherEarly">
-                                        <input type="hidden" name="voucherId" value="${v.id}">
+                                        <input type="hidden" name="voucherId" value="${v.ID_Voucher}">
                                         <button type="submit" class="btn btn-outline btn-xs" style="color:var(--negative);">Khóa</button>
                                     </form>
                                 </td>

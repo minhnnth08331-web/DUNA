@@ -23,14 +23,29 @@
         <a href="${pageContext.request.contextPath}/procurement?uc=UC091" class="duna-tab ${activeUc == 'UC091' ? 'active' : ''}">Lịch sử kiểm kê kho</a>
     </div>
 
-    <div class="toolbar-section">
-        <form method="post" action="${pageContext.request.contextPath}/procurement" class="filter-form" style="width:100%;">
+    <div class="duna-card">
+        <h3 class="duna-card-title">Thêm xưởng may / Nhà cung cấp mới</h3>
+        <form method="post" action="${pageContext.request.contextPath}/procurement" class="duna-form-grid">
             <input type="hidden" name="action" value="createSupplier">
-            <input type="text" name="supplierCode" class="form-control" style="max-width:120px;" placeholder="Mã NCC" required>
-            <input type="text" name="supplierName" class="form-control" style="max-width:220px;" placeholder="Tên xưởng may / Nhà cung cấp" required>
-            <input type="text" name="contactPerson" class="form-control" style="max-width:160px;" placeholder="Người liên hệ">
-            <input type="text" name="phone" class="form-control" style="max-width:140px;" placeholder="Số điện thoại">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhà cung cấp</button>
+            <div class="duna-field">
+                <label class="form-label">Mã NCC *</label>
+                <input type="text" name="supplierCode" class="form-control" placeholder="VD: NCC-01" required>
+            </div>
+            <div class="duna-field" style="grid-column:span 2;">
+                <label class="form-label">Tên xưởng may / Nhà cung cấp *</label>
+                <input type="text" name="supplierName" class="form-control" placeholder="Tên đối tác cung ứng..." required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Người liên hệ</label>
+                <input type="text" name="contactPerson" class="form-control" placeholder="Họ tên đại diện">
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Số điện thoại</label>
+                <input type="text" name="phone" class="form-control" placeholder="09xxxxxxxx">
+            </div>
+            <div class="duna-field">
+                <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhà cung cấp</button>
+            </div>
         </form>
     </div>
 

@@ -87,21 +87,37 @@ public class RolePermissionServlet extends BaseServlet {
         } else if ("deleteRole".equals(action)) {
             affected = authService.deleteRole(RequestUtil.getInt(req, "roleId", 0));
         } else if ("createPermission".equals(action)) {
-            affected = authService.createPermission(RequestUtil.getString(req, "permissionCode", ""),
-                    RequestUtil.getString(req, "permissionName", ""), RequestUtil.getString(req, "moduleName", ""));
+            String pCode = RequestUtil.getString(req, "permissionCode", "").trim();
+            String pName = RequestUtil.getString(req, "permissionName", "").trim();
+            String mod = RequestUtil.getString(req, "moduleName", "").trim();
+            if (!pCode.isEmpty() && !pName.isEmpty()) {
+                affected = authService.createPermission(pCode, pName, mod.isEmpty() ? "M16" : mod);
+            }
             returnUc = "UC075";
         } else if ("grant".equals(action)) {
             int rid = RequestUtil.getInt(req, "roleId", 0);
-            affected = authService.grantPermission(rid, RequestUtil.getInt(req, "permissionId", 0));
+            int pid = RequestUtil.getInt(req, "permissionId", 0);
+            if (rid > 0 && pid > 0) {
+                affected = authService.grantPermission(rid, pid);
+            }
             returnUc = "UC076&roleId=" + rid;
         } else if ("revoke".equals(action)) {
             int rid = RequestUtil.getInt(req, "roleId", 0);
-            affected = authService.revokePermission(rid, RequestUtil.getInt(req, "permissionId", 0));
+            int pid = RequestUtil.getInt(req, "permissionId", 0);
+            if (rid > 0 && pid > 0) {
+                if (rid == 1 && authService.getRoleMatrix(1).size() <= 1) {
+                    affected = 0;
+                } else {
+                    affected = authService.revokePermission(rid, pid);
+                }
+            }
             returnUc = "UC076&roleId=" + rid;
         } else if ("assignUserRole".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
             int rid = RequestUtil.getInt(req, "roleId", 0);
-            affected = authService.updateUserRole(uid, rid);
+            if (uid > 0 && rid > 0) {
+                affected = authService.updateUserRole(uid, rid);
+            }
             returnUc = "UC076&roleId=" + rid;
         }
         if (wantsJson(req)) {

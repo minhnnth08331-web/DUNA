@@ -34,18 +34,25 @@
         </form>
     </div>
 
-    <div class="toolbar-section" style="margin-top:12px;">
-        <form method="post" action="${pageContext.request.contextPath}/pos" class="filter-form" style="width:100%;">
+    <div class="duna-card">
+        <h3 class="duna-card-title">Mở ca bán hàng mới tại cửa hàng</h3>
+        <form method="post" action="${pageContext.request.contextPath}/pos" class="duna-form-grid">
             <input type="hidden" name="action" value="openSession">
-            <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Cửa hàng:</label>
-            <select name="storeId" class="form-control" style="max-width:220px;">
-                <c:forEach items="${stores}" var="st">
-                    <option value="${st.store_id}">${st.store_name}</option>
-                </c:forEach>
-            </select>
-            <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Tiền đầu ca (đ):</label>
-            <input type="number" name="openingCash" class="form-control" style="max-width:170px;" value="2000000" placeholder="Tiền đầu ca">
-            <button type="submit" class="btn btn-secondary btn-sm">Mở ca bán hàng</button>
+            <div class="duna-field">
+                <label class="form-label">Cửa hàng</label>
+                <select name="storeId" class="form-control">
+                    <c:forEach items="${stores}" var="st">
+                        <option value="${st.store_id}">${st.store_name}</option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Tiền đầu ca (VNĐ)</label>
+                <input type="number" name="openingCash" class="form-control font-mono" value="2000000" min="0" step="10000" placeholder="Tiền đầu ca">
+            </div>
+            <div class="duna-field">
+                <button type="submit" class="btn btn-secondary btn-sm">Mở ca bán hàng</button>
+            </div>
         </form>
     </div>
 

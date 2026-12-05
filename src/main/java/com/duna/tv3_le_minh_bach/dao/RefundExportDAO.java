@@ -13,8 +13,26 @@ public class RefundExportDAO extends BaseDAO {
 
     // UC126: Tao yeu cau hoan tien sau khi nhan hang tra
     public long uc126_createRefund(long orderId, Integer returnId, Long paymentId, double amount, String method) {
+        if (orderId <= 0 || amount <= 0) {
+            return -1L;
+        }
+        Map<String, Object> ord = queryFirstRow("SELECT total_amount FROM orders WHERE order_id = ?", orderId);
+        if (ord == null || ord.get("total_amount") == null) {
+            return -2L;
+        }
+        double orderTotal = ((Number) ord.get("total_amount")).doubleValue();
+        if (amount > orderTotal) {
+            return -2L;
+        }
+        if (returnId != null && returnId > 0) {
+            Map<String, Object> dup = queryFirstRow("SELECT COUNT(*) AS cnt FROM refunds WHERE return_id = ? AND status <> 'FAILED'", returnId);
+            if (dup != null && dup.get("cnt") != null && ((Number) dup.get("cnt")).intValue() > 0) {
+                return -3L;
+            }
+        }
+        String cleanMethod = (method == null || method.trim().isEmpty()) ? "CASH" : method.trim();
         String sql = "INSERT INTO refunds (order_id, return_id, payment_id, amount, refund_method) VALUES (?, ?, ?, ?, ?)";
-        return executeInsertGetId(sql, orderId, returnId, paymentId, amount, method);
+        return executeInsertGetId(sql, orderId, returnId, paymentId, amount, cleanMethod);
     }
 
     // UC127: Hoan tat hoan tien va cap nhat trang thai thanh toan don hang
@@ -36,12 +54,18 @@ public class RefundExportDAO extends BaseDAO {
                         + "FROM return_request_items ri JOIN order_items oi ON ri.order_item_id = oi.order_item_id "
                         + "WHERE ri.return_id = ? AND ri.exchange_variant_id IS NOT NULL",
                 returnId);
+        if (items == null || items.isEmpty()) {
+            return 0;
+        }
         for (Map<String, Object> it : items) {
             int oldVar = ((Number) it.get("old_variant")).intValue();
             int newVar = ((Number) it.get("new_variant")).intValue();
             int qty = ((Number) it.get("quantity")).intValue();
-            executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity - ? WHERE variant_id = ? AND warehouse_id = ? AND stock_quantity >= ?",
+            int dec = executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity - ? WHERE variant_id = ? AND warehouse_id = ? AND stock_quantity >= ?",
                     qty, newVar, warehouseId, qty);
+            if (dec <= 0) {
+                return -1;
+            }
             executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity + ? WHERE variant_id = ? AND warehouse_id = ?",
                     qty, oldVar, warehouseId);
         }

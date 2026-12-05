@@ -158,6 +158,9 @@
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                                     <span>Chọn sản phẩm</span>
                                 </button>
+                                <button type="button" id="btnClearPosCart" class="btn btn-outline no-print" onclick="clearAllPosCart()" style="height: 38px; color: var(--negative); border-color: var(--negative-border);" title="Xóa toàn bộ sản phẩm trong giỏ hàng hiện tại (giữ lại hóa đơn)">
+                                    <span>Xóa toàn bộ giỏ</span>
+                                </button>
                             </div>
                             <div id="posInputStatus" style="display: none; margin-top: 8px; font-size: 13px; font-weight: 500; padding: 8px 12px; border-radius: var(--radius-control);"></div>
                         </div>
@@ -655,7 +658,9 @@
             • <b>Size XL:</b> 73 - 80kg | 1m75 - 1m80 (Quần: 33)<br>
             • <b>Size XXL:</b> Trên 80kg | Trên 1m80 (Quần: 34-36)
         </div>
-        <div class="modal-footer" style="margin-top: 16px;">
+        <div id="scSaveStatus" style="font-size: 12.5px; margin-bottom: 8px; min-height: 18px;"></div>
+        <div class="modal-footer" style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="btn btn-outline" onclick="savePosSizeConsultLog()">Lưu nhật ký tư vấn</button>
             <button type="button" class="btn btn-primary" onclick="closeModal('modalSizeConsult')">Đã hiểu</button>
         </div>
     </div>
@@ -1373,6 +1378,46 @@ function cancelCurrentPosOrder() {
         return;
     }
     cancelPosOrderById(oid, '#' + oid);
+}
+
+function clearAllPosCart() {
+    if (!cart || cart.length === 0) {
+        if (typeof showFeedbackToast === 'function') showFeedbackToast('Giỏ hàng hiện đang trống.');
+        else alert('Giỏ hàng hiện đang trống.');
+        return;
+    }
+    if (!confirm('Xóa toàn bộ sản phẩm trong giỏ hàng hiện tại và hoàn tồn kho?')) return;
+    var oid = parseInt(document.getElementById('holdIdPost').value || '0', 10);
+    if (navigator.onLine && oid > 0) {
+        var params = new URLSearchParams();
+        params.set('action', 'clearPosCart');
+        params.set('orderId', String(oid));
+        fetch('${pageContext.request.contextPath}/OrderServlet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: params.toString()
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.success) {
+                if (Array.isArray(data.restoredStocks)) {
+                    data.restoredStocks.forEach(function(st) {
+                        updateLocalVariantStock(st.variantId, Number(st.stock));
+                    });
+                }
+                if (typeof cancelVoucher === 'function') cancelVoucher(true);
+                applyServerPosState(data);
+                if (typeof showFeedbackToast === 'function') showFeedbackToast(data.message || 'Đã xóa toàn bộ giỏ hàng.');
+            } else {
+                alert((data && data.message) ? data.message : 'Không thể xóa giỏ hàng.');
+            }
+        });
+        return;
+    }
+    cart = [];
+    if (typeof cancelVoucher === 'function') cancelVoucher(true);
+    renderCart();
+    updatePosStepper(cart);
 }
 
 function syncPosItemMutation(actionName, variantId, qtyDelta, exactQty, onDone) {
@@ -2980,8 +3025,56 @@ function calcSizeConsult() {
         pantsSize = '34';
     }
 
+    window._lastConsultShirtSize = shirtSize;
     shirtEl.textContent = 'Size ' + shirtSize;
     pantsEl.textContent = 'Size ' + pantsSize;
+}
+
+function savePosSizeConsultLog() {
+    var h = parseFloat(document.getElementById('scHeight').value) || 0;
+    var w = parseFloat(document.getElementById('scWeight').value) || 0;
+    var statusEl = document.getElementById('scSaveStatus');
+    if (h < 100 || h > 230 || w < 30 || w > 200) {
+        statusEl.style.color = 'var(--negative)';
+        statusEl.textContent = 'Vui lòng nhập chiều cao (100–230 cm) và cân nặng (30–200 kg) hợp lệ trước khi lưu.';
+        return;
+    }
+    calcSizeConsult();
+    var cid = parseInt((document.getElementById('idKHPost') && document.getElementById('idKHPost').value) || '0', 10) || 0;
+    var sizeCode = window._lastConsultShirtSize || 'L';
+    var firstPid = (cart && cart.length > 0 && cart[0].id) ? cart[0].id : 0;
+    var params = new URLSearchParams();
+    params.set('action', 'addSizeConsultation');
+    params.set('customerId', String(cid));
+    params.set('productId', String(firstPid));
+    params.set('heightCm', String(h));
+    params.set('weightKg', String(w));
+    params.set('sizeCode', sizeCode);
+
+    statusEl.style.color = 'var(--muted)';
+    statusEl.textContent = 'Đang lưu nhật ký tư vấn Size...';
+    fetch('${pageContext.request.contextPath}/customers', {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+        },
+        body: params.toString()
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && (data.ok || data.success)) {
+            statusEl.style.color = 'var(--positive)';
+            statusEl.textContent = (data.message || 'Đã lưu nhật ký tư vấn Size') + ' (Size ' + sizeCode + ').';
+        } else {
+            statusEl.style.color = 'var(--negative)';
+            statusEl.textContent = (data && data.message) ? data.message : 'Không thể lưu nhật ký tư vấn Size.';
+        }
+    })
+    .catch(function() {
+        statusEl.style.color = 'var(--negative)';
+        statusEl.textContent = 'Lỗi kết nối khi lưu nhật ký tư vấn Size.';
+    });
 }
 </script>
 </body>

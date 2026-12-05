@@ -92,6 +92,7 @@
                         <a href="${ctx}/marketing?uc=UC159">Hoàn cảnh diện đồ</a>
                         <a href="${ctx}/marketing?uc=UC174">Vóc dáng &amp; Phối màu</a>
                         <a href="${ctx}/marketing?uc=UC179">Engine gợi ý &amp; Tủ đồ</a>
+                        <a href="${ctx}/cart" class="${activeNav == 'cart' ? 'active' : ''}">Giỏ hàng Online</a>
                         <a href="${ctx}/marketing?uc=UC240">Bài viết Blog &amp; Banner</a>
                     </div>
                 </div>

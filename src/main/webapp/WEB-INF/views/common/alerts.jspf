@@ -6,6 +6,9 @@
 <c:if test="${not empty flashError}">
     <div class="alert alert-danger"><c:out value="${flashError}"/></div>
 </c:if>
+<c:if test="${empty flashSuccess and empty flashError and not empty param.flashMessage}">
+    <div class="alert ${param.flashType == 'error' ? 'alert-danger' : 'alert-success'}"><c:out value="${param.flashMessage}"/></div>
+</c:if>
 <c:if test="${param.error == 'access_denied'}">
     <div class="alert alert-danger">Từ chối truy cập: Tài khoản không có quyền vào chức năng quản trị này (RBAC).</div>
 </c:if>

@@ -24,14 +24,29 @@
         <a href="${pageContext.request.contextPath}/hr?uc=UC230" class="duna-tab ${activeUc == 'UC230' ? 'active' : ''}">Bảng chấm công</a>
     </div>
 
-    <div class="toolbar-section">
-        <form method="post" action="${pageContext.request.contextPath}/hr" class="filter-form" style="width:100%;">
+    <div class="duna-card">
+        <h3 class="duna-card-title">Thêm nhân viên mới</h3>
+        <form method="post" action="${pageContext.request.contextPath}/hr" class="duna-form-grid">
             <input type="hidden" name="action" value="addEmployee">
-            <input type="text" name="employeeCode" class="form-control" style="max-width:115px;" placeholder="Mã NV" required>
-            <input type="text" name="fullName" class="form-control" style="max-width:210px;" placeholder="Họ tên nhân viên" required>
-            <input type="text" name="phone" class="form-control" style="max-width:140px;" placeholder="Số điện thoại" required>
-            <input type="email" name="email" class="form-control" style="max-width:210px;" placeholder="Email nội bộ">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhân viên mới</button>
+            <div class="duna-field">
+                <label class="form-label">Mã NV *</label>
+                <input type="text" name="employeeCode" class="form-control" placeholder="VD: NV050" required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Họ tên nhân viên *</label>
+                <input type="text" name="fullName" class="form-control" placeholder="Nguyễn Văn A" required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Số điện thoại *</label>
+                <input type="text" name="phone" class="form-control" placeholder="09xxxxxxxx" required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Email nội bộ</label>
+                <input type="email" name="email" class="form-control" placeholder="nv@duna.vn">
+            </div>
+            <div class="duna-field">
+                <button type="submit" class="btn btn-primary btn-sm">+ Thêm nhân viên mới</button>
+            </div>
         </form>
     </div>
 

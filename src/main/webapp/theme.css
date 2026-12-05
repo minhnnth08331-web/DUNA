@@ -519,6 +519,13 @@ html.dark-mode .btn-primary, html.dark-mode .btn-main {
   opacity: 0.92;
 }
 
+.btn-xs {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  gap: 4px;
+}
+
 .btn-sm {
   height: var(--control-sm-h);
   padding: 0 12px;

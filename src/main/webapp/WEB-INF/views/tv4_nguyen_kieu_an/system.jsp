@@ -19,14 +19,21 @@
         <a href="${pageContext.request.contextPath}/system?uc=UC249" class="duna-tab ${activeUc == 'UC249' ? 'active' : ''}">Tác vụ tự động (Jobs)</a>
     </div>
 
-    <div class="toolbar-section">
-        <form method="post" action="${pageContext.request.contextPath}/system" class="filter-form" style="width:100%;">
+    <div class="duna-card">
+        <h3 class="duna-card-title">Cập nhật tham số cấu hình hệ thống</h3>
+        <form method="post" action="${pageContext.request.contextPath}/system" class="duna-form-grid">
             <input type="hidden" name="action" value="updateSetting">
-            <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Khóa cấu hình:</label>
-            <input type="text" name="settingKey" class="form-control" style="max-width:220px;" value="VAT_RATE" placeholder="VD: VAT_RATE" required>
-            <label style="font-size:12.5px;font-weight:600;color:var(--muted);">Giá trị:</label>
-            <input type="text" name="settingValue" class="form-control" style="max-width:200px;" value="8" placeholder="Giá trị mới" required>
-            <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình</button>
+            <div class="duna-field">
+                <label class="form-label">Khóa cấu hình *</label>
+                <input type="text" name="settingKey" class="form-control font-mono" value="VAT_RATE" placeholder="VD: VAT_RATE" required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Giá trị mới *</label>
+                <input type="text" name="settingValue" class="form-control font-mono" value="8" placeholder="Giá trị mới" required>
+            </div>
+            <div class="duna-field">
+                <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình</button>
+            </div>
         </form>
     </div>
 

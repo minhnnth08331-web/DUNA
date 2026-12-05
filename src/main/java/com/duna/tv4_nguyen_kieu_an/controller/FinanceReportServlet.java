@@ -112,12 +112,24 @@ public class FinanceReportServlet extends BaseServlet {
             affected = financeService.summarizeYesterday();
         } else if ("recordAudit".equals(action)) {
             targetUc = "UC245";
+            String auditAction = RequestUtil.getString(req, "auditAction", "").trim();
+            String entityName = RequestUtil.getString(req, "entityName", "").trim();
+            String newVal = RequestUtil.getString(req, "newValue", "").trim();
+            if (auditAction.isEmpty() || entityName.isEmpty() || newVal.isEmpty()) {
+                if (wantsJson(req)) {
+                    writeErrJson(resp, 400, "Vui lòng nhập đầy đủ mã hành động, bảng dữ liệu và nội dung kiểm toán");
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/finance?uc=UC245&flashType=error&flashMessage="
+                            + java.net.URLEncoder.encode("Vui lòng nhập đầy đủ mã hành động, bảng dữ liệu và nội dung kiểm toán", "UTF-8"));
+                }
+                return;
+            }
             affected = financeService.recordStaffAuditLog(getSessionUserId(req, 1),
-                    RequestUtil.getString(req, "auditAction", "PAYMENT_CHECK"),
-                    RequestUtil.getString(req, "entityName", "payments"),
+                    auditAction,
+                    entityName,
                     RequestUtil.getString(req, "entityId", "1"),
                     RequestUtil.getString(req, "oldValue", ""),
-                    RequestUtil.getString(req, "newValue", "Kiểm soát giao dịch quầy"));
+                    newVal);
         }
         if (wantsJson(req)) {
             writeOkJson(resp, action, "Thanh cong", affected);

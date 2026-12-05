@@ -242,6 +242,12 @@ window.addEventListener('popstate', function() {
     background: var(--raised, #f9fafb); font-size: 13px; color: var(--text-primary, #111827);
     cursor: pointer; white-space: nowrap; width: auto !important;
 }
+.btn-xs {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 4px;
+}
 .styled-table td .form-control,
 .styled-table td input[type="text"],
 .styled-table td input[type="number"],

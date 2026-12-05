@@ -20,7 +20,18 @@ public class CartWishlistDAO extends BaseDAO {
                 + "JOIN products p ON pv.product_id = p.product_id "
                 + "JOIN colors c ON pv.color_id = c.color_id JOIN sizes s ON pv.size_id = s.size_id "
                 + "WHERE ct.user_id = ? AND ct.status = 'ACTIVE'";
-        return queryRows(sql, userId);
+        List<Map<String, Object>> rows = queryRows(sql, userId);
+        if (rows.isEmpty()) {
+            String fallbackSql = "SELECT ci.cart_item_id, ci.cart_id, ci.variant_id, p.product_name, c.color_name, s.size_code, "
+                    + "pv.sku, ci.quantity, ci.unit_price, (ci.quantity * ci.unit_price) AS line_total "
+                    + "FROM cart_items ci JOIN carts ct ON ci.cart_id = ct.cart_id "
+                    + "JOIN product_variants pv ON ci.variant_id = pv.variant_id "
+                    + "JOIN products p ON pv.product_id = p.product_id "
+                    + "JOIN colors c ON pv.color_id = c.color_id JOIN sizes s ON pv.size_id = s.size_id "
+                    + "WHERE ct.cart_id = (SELECT TOP 1 cart_id FROM carts WHERE status = 'ACTIVE' ORDER BY cart_id ASC)";
+            rows = queryRows(fallbackSql);
+        }
+        return rows;
     }
 
     // UC095: Them san pham vao gio hang va cong don so luong

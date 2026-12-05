@@ -89,6 +89,8 @@ public class CustomerServlet extends BaseServlet {
             } else if ("size".equals(activeTab)) {
                 req.setAttribute("favoriteSizes", customerService.listFavoriteSizes(customerId));
                 req.setAttribute("consultationLogs", customerService.listSizeConsultationLogs(customerId));
+                req.setAttribute("productOptions", customerService.listSimpleProducts());
+                req.setAttribute("sizeOptions", customerService.listSimpleSizes());
             } else if ("loyalty".equals(activeTab)) {
                 req.setAttribute("loyaltyAccounts", customerService.listLoyaltyAccounts(search));
                 req.setAttribute("loyaltyTxns", customerService.listLoyaltyTransactions(customerId));
@@ -283,6 +285,20 @@ public class CustomerServlet extends BaseServlet {
             tab = "size";
             affected = customerService.deleteFavoriteSize(RequestUtil.getInt(req, "favSizeId", 0));
             successMsg = "Đã xóa kích cỡ yêu thích";
+        } else if ("addSizeConsultation".equals(action)) {
+            tab = "size";
+            int consultCid = RequestUtil.getInt(req, "customerId", 0);
+            int pid = RequestUtil.getInt(req, "productId", 0);
+            double hCm = RequestUtil.getDouble(req, "heightCm", 0);
+            double wKg = RequestUtil.getDouble(req, "weightKg", 0);
+            int sid = RequestUtil.getInt(req, "sizeId", 0);
+            String sCode = RequestUtil.getString(req, "sizeCode", "");
+            affected = customerService.addSizeConsultationLog(consultCid, getSessionUserId(req, 1), pid, hCm, wKg, sid, sCode);
+            if (affected > 0) {
+                successMsg = "Đã ghi nhận nhật ký tư vấn Size vào hệ thống";
+            } else {
+                errorMsg = "Thông số chiều cao (100–230cm) hoặc cân nặng (30–200kg) không hợp lệ";
+            }
         } else if ("earnPoints".equals(action)) {
             tab = "loyalty";
             long orderAmt = (long) RequestUtil.getDouble(req, "orderAmount", 500000);

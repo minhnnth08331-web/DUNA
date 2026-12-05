@@ -18,14 +18,29 @@
         </div>
     </div>
 
-    <div class="toolbar-section">
-        <form method="post" action="${pageContext.request.contextPath}/warehouses" class="filter-form" style="width:100%;">
+    <div class="duna-card">
+        <h3 class="duna-card-title">Thêm kho hàng mới</h3>
+        <form method="post" action="${pageContext.request.contextPath}/warehouses" class="duna-form-grid">
             <input type="hidden" name="action" value="createWarehouse">
-            <input type="text" name="warehouseCode" class="form-control" style="max-width:155px;" placeholder="Mã kho (KHO-HCM01)" required>
-            <input type="text" name="warehouseName" class="form-control" style="max-width:220px;" placeholder="Tên kho hàng" required>
-            <input type="text" name="address" class="form-control" style="max-width:240px;" placeholder="Địa chỉ kho">
-            <input type="text" name="phone" class="form-control" style="max-width:140px;" placeholder="Số điện thoại">
-            <button type="submit" class="btn btn-primary btn-sm">+ Thêm kho mới</button>
+            <div class="duna-field">
+                <label class="form-label">Mã kho *</label>
+                <input type="text" name="warehouseCode" class="form-control" placeholder="VD: KHO-HCM01" required>
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Tên kho hàng *</label>
+                <input type="text" name="warehouseName" class="form-control" placeholder="Kho chi nhánh..." required>
+            </div>
+            <div class="duna-field" style="grid-column:span 2;">
+                <label class="form-label">Địa chỉ kho</label>
+                <input type="text" name="address" class="form-control" placeholder="Số nhà, đường, quận/huyện...">
+            </div>
+            <div class="duna-field">
+                <label class="form-label">Số điện thoại</label>
+                <input type="text" name="phone" class="form-control" placeholder="09xxxxxxxx">
+            </div>
+            <div class="duna-field">
+                <button type="submit" class="btn btn-primary btn-sm">+ Thêm kho mới</button>
+            </div>
         </form>
     </div>
 

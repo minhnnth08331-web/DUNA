@@ -65,7 +65,7 @@ public class ReturnServlet extends BaseServlet {
             int qty = Math.max(1, RequestUtil.getInt(req, "quantity", 1));
             int exVar = RequestUtil.getInt(req, "exchangeVariantId", 0);
             String type = RequestUtil.getString(req, "requestType", "RETURN");
-            String reason = RequestUtil.getString(req, "reason", "Đổi size / trả hàng tại quầy");
+            String reason = RequestUtil.getString(req, "reason", "").trim();
             String note = RequestUtil.getString(req, "conditionNote", "Nguyên tem mác");
             String evidencePath = FileUploadUtil.saveUploadedFile(req, "evidenceFile", "returns");
             if (evidencePath != null && !evidencePath.isEmpty()) {
@@ -74,35 +74,55 @@ public class ReturnServlet extends BaseServlet {
             String code = RequestUtil.getString(req, "returnCode", "");
             if (orderId <= 0) {
                 msg = "Vui lòng chọn đơn hàng hợp lệ";
+            } else if (reason.isEmpty()) {
+                msg = "Vui lòng nhập lý do đổi/trả hàng";
+            } else if ("EXCHANGE".equalsIgnoreCase(type) && exVar <= 0) {
+                msg = "Vui lòng chọn biến thể Size/Màu thay thế khi tạo phiếu đổi hàng";
             } else {
                 affected = service.createReturnRequest(code, orderId, customerId, type, reason, orderItemId, qty,
                         exVar > 0 ? exVar : null, note);
-                msg = affected > 0 ? "Đã tạo yêu cầu đổi/trả hàng thành công (UC143–146)" : "Đơn hàng chưa có dòng sản phẩm để đổi trả";
+                msg = affected > 0 ? "Đã tạo yêu cầu đổi/trả hàng thành công" : "Đơn hàng chưa có dòng sản phẩm để đổi trả";
             }
         } else if ("approve".equals(action)) {
             affected = service.approveReturn(returnId, userId);
-            msg = affected > 0 ? "Đã duyệt phiếu đổi/trả (APPROVED - UC150)" : "Không thể duyệt (phiếu không ở trạng thái PENDING)";
+            msg = affected > 0 ? "Đã duyệt phiếu đổi/trả (APPROVED)" : "Không thể duyệt (phiếu không ở trạng thái chờ duyệt)";
         } else if ("reject".equals(action)) {
-            affected = service.rejectReturn(returnId, userId, RequestUtil.getString(req, "reason", "Từ chối đổi trả"));
-            msg = affected > 0 ? "Đã từ chối phiếu đổi/trả (REJECTED - UC151)" : "Không thể từ chối phiếu này";
+            String rejectReason = RequestUtil.getString(req, "reason", "").trim();
+            if (rejectReason.isEmpty()) {
+                msg = "Vui lòng nhập lý do từ chối cụ thể";
+            } else {
+                affected = service.rejectReturn(returnId, userId, rejectReason);
+                msg = affected > 0 ? "Đã từ chối phiếu đổi/trả (REJECTED)" : "Không thể từ chối phiếu này";
+            }
         } else if ("receive".equals(action)) {
             affected = service.receiveReturn(returnId, RequestUtil.getInt(req, "warehouseId", 1),
                     RequestUtil.getInt(req, "variantId", 0), RequestUtil.getInt(req, "quantity", 0));
-            msg = affected > 0 ? "Đã nhận hàng & cộng lại tồn kho cũ (UC152)" : "Chỉ nhập kho được phiếu đã duyệt (APPROVED)";
+            msg = affected > 0 ? "Đã nhận hàng và cộng lại tồn kho cũ" : "Chỉ nhập kho được phiếu đã duyệt (APPROVED)";
         } else if ("exchangeStock".equals(action)) {
             int exVar = RequestUtil.getInt(req, "exchangeVariantId", 0);
             if (exVar > 0) service.setExchangeVariant(returnId, exVar);
             affected = payService.processSizeExchange(returnId, RequestUtil.getInt(req, "warehouseId", 1));
-            msg = affected > 0 ? "Đã xuất đổi Size & trừ kho biến thể mới (UC153)" : "Phiếu chưa chọn biến thể đổi thay thế";
+            if (affected == -1) {
+                affected = 0;
+                msg = "Biến thể Size/Màu đổi thay thế đã hết tồn kho trong kho đã chọn";
+            } else {
+                msg = affected > 0 ? "Đã xuất đổi Size và trừ kho biến thể mới" : "Phiếu chưa chọn biến thể đổi thay thế";
+            }
         } else if ("createRefundFromReturn".equals(action)) {
             long orderId = RequestUtil.getLong(req, "orderId", 1);
-            double amt = Math.max(1000, RequestUtil.getDouble(req, "refundAmount", 150000));
-            long refId = payService.createRefund(orderId, returnId, null, amt, "CASH");
-            if (refId > 0) {
+            double amt = RequestUtil.getDouble(req, "refundAmount", 0);
+            long refId = amt <= 0 ? -1L : payService.createRefund(orderId, returnId, null, amt, "CASH");
+            if (refId == -3L) {
+                msg = "Phiếu đổi trả này đã được hoàn tiền trước đó";
+            } else if (refId == -2L) {
+                msg = "Số tiền hoàn không hợp lệ hoặc vượt quá tổng giá trị đơn hàng";
+            } else if (refId > 0) {
                 payService.completeRefund((int) refId);
                 affected = 1;
+                msg = "Đã tạo và hoàn tất giao dịch hoàn tiền #" + refId;
+            } else {
+                msg = "Không thể tạo giao dịch hoàn tiền";
             }
-            msg = affected > 0 ? "Đã tạo & hoàn tất giao dịch hoàn tiền #" + refId + " (UC154–155)" : "Không thể tạo giao dịch hoàn tiền";
         } else {
             msg = "Thao tác không hợp lệ";
         }

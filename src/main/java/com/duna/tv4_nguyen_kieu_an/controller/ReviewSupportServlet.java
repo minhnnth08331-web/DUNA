@@ -87,22 +87,29 @@ public class ReviewSupportServlet extends BaseServlet {
 
         if ("submitReview".equals(action)) {
             ucTab = "UC230";
-            res = service.submitReview(
-                    RequestUtil.getInt(req, "productId", 1),
-                    RequestUtil.getInt(req, "reviewUserId", userId),
-                    RequestUtil.getInt(req, "rating", 5),
-                    RequestUtil.getString(req, "title", "Đánh giá sản phẩm DUNA"),
-                    RequestUtil.getString(req, "content", ""),
-                    RequestUtil.getString(req, "fitFeedback", "TRUE_TO_SIZE"));
-            msg = res > 0 ? "Đã gửi đánh giá sản phẩm mới (UC229)" : "Không thể gửi đánh giá";
+            String content = RequestUtil.getString(req, "content", "").trim();
+            int rating = Math.max(1, Math.min(5, RequestUtil.getInt(req, "rating", 5)));
+            if (content.isEmpty()) {
+                res = 0;
+                msg = "Vui lòng nhập nội dung nhận xét sản phẩm";
+            } else {
+                res = service.submitReview(
+                        RequestUtil.getInt(req, "productId", 1),
+                        RequestUtil.getInt(req, "reviewUserId", userId),
+                        rating,
+                        RequestUtil.getString(req, "title", "Đánh giá sản phẩm DUNA"),
+                        content,
+                        RequestUtil.getString(req, "fitFeedback", "TRUE_TO_SIZE"));
+                msg = res > 0 ? "Đã gửi đánh giá sản phẩm mới" : "Không thể gửi đánh giá";
+            }
         } else if ("approveReview".equals(action)) {
             if (ucTab.isEmpty()) ucTab = "UC230";
             res = service.approveReview(RequestUtil.getInt(req, "reviewId", 0));
-            msg = res > 0 ? "Đã duyệt hiển thị đánh giá (UC231)" : "Không tìm thấy đánh giá";
+            msg = res > 0 ? "Đã duyệt hiển thị đánh giá" : "Không tìm thấy đánh giá";
         } else if ("rejectReview".equals(action)) {
             if (ucTab.isEmpty()) ucTab = "UC230";
             res = service.rejectReview(RequestUtil.getInt(req, "reviewId", 0));
-            msg = res > 0 ? "Đã ẩn bình luận vi phạm (UC231)" : "Không thể cập nhật đánh giá";
+            msg = res > 0 ? "Đã ẩn bình luận vi phạm" : "Không thể cập nhật đánh giá";
         } else if ("createTicket".equals(action)) {
             String subject = RequestUtil.getString(req, "subject", "");
             String message = RequestUtil.getString(req, "message", "");

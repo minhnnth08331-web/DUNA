@@ -170,10 +170,22 @@ public class UserServlet extends BaseServlet {
                 extra = "&msg=token&token=" + URLEncoder.encode(tok, "UTF-8");
             }
         } else if ("toggleStatus".equals(action)) {
-            affected = authService.toggleUserStatus(RequestUtil.getInt(req, "userId", 0));
+            int targetId = RequestUtil.getInt(req, "userId", 0);
+            if (targetId == actorId) {
+                affected = 0;
+                extra = "&flashType=error&flashMessage=" + URLEncoder.encode("Không thể tự khóa tài khoản đang đăng nhập!", "UTF-8");
+            } else {
+                affected = authService.toggleUserStatus(targetId);
+            }
         } else if ("deleteUser".equals(action)) {
-            affected = authService.deleteUser(RequestUtil.getInt(req, "userId", 0));
-            if (affected == 0) extra = "&msg=has_orders";
+            int targetId = RequestUtil.getInt(req, "userId", 0);
+            if (targetId == actorId) {
+                affected = 0;
+                extra = "&flashType=error&flashMessage=" + URLEncoder.encode("Không thể tự xóa tài khoản đang đăng nhập!", "UTF-8");
+            } else {
+                affected = authService.deleteUser(targetId);
+                if (affected == 0) extra = "&msg=has_orders";
+            }
         } else if ("addAddress".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", actorId);
             if (uid <= 0) uid = actorId;
