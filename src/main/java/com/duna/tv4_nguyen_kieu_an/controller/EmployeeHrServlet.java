@@ -6,10 +6,10 @@ import com.duna.common.util.RequestUtil;
 import com.duna.tv4_nguyen_kieu_an.dao.HumanResourceDAO;
 import com.duna.tv4_nguyen_kieu_an.service.HumanResourceService;
 
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,7 +34,7 @@ public class EmployeeHrServlet extends BaseServlet {
         String uc = req.getParameter("uc");
 
         if ("/EmployeeDetailServlet".equals(servletPath)) {
-            javax.servlet.http.HttpSession session = req.getSession(false);
+            jakarta.servlet.http.HttpSession session = req.getSession(false);
             String role = (session != null && session.getAttribute("role") != null)
                     ? String.valueOf(session.getAttribute("role")).toUpperCase() : "";
             boolean isAdminOrManager = "ADMIN".equals(role) || "MANAGER".equals(role);

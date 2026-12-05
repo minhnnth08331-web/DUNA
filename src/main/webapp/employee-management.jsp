@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- Nếu truy cập trực tiếp JSP mà chưa có data -> tự redirect sang Servlet --%>
 <%
     if (request.getAttribute("listNV") == null) {

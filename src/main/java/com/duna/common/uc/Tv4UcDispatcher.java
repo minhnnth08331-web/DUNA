@@ -2,7 +2,7 @@ package com.duna.common.uc;
 
 import com.duna.common.util.DBConnection;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

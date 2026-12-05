@@ -4,8 +4,8 @@ import com.duna.common.util.DBConnection;
 import com.duna.common.util.FileUploadUtil;
 import com.duna.common.util.RequestUtil;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;

@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="Danh Mục, Thuộc Tính & Tư Vấn Size — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="categories" scope="request"/>
 <%@ include file="/WEB-INF/views/common/head.jspf" %>

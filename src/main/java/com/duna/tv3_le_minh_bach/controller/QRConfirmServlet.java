@@ -3,10 +3,10 @@ package com.duna.tv3_le_minh_bach.controller;
 import com.duna.common.util.BaseServlet;
 import com.duna.common.util.RequestUtil;
 
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;

@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- Bang kiem thu 250 UC chi hien thi khi mo tu Ban do 250 UC voi tham so ?showUc=1, khong lam roi giao dien van hanh --%>
 <c:if test="${param.showUc eq '1' and not empty moduleUcs}">
     <style>
