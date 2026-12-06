@@ -25,10 +25,7 @@ public class InventoryDAO extends BaseDAO {
                 + "inv.stock_quantity, inv.reserved_quantity, "
                 + "(inv.stock_quantity - inv.reserved_quantity) AS available_qty, inv.low_stock_threshold, "
                 + "ISNULL(inv.lot_code, '') AS lot_code, "
-                + "ISNULL((SELECT STUFF((SELECT ', ' + ISNULL(gri.lot_code, '') + ' (' + CAST(ISNULL(gri.remaining_qty, 0) AS VARCHAR(12)) + ')' "
-                + "        FROM goods_receipt_items gri JOIN goods_receipts gr ON gri.receipt_id = gr.receipt_id "
-                + "        WHERE gri.variant_id = inv.variant_id AND gr.warehouse_id = inv.warehouse_id AND ISNULL(gri.remaining_qty, 0) > 0 "
-                + "        ORDER BY gri.receipt_item_id ASC FOR XML PATH('')), 1, 2, '')), ISNULL(inv.lot_code, '-')) AS active_lots "
+                + "ISNULL(NULLIF(inv.lot_code, ''), '-') AS active_lots "
                 + "FROM inventories inv JOIN warehouses w ON inv.warehouse_id = w.warehouse_id "
                 + "JOIN product_variants pv ON inv.variant_id = pv.variant_id "
                 + "JOIN products p ON pv.product_id = p.product_id "
@@ -37,7 +34,28 @@ public class InventoryDAO extends BaseDAO {
                 + "WHERE (? <= 0 OR inv.warehouse_id = ?) AND (? <= 0 OR p.product_id = ?) "
                 + "AND (? = '' OR pv.sku LIKE ? OR ISNULL(pv.barcode, '') LIKE ? OR p.product_name LIKE ? OR p.product_code LIKE ?) "
                 + "ORDER BY inv.inventory_id DESC";
-        return queryRows(sql, warehouseId, warehouseId, productId, productId, kw, pat, pat, pat, pat);
+        List<Map<String, Object>> rows = queryRows(sql, warehouseId, warehouseId, productId, productId, kw, pat, pat, pat, pat);
+        if (!rows.isEmpty()) {
+            List<Map<String, Object>> lotRows = queryRows(
+                    "SELECT gri.variant_id, gr.warehouse_id, ISNULL(gri.lot_code, '') AS lot_code, ISNULL(gri.remaining_qty, 0) AS remaining_qty "
+                            + "FROM goods_receipt_items gri JOIN goods_receipts gr ON gri.receipt_id = gr.receipt_id "
+                            + "WHERE ISNULL(gri.remaining_qty, 0) > 0 ORDER BY gri.receipt_item_id ASC");
+            java.util.Map<String, StringBuilder> lotsByKey = new java.util.HashMap<>();
+            for (Map<String, Object> lr : lotRows) {
+                String k = lr.get("variant_id") + "_" + lr.get("warehouse_id");
+                StringBuilder sb = lotsByKey.computeIfAbsent(k, x -> new StringBuilder());
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(lr.get("lot_code")).append(" (").append(lr.get("remaining_qty")).append(")");
+            }
+            for (Map<String, Object> r : rows) {
+                String k = r.get("variant_id") + "_" + r.get("warehouse_id");
+                StringBuilder sb = lotsByKey.get(k);
+                if (sb != null && sb.length() > 0) {
+                    r.put("active_lots", sb.toString());
+                }
+            }
+        }
+        return rows;
     }
 
     // UC077: Tra cuu ton kho theo SKU hoac ma vach
@@ -90,7 +108,10 @@ public class InventoryDAO extends BaseDAO {
                     variantId, warehouseId, addQty, cleanLot);
         }
         if (updated > 0) {
-            String rcCode = "GR-RS-" + System.currentTimeMillis() + "-" + variantId;
+            String rcCode = "GR" + (System.currentTimeMillis() % 100000000L) + "V" + variantId;
+            if (rcCode.length() > 20) {
+                rcCode = rcCode.substring(0, 20);
+            }
             long receiptId = executeInsertGetId(
                     "INSERT INTO goods_receipts (receipt_code, po_id, warehouse_id, received_by, note) VALUES (?, NULL, ?, ?, ?)",
                     rcCode, warehouseId, userId > 0 ? userId : null, safeReason);

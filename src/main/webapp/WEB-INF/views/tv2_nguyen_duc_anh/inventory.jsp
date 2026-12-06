@@ -274,6 +274,7 @@
         <button type="button" class="close-btn" onclick="closeInvModal('modalInvAction')">&times;</button>
         <div class="modal-header"><h3 class="modal-title" id="iaTitle">Thao tác tồn kho</h3></div>
         <form method="post" action="${pageContext.request.contextPath}/inventory" onsubmit="return confirm('Xác nhận cập nhật dữ liệu tồn kho này?');">
+            <input type="hidden" name="action" id="iaAction" value="restock">
             <input type="hidden" name="tab" id="iaTab" value="stock">
             <input type="hidden" name="variantId" id="iaVid">
             <input type="hidden" name="warehouseId" id="iaWh">

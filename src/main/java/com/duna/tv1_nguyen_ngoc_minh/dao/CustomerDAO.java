@@ -296,27 +296,28 @@ public class CustomerDAO extends BaseDAO {
                 expDays = 0;
             }
         }
-        String baseCycleExpr = "ISNULL(ordMax.last_order_at, c.created_at)";
+        String baseCycleExpr = expDays > 0 ? "ISNULL(ordMax.last_order_at, c.created_at)" : "c.created_at";
         String searchCond = buildCustomerSearchCondition(stype);
         String sql = "SELECT c.customer_id AS id, ISNULL(c.user_id, 0) AS userId, c.customer_code AS maKH, c.full_name AS hoTen, "
                 + "ISNULL(c.phone, '') AS sdt, ISNULL(c.email, '') AS email, "
                 + "CASE WHEN c.gender = 'FEMALE' THEN N'Nữ' ELSE N'Nam' END AS gioiTinh, "
                 + "ISNULL(CONVERT(VARCHAR(10), c.birth_date, 120), '') AS ngaySinh, "
-                + "ISNULL(addr.address_line, N'Tại cửa hàng DUNA') AS diaChi, "
+                + "N'Tại cửa hàng DUNA' AS diaChi, "
                 + "ISNULL(t.tier_name, N'Thành Viên') AS hang, "
                 + "CAST(ISNULL(t.discount_percent, 0) AS INT) AS discountPct, "
                 + "ISNULL(la.points_balance, 0) AS pointsBalance, "
                 + "CAST(c.total_spent AS BIGINT) AS tongChiTieu, "
                 + "ISNULL(c.total_orders, 0) AS orderCount, "
-                + "ISNULL(spAgg.tong_sp, 0) AS tongSP, "
+                + "0 AS tongSP, "
                 + "CONVERT(VARCHAR(10), DATEADD(MONTH, 3, " + baseCycleExpr + "), 103) AS hanReset, "
                 + "DATEDIFF(DAY, GETDATE(), DATEADD(MONTH, 3, " + baseCycleExpr + ")) AS daysLeft, "
+                + "CONVERT(VARCHAR(10), c.created_at, 120) AS createdDateStr, "
                 + "CASE WHEN c.is_active = 1 THEN 'active' ELSE 'locked' END AS trangThai "
                 + "FROM customers c LEFT JOIN membership_tiers t ON c.tier_id = t.tier_id "
                 + "LEFT JOIN loyalty_accounts la ON la.customer_id = c.customer_id "
-                + "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
-                + "LEFT JOIN (SELECT o.customer_id, SUM(oi.quantity) AS tong_sp FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) spAgg ON spAgg.customer_id = c.customer_id "
-                + "OUTER APPLY (SELECT TOP 1 ua.address_line FROM user_addresses ua WHERE ua.user_id = c.user_id ORDER BY ua.is_default DESC) addr "
+                + (expDays > 0
+                ? "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
+                : "")
                 + "WHERE " + searchCond + " "
                 + "AND (? = '' OR ? = 'ALL' OR t.tier_name LIKE ?) "
                 + "AND (? = '' OR ? = 'ALL' OR ((? = '1' OR ? = 'active') AND c.is_active = 1) OR ((? = '0' OR ? = 'locked') AND c.is_active = 0)) "
@@ -329,10 +330,50 @@ public class CustomerDAO extends BaseDAO {
         } else {
             rows = queryRows(sql, kw, kw, kw, kw, r, r, rPat, st, st, st, st, st, st, expDays, expDays, Math.max(0, offset), Math.max(1, limit));
         }
-        java.text.NumberFormat vnFmt = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
-        for (Map<String, Object> row : rows) {
-            long spent = row.get("tongChiTieu") instanceof Number ? ((Number) row.get("tongChiTieu")).longValue() : 0L;
-            row.put("tongChiTieuFormatted", vnFmt.format(spent) + " đ");
+        if (!rows.isEmpty()) {
+            java.util.Map<Integer, String> addrByUid = new java.util.HashMap<>();
+            for (Map<String, Object> ar : queryRows("SELECT user_id, address_line FROM user_addresses ORDER BY is_default DESC, address_id ASC")) {
+                if (ar.get("user_id") instanceof Number && ar.get("address_line") != null) {
+                    addrByUid.putIfAbsent(((Number) ar.get("user_id")).intValue(), String.valueOf(ar.get("address_line")));
+                }
+            }
+            java.util.Map<Integer, String> lastOrdByCid = new java.util.HashMap<>();
+            for (Map<String, Object> lr : queryRows(
+                    "SELECT customer_id, CONVERT(VARCHAR(10), MAX(ordered_at), 120) AS last_dt FROM orders WHERE customer_id IS NOT NULL AND status IN ('COMPLETED', 'DELIVERED') GROUP BY customer_id")) {
+                if (lr.get("customer_id") instanceof Number && lr.get("last_dt") != null) {
+                    lastOrdByCid.put(((Number) lr.get("customer_id")).intValue(), String.valueOf(lr.get("last_dt")));
+                }
+            }
+            java.util.Map<Integer, Integer> spByCid = new java.util.HashMap<>();
+            for (Map<String, Object> sr : queryRows(
+                    "SELECT o.customer_id, ISNULL(SUM(oi.quantity), 0) AS tong_sp FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.customer_id IS NOT NULL AND o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id")) {
+                if (sr.get("customer_id") instanceof Number && sr.get("tong_sp") instanceof Number) {
+                    spByCid.put(((Number) sr.get("customer_id")).intValue(), ((Number) sr.get("tong_sp")).intValue());
+                }
+            }
+            java.time.LocalDate today = java.time.LocalDate.now();
+            java.time.format.DateTimeFormatter vnFmtDate = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            java.text.NumberFormat vnFmt = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
+            for (Map<String, Object> row : rows) {
+                int cid = row.get("id") instanceof Number ? ((Number) row.get("id")).intValue() : 0;
+                int uid = row.get("userId") instanceof Number ? ((Number) row.get("userId")).intValue() : 0;
+                if (uid > 0 && addrByUid.containsKey(uid)) {
+                    row.put("diaChi", addrByUid.get(uid));
+                }
+                if (spByCid.containsKey(cid)) {
+                    row.put("tongSP", spByCid.get(cid));
+                }
+                String baseDt = lastOrdByCid.getOrDefault(cid, row.get("createdDateStr") != null ? String.valueOf(row.get("createdDateStr")) : "");
+                if (baseDt.length() >= 10) {
+                    try {
+                        java.time.LocalDate resetDate = java.time.LocalDate.parse(baseDt.substring(0, 10)).plusMonths(3);
+                        row.put("hanReset", resetDate.format(vnFmtDate));
+                        row.put("daysLeft", java.time.temporal.ChronoUnit.DAYS.between(today, resetDate));
+                    } catch (Exception ignored) {}
+                }
+                long spent = row.get("tongChiTieu") instanceof Number ? ((Number) row.get("tongChiTieu")).longValue() : 0L;
+                row.put("tongChiTieuFormatted", vnFmt.format(spent) + " đ");
+            }
         }
         return rows;
     }
@@ -355,10 +396,12 @@ public class CustomerDAO extends BaseDAO {
                 expDays = 0;
             }
         }
-        String baseCycleExpr = "ISNULL(ordMax.last_order_at, c.created_at)";
+        String baseCycleExpr = expDays > 0 ? "ISNULL(ordMax.last_order_at, c.created_at)" : "c.created_at";
         String searchCond = buildCustomerSearchCondition(stype);
         String sql = "SELECT COUNT(*) FROM customers c LEFT JOIN membership_tiers t ON c.tier_id = t.tier_id "
-                + "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
+                + (expDays > 0
+                ? "LEFT JOIN (SELECT o.customer_id, MAX(o.ordered_at) AS last_order_at FROM orders o WHERE o.status IN ('COMPLETED', 'DELIVERED') GROUP BY o.customer_id) ordMax ON ordMax.customer_id = c.customer_id "
+                : "")
                 + "WHERE " + searchCond + " "
                 + "AND (? = '' OR ? = 'ALL' OR t.tier_name LIKE ?) "
                 + "AND (? = '' OR ? = 'ALL' OR ((? = '1' OR ? = 'active') AND c.is_active = 1) OR ((? = '0' OR ? = 'locked') AND c.is_active = 0)) "

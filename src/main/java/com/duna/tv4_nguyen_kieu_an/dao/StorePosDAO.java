@@ -50,13 +50,13 @@ public class StorePosDAO extends BaseDAO {
 
     // UC216: Tra cuu san pham tai quay bang quet ma vach
     public List<Map<String, Object>> uc216_scanBarcodeAtPos(String barcodeOrSku, int warehouseId) {
-        String sql = "SELECT pv.variant_id, p.product_code, p.product_name, c.color_name, s.size_code, "
+        String sql = "SELECT TOP 200 pv.variant_id, p.product_code, p.product_name, c.color_name, s.size_code, "
                 + "pv.sku, pv.barcode, ISNULL(pv.price, p.base_price) AS price, inv.stock_quantity "
                 + "FROM product_variants pv JOIN products p ON pv.product_id = p.product_id "
                 + "JOIN colors c ON pv.color_id = c.color_id JOIN sizes s ON pv.size_id = s.size_id "
                 + "JOIN inventories inv ON pv.variant_id = inv.variant_id "
                 + "WHERE (pv.barcode LIKE ? OR pv.sku LIKE ? OR p.product_name LIKE ?) "
-                + "AND (? <= 0 OR inv.warehouse_id = ?)";
+                + "AND (? <= 0 OR inv.warehouse_id = ?) ORDER BY pv.variant_id ASC";
         String pat = likePattern(barcodeOrSku);
         return queryRows(sql, pat, pat, pat, warehouseId, warehouseId);
     }
