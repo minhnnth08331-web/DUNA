@@ -68,8 +68,10 @@ public class ShopDAO extends BaseDAO {
                                                        String sort, int offset, int limit) {
         List<Object> params = new ArrayList<>();
         String where = buildProductWhere(keyword, categoryId, formFit, sizeCode, colorId, minPrice, maxPrice, params);
-        String orderBy = "p.is_featured DESC, p.product_id DESC";
-        if ("best".equalsIgnoreCase(sort)) {
+        String orderBy = "p.product_id DESC";
+        if ("featured".equalsIgnoreCase(sort)) {
+            orderBy = "p.is_featured DESC, p.product_id DESC";
+        } else if ("best".equalsIgnoreCase(sort)) {
             orderBy = "p.sold_count DESC, p.product_id DESC";
         } else if ("price_asc".equalsIgnoreCase(sort)) {
             orderBy = "p.base_price ASC, p.product_id DESC";

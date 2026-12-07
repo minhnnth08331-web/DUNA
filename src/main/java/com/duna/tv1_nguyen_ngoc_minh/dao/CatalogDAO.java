@@ -200,56 +200,12 @@ public class CatalogDAO extends BaseDAO {
         return executeUpdate(sql, sizeCode, categoryType, sizeId, sizeCode, categoryType, displayOrder, sizeId);
     }
 
-    // Helper / UC017: Xoa kich co va kiem tra rang buoc voi bien the, size chart, size rules
+    // Helper / UC017: Xoa kich co va kiem tra rang buoc voi bien the va quy tac size
     public int helper_deleteSizeIfUnused(int sizeId) {
         String sql = "IF NOT EXISTS (SELECT 1 FROM product_variants WHERE size_id = ?) "
-                + "AND NOT EXISTS (SELECT 1 FROM size_chart_details WHERE size_id = ?) "
                 + "AND NOT EXISTS (SELECT 1 FROM size_recommendation_rules WHERE recommended_size_id = ?) "
                 + "DELETE FROM sizes WHERE size_id = ?";
-        return executeUpdate(sql, sizeId, sizeId, sizeId, sizeId);
-    }
-
-    // UC050 / UC018: Xem bang thong so size chuan theo danh muc (0 = tat ca)
-    public List<Map<String, Object>> uc050_getSizeChart(int categoryId) {
-        String sql = "SELECT d.chart_detail_id, d.category_id, d.size_id, c.category_name, s.size_code, "
-                + "d.min_height_cm, d.max_height_cm, d.min_weight_kg, d.max_weight_kg, "
-                + "d.min_chest_cm, d.max_chest_cm, d.min_waist_cm, d.max_waist_cm "
-                + "FROM size_chart_details d JOIN sizes s ON d.size_id = s.size_id "
-                + "JOIN categories c ON d.category_id = c.category_id "
-                + "WHERE (? <= 0 OR d.category_id = ?) ORDER BY c.category_name, s.display_order";
-        return queryRows(sql, categoryId, categoryId);
-    }
-
-    // UC019: Them moi dong thong so chuan Size Chart
-    public int createSizeChartDetail(int categoryId, int sizeId, double minH, double maxH,
-                                     double minW, double maxW, double minChest, double maxChest,
-                                     double minWaist, double maxWaist) {
-        String sql = "INSERT INTO size_chart_details (category_id, size_id, min_height_cm, max_height_cm, "
-                + "min_weight_kg, max_weight_kg, min_chest_cm, max_chest_cm, min_waist_cm, max_waist_cm) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        return executeUpdate(sql, categoryId, sizeId, minH, maxH, minW, maxW, minChest, maxChest, minWaist, maxWaist);
-    }
-
-    // Helper / UC020: Cap nhat khoang chieu cao, can nang, vong nguc trong bang size
-    public int helper_updateSizeChart(int chartDetailId, double minH, double maxH, double minChest, double maxChest) {
-        String sql = "UPDATE size_chart_details SET min_height_cm = ?, max_height_cm = ?, min_chest_cm = ?, max_chest_cm = ? "
-                + "WHERE chart_detail_id = ?";
-        return executeUpdate(sql, minH, maxH, minChest, maxChest, chartDetailId);
-    }
-
-    // UC020: Cap nhat day du Size Chart
-    public int updateSizeChartDetailFull(int chartDetailId, int categoryId, int sizeId,
-                                         double minH, double maxH, double minW, double maxW,
-                                         double minChest, double maxChest, double minWaist, double maxWaist) {
-        String sql = "UPDATE size_chart_details SET category_id = ?, size_id = ?, min_height_cm = ?, max_height_cm = ?, "
-                + "min_weight_kg = ?, max_weight_kg = ?, min_chest_cm = ?, max_chest_cm = ?, min_waist_cm = ?, max_waist_cm = ? "
-                + "WHERE chart_detail_id = ?";
-        return executeUpdate(sql, categoryId, sizeId, minH, maxH, minW, maxW, minChest, maxChest, minWaist, maxWaist, chartDetailId);
-    }
-
-    // UC021: Xoa quy chuan khoang do khoi Size Chart
-    public int deleteSizeChartDetail(int chartDetailId) {
-        return executeUpdate("DELETE FROM size_chart_details WHERE chart_detail_id = ?", chartDetailId);
+        return executeUpdate(sql, sizeId, sizeId, sizeId);
     }
 
     // UC022: Xem bang ma tran quy tac tu van size

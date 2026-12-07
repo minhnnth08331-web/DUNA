@@ -17,8 +17,7 @@ import java.util.Map;
 import static com.duna.common.uc.UcDispatchSupport.*;
 
 /**
- * Dieu phoi day du UC127 - UC188 (Thanh vien 3: Le Minh Bach - TH08442).
- * Bo sung validate chat che, chong nhap am/bo trong/trung lap & tra ve bang doi chieu chi tiet.
+ * Dieu phoi Use Case Thanh vien 3 (Le Minh Bach - TH08442): Thanh toan & Doi tra.
  */
 public final class Tv3UcDispatcher {
 
@@ -35,7 +34,6 @@ public final class Tv3UcDispatcher {
             if ("UC127".equals(code)) return handleUc127CashPay(req);
             if ("UC128".equals(code)) return handleUc128CalcChange(req);
             if ("UC130".equals(code)) return handleUc130ConfirmQr(req);
-            if ("UC131".equals(code)) return handleUc131CardPay(req);
             if ("UC132".equals(code)) return handleUc132UpdateTxRef(req);
             if ("UC136".equals(code)) return handleUc136UpdatePaymentStatus(req);
             if ("UC137".equals(code)) return handleUc137DailyCashStats(req);
@@ -48,14 +46,6 @@ public final class Tv3UcDispatcher {
             if ("UC152".equals(code) || "UC153".equals(code)) return handleUc152_153SyncReturnInventory(code, req);
             if ("UC154".equals(code)) return handleUc154CreateRefund(req);
             if ("UC155".equals(code)) return handleUc155CompleteRefund(req);
-            if ("UC160".equals(code) || "UC161".equals(code)) return handleUc160_161Occasion(code, req);
-            if ("UC162".equals(code)) return handleUc162DeleteOccasion(req);
-            if ("UC164".equals(code) || "UC167".equals(code) || "UC168".equals(code) || "UC170".equals(code)) {
-                return handleOutfitWrite(code, req);
-            }
-            if ("UC165".equals(code) || "UC169".equals(code)) return handleOutfitItemWrite(code, req);
-            if ("UC172".equals(code) || "UC173".equals(code)) return handleBodyShapeWrite(code, req);
-            if ("UC176".equals(code) || "UC177".equals(code) || "UC178".equals(code)) return handleColorRuleWrite(code, req);
         } catch (Exception e) {
             return wrapScalar(code, "ERROR", "Lỗi thực thi " + code + ": " + e.getMessage());
         }
@@ -193,46 +183,6 @@ public final class Tv3UcDispatcher {
                             + "FROM payments p JOIN orders o ON p.order_id = o.order_id JOIN payment_methods pm ON p.method_id = pm.method_id "
                             + "WHERE p.payment_id = ?",
                     paymentId);
-        }
-    }
-
-    // UC131: Quet the POS - chan nhap trung don da PAID, chan bo trong ma chuan chi, chan so am
-    private static List<Map<String, Object>> handleUc131CardPay(HttpServletRequest req) throws SQLException {
-        long orderId = numLong(req, "orderId", 0);
-        double amount = numDouble(req, "amount", -1);
-        String txRef = str(req, "txRef", "");
-        if (orderId <= 0) return errRow("UC131", "INVALID", "Vui lòng chọn đơn hàng hợp lệ!");
-        if (amount <= 0) return errRow("UC131", "INVALID", "Số tiền quẹt thẻ phải lớn hơn 0 (không được nhập âm)!");
-        if (txRef.isEmpty()) return errRow("UC131", "INVALID", "Mã chuẩn chi thẻ (txRef) không được bỏ trống!");
-
-        try (Connection conn = DBConnection.getConnection()) {
-            List<Map<String, Object>> ords = queryList(conn,
-                    "SELECT order_id, order_code, status, payment_status, CAST(total_amount AS DECIMAL(18,0)) AS total_amount FROM orders WHERE order_id = ?", orderId);
-            if (ords.isEmpty()) return errRow("UC131", "INVALID", "Không tìm thấy đơn hàng #" + orderId);
-            Map<String, Object> o = ords.get(0);
-            if ("PAID".equalsIgnoreCase(String.valueOf(o.get("payment_status")))
-                    || ((Number) queryList(conn, "SELECT COUNT(*) AS cnt FROM payments WHERE order_id = ? AND status = 'SUCCESS'", orderId).get(0).get("cnt")).intValue() > 0) {
-                return errRow("UC131", "DUPLICATE", "Đơn " + o.get("order_code") + " đã thanh toán rồi, không thể quẹt thẻ đè dữ liệu!");
-            }
-            if (((Number) queryList(conn, "SELECT COUNT(*) AS cnt FROM payments WHERE transaction_ref = ?", txRef).get(0).get("cnt")).intValue() > 0) {
-                return errRow("UC131", "DUPLICATE", "Mã chuẩn chi '" + txRef + "' đã tồn tại trên giao dịch khác!");
-            }
-            double totalAmt = ((Number) o.get("total_amount")).doubleValue();
-            if (amount < totalAmt) {
-                return errRow("UC131", "INVALID", String.format("Số tiền quẹt thẻ (%,.0f đ) nhỏ hơn tổng đơn (%,.0f đ)!", amount, totalAmt));
-            }
-            execUpdate(conn,
-                    "INSERT INTO payments (order_id, method_id, transaction_ref, amount, status, paid_at) "
-                            + "SELECT ?, method_id, ?, ?, 'SUCCESS', GETDATE() FROM payment_methods WHERE method_code = 'CREDIT_CARD'",
-                    orderId, txRef, totalAmt);
-            execUpdate(conn,
-                    "UPDATE orders SET payment_status = 'PAID', status = CASE WHEN status = 'PENDING' THEN 'COMPLETED' ELSE status END, updated_at = GETDATE() WHERE order_id = ?",
-                    orderId);
-            return queryList(conn,
-                    "SELECT TOP 1 p.payment_id, o.order_code, pm.method_name, p.transaction_ref, p.amount, p.status, o.payment_status, p.paid_at "
-                            + "FROM payments p JOIN orders o ON p.order_id = o.order_id JOIN payment_methods pm ON p.method_id = pm.method_id "
-                            + "WHERE p.transaction_ref = ? ORDER BY p.payment_id DESC",
-                    txRef);
         }
     }
 
@@ -506,173 +456,6 @@ public final class Tv3UcDispatcher {
                             + "FROM return_requests rr JOIN orders o ON rr.order_id = o.order_id LEFT JOIN refunds r ON rr.return_id = r.return_id "
                             + "WHERE rr.return_id = ?",
                     returnId);
-        }
-    }
-
-    // UC160 & UC161: Hoan canh dien do - auto sinh ma, formal_level 1..5, tra bang chi tiet
-    private static List<Map<String, Object>> handleUc160_161Occasion(String code, HttpServletRequest req) throws SQLException {
-        try (Connection conn = DBConnection.getConnection()) {
-            if ("UC160".equals(code)) {
-                String occName = str(req, "occName", "");
-                int formal = numInt(req, "formalLevel", 2);
-                String season = str(req, "season", "SPRING_SUMMER");
-                if (occName.isEmpty()) return errRow(code, "INVALID", "Tên hoàn cảnh không được bỏ trống!");
-                if (formal < 1 || formal > 5) return errRow(code, "INVALID", "Độ trang trọng phải từ 1 đến 5!");
-                String autoCode = "OCC-" + (System.currentTimeMillis() % 1000000L);
-                execUpdate(conn,
-                        "INSERT INTO occasions (occasion_code, occasion_name, formal_level, season, weather_condition) VALUES (?, ?, ?, ?, 'WARM')",
-                        autoCode, occName, formal, season);
-                return queryList(conn, "SELECT occasion_id, occasion_code, occasion_name, formal_level, season, weather_condition FROM occasions WHERE occasion_code = ?", autoCode);
-            } else {
-                int occasionId = numInt(req, "occasionId", 0);
-                String occName = str(req, "occName", "");
-                int formal = numInt(req, "formalLevel", 5);
-                if (occName.isEmpty()) return errRow(code, "INVALID", "Tên hoàn cảnh mới không được bỏ trống!");
-                if (formal < 1 || formal > 5) return errRow(code, "INVALID", "Độ trang trọng phải từ 1 đến 5!");
-                execUpdate(conn, "UPDATE occasions SET occasion_name = ?, formal_level = ? WHERE occasion_id = ?", occName, formal, occasionId);
-                return queryList(conn, "SELECT occasion_id, occasion_code, occasion_name, formal_level, season, weather_condition FROM occasions WHERE occasion_id = ?", occasionId);
-            }
-        }
-    }
-
-    // UC162: Xoa hoan canh + tra ket qua chi tiet
-    private static List<Map<String, Object>> handleUc162DeleteOccasion(HttpServletRequest req) throws SQLException {
-        int occasionId = numInt(req, "occasionId", 0);
-        try (Connection conn = DBConnection.getConnection()) {
-            int used = ((Number) queryList(conn, "SELECT (SELECT COUNT(*) FROM outfits WHERE occasion_id = ?) + (SELECT COUNT(*) FROM outfit_recommendation_logs WHERE occasion_id = ?) AS cnt", occasionId, occasionId).get(0).get("cnt")).intValue();
-            if (used > 0) {
-                return errRow("UC162", "INVALID", "Hoàn cảnh #" + occasionId + " đang được sử dụng bởi " + used + " bộ phối đồ / nhật ký, không thể xóa!");
-            }
-            execUpdate(conn, "DELETE FROM occasions WHERE occasion_id = ?", occasionId);
-            return queryList(conn, "SELECT occasion_id, occasion_code, occasion_name, formal_level, season FROM occasions ORDER BY formal_level ASC");
-        }
-    }
-
-    // UC164, UC167, UC168, UC170: Outfit CRUD + upload file + bang chi tiet
-    private static List<Map<String, Object>> handleOutfitWrite(String code, HttpServletRequest req) throws SQLException {
-        try (Connection conn = DBConnection.getConnection()) {
-            if ("UC164".equals(code)) {
-                String outfitName = str(req, "outfitName", "");
-                if (outfitName.isEmpty()) return errRow(code, "INVALID", "Tên bộ phối đồ không được bỏ trống!");
-                int occId = numInt(req, "occasionId", 1);
-                String style = str(req, "styleType", "SMART_CASUAL");
-                int bsId = numInt(req, "bodyShapeId", 1);
-                String autoCode = "OUTFIT-" + (System.currentTimeMillis() % 100000L);
-                execUpdate(conn,
-                        "INSERT INTO outfits (outfit_code, outfit_name, occasion_id, style_type, target_body_shape_id, description, is_active) VALUES (?, ?, ?, ?, ?, N'Set đồ phối chuẩn DUNA', 1)",
-                        autoCode, outfitName, occId, style, bsId);
-                return queryList(conn,
-                        "SELECT o.outfit_id, o.outfit_code, o.outfit_name, occ.occasion_name, o.style_type, bs.shape_name "
-                                + "FROM outfits o JOIN occasions occ ON o.occasion_id = occ.occasion_id LEFT JOIN body_shapes bs ON o.target_body_shape_id = bs.body_shape_id "
-                                + "WHERE o.outfit_code = ?",
-                        autoCode);
-            } else if ("UC167".equals(code)) {
-                int outfitId = numInt(req, "outfitId", 1);
-                int bsId = numInt(req, "bodyShapeId", 2);
-                String desc = str(req, "desc", "");
-                if (desc.isEmpty()) return errRow(code, "INVALID", "Mô tả phối đồ không được bỏ trống!");
-                execUpdate(conn, "UPDATE outfits SET target_body_shape_id = ?, description = ? WHERE outfit_id = ?", bsId, desc, outfitId);
-                return queryList(conn,
-                        "SELECT o.outfit_id, o.outfit_code, o.outfit_name, bs.shape_name, o.description FROM outfits o LEFT JOIN body_shapes bs ON o.target_body_shape_id = bs.body_shape_id WHERE o.outfit_id = ?",
-                        outfitId);
-            } else if ("UC168".equals(code)) {
-                int outfitId = numInt(req, "outfitId", 1);
-                String thumbUrl = com.duna.common.util.FileUploadUtil.saveUploadedFile(req, "thumbFile", "outfits");
-                String bannerUrl = com.duna.common.util.FileUploadUtil.saveUploadedFile(req, "bannerFile", "outfits");
-                if (thumbUrl == null || thumbUrl.isEmpty()) thumbUrl = str(req, "thumbUrl", "");
-                if (bannerUrl == null || bannerUrl.isEmpty()) bannerUrl = str(req, "bannerUrl", "");
-                if (thumbUrl.isEmpty() && bannerUrl.isEmpty()) {
-                    return errRow(code, "INVALID", "Vui lòng chọn ít nhất 1 file ảnh đại diện hoặc banner để tải lên!");
-                }
-                if (thumbUrl.isEmpty()) thumbUrl = "/uploads/outfits/of1_thumb.jpg";
-                if (bannerUrl.isEmpty()) bannerUrl = "/uploads/outfits/of1_banner.jpg";
-                execUpdate(conn, "UPDATE outfits SET thumbnail_url = ?, banner_url = ? WHERE outfit_id = ?", thumbUrl, bannerUrl, outfitId);
-                return queryList(conn, "SELECT outfit_id, outfit_code, outfit_name, thumbnail_url, banner_url FROM outfits WHERE outfit_id = ?", outfitId);
-            } else {
-                int outfitId = numInt(req, "outfitId", 0);
-                execUpdate(conn, "DELETE FROM outfit_items WHERE outfit_id = ?", outfitId);
-                execUpdate(conn, "DELETE FROM outfit_performance_analytics WHERE outfit_id = ?", outfitId);
-                execUpdate(conn, "DELETE FROM user_saved_outfits WHERE outfit_id = ?", outfitId);
-                execUpdate(conn, "DELETE FROM user_outfit_wishlists WHERE outfit_id = ?", outfitId);
-                execUpdate(conn, "DELETE FROM outfits WHERE outfit_id = ?", outfitId);
-                return queryList(conn, "SELECT outfit_id, outfit_code, outfit_name, style_type, is_active FROM outfits ORDER BY outfit_id DESC");
-            }
-        }
-    }
-
-    // UC165 & UC169: Them / xoa mon trong outfit + bang chi tiet
-    private static List<Map<String, Object>> handleOutfitItemWrite(String code, HttpServletRequest req) throws SQLException {
-        try (Connection conn = DBConnection.getConnection()) {
-            if ("UC165".equals(code)) {
-                int outfitId = numInt(req, "outfitId", 1);
-                int prodId = numInt(req, "productId", 1);
-                String role = str(req, "itemRole", "Áo chính");
-                execUpdate(conn, "INSERT INTO outfit_items (outfit_id, product_id, item_role, is_optional) VALUES (?, ?, ?, 0)", outfitId, prodId, role);
-                return queryList(conn,
-                        "SELECT oi.outfit_item_id, o.outfit_code, p.product_name, oi.item_role, oi.is_optional "
-                                + "FROM outfit_items oi JOIN outfits o ON oi.outfit_id = o.outfit_id JOIN products p ON oi.product_id = p.product_id "
-                                + "WHERE oi.outfit_id = ? ORDER BY oi.outfit_item_id DESC",
-                        outfitId);
-            } else {
-                int itemId = numInt(req, "itemId", 0);
-                execUpdate(conn, "DELETE FROM outfit_items WHERE outfit_item_id = ?", itemId);
-                return queryList(conn,
-                        "SELECT TOP 20 oi.outfit_item_id, o.outfit_code, p.product_name, oi.item_role "
-                                + "FROM outfit_items oi JOIN outfits o ON oi.outfit_id = o.outfit_id JOIN products p ON oi.product_id = p.product_id ORDER BY oi.outfit_item_id DESC");
-            }
-        }
-    }
-
-    // UC172 & UC173: Voc dang nam - ma tu sinh, chong trung lap, bang chi tiet
-    private static List<Map<String, Object>> handleBodyShapeWrite(String code, HttpServletRequest req) throws SQLException {
-        try (Connection conn = DBConnection.getConnection()) {
-            if ("UC172".equals(code)) {
-                String name = str(req, "shapeName", "");
-                String desc = str(req, "desc", "");
-                if (name.isEmpty()) return errRow(code, "INVALID", "Tên vóc dáng không được để trống!");
-                List<Map<String, Object>> dup = queryList(conn, "SELECT COUNT(*) AS cnt FROM body_shapes WHERE shape_name = ?", name);
-                if (((Number) dup.get(0).get("cnt")).intValue() > 0) {
-                    return errRow(code, "DUPLICATE", "Vóc dáng '" + name + "' đã tồn tại!");
-                }
-                String autoCode = "SHAPE-" + (System.currentTimeMillis() % 100000L);
-                execUpdate(conn, "INSERT INTO body_shapes (shape_code, shape_name, description) VALUES (?, ?, ?)", autoCode, name, desc);
-                return queryList(conn, "SELECT body_shape_id, shape_code, shape_name, description FROM body_shapes WHERE shape_code = ?", autoCode);
-            } else {
-                int bsId = numInt(req, "bodyShapeId", 1);
-                String desc = str(req, "desc", "");
-                if (desc.isEmpty()) return errRow(code, "INVALID", "Mô tả mới không được bỏ trống!");
-                List<Map<String, Object>> dup = queryList(conn, "SELECT COUNT(*) AS cnt FROM body_shapes WHERE description = ? AND body_shape_id <> ?", desc, bsId);
-                if (((Number) dup.get(0).get("cnt")).intValue() > 0) {
-                    return errRow(code, "DUPLICATE", "Mô tả này bị trùng với quy chuẩn vóc dáng khác!");
-                }
-                execUpdate(conn, "UPDATE body_shapes SET description = ? WHERE body_shape_id = ?", desc, bsId);
-                return queryList(conn, "SELECT body_shape_id, shape_code, shape_name, description, styling_tip FROM body_shapes WHERE body_shape_id = ?", bsId);
-            }
-        }
-    }
-
-    // UC176, UC177, UC178: Quy tac phoi mau + bang chi tiet
-    private static List<Map<String, Object>> handleColorRuleWrite(String code, HttpServletRequest req) throws SQLException {
-        int ruleId = numInt(req, "ruleId", 1);
-        try (Connection conn = DBConnection.getConnection()) {
-            if ("UC176".equals(code)) {
-                int score = numInt(req, "score", 4);
-                if (score < 1 || score > 5) return errRow(code, "INVALID", "Điểm hài hòa phải từ 1 đến 5!");
-                execUpdate(conn, "UPDATE color_matching_rules SET matching_harmony_score = ? WHERE rule_id = ?", score, ruleId);
-            } else if ("UC177".equals(code)) {
-                String note = str(req, "note", "");
-                if (note.isEmpty()) return errRow(code, "INVALID", "Mẹo phối màu không được bỏ trống!");
-                execUpdate(conn, "UPDATE color_matching_rules SET style_note = ? WHERE rule_id = ?", note, ruleId);
-            } else {
-                execUpdate(conn, "DELETE FROM color_matching_rules WHERE rule_id = ?", ruleId);
-                return queryList(conn,
-                        "SELECT cmr.rule_id, c1.color_name AS top_color, c2.color_name AS bottom_color, cmr.matching_harmony_score, cmr.style_note "
-                                + "FROM color_matching_rules cmr JOIN colors c1 ON cmr.top_color_id = c1.color_id JOIN colors c2 ON cmr.bottom_color_id = c2.color_id ORDER BY cmr.rule_id");
-            }
-            return queryList(conn,
-                    "SELECT cmr.rule_id, c1.color_name AS top_color, c2.color_name AS bottom_color, cmr.matching_harmony_score, cmr.style_note "
-                            + "FROM color_matching_rules cmr JOIN colors c1 ON cmr.top_color_id = c1.color_id JOIN colors c2 ON cmr.bottom_color_id = c2.color_id WHERE cmr.rule_id = ?",
-                    ruleId);
         }
     }
 }

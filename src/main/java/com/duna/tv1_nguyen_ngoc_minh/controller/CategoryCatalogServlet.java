@@ -58,8 +58,6 @@ public class CategoryCatalogServlet extends BaseServlet {
             String catType = RequestUtil.getString(req, "categoryType", "");
             rows = catalogService.listSizesFiltered(keyword, catType);
             req.setAttribute("selectedCategoryType", catType);
-        } else if ("sizechart".equals(tab)) {
-            rows = catalogService.getSizeChart(catId);
         } else if ("sizerules".equals(tab)) {
             String formFit = RequestUtil.getString(req, "formFit", "");
             rows = catalogService.listSizeRules(catId, formFit);
@@ -193,39 +191,6 @@ public class CategoryCatalogServlet extends BaseServlet {
             int sizeId = RequestUtil.getInt(req, "sizeId", 0);
             affected = catalogService.deleteSize(sizeId);
             notice = affected > 0 ? "Đã xóa kích cỡ." : "Không thể xóa: Kích cỡ đang gắn với biến thể hoặc bảng tư vấn size.";
-        } else if ("createSizeChart".equals(action)) {
-            tab = "sizechart";
-            affected = catalogService.createSizeChart(
-                    RequestUtil.getInt(req, "categoryId", 1),
-                    RequestUtil.getInt(req, "sizeId", 1),
-                    RequestUtil.getDouble(req, "minHeightCm", 160),
-                    RequestUtil.getDouble(req, "maxHeightCm", 170),
-                    RequestUtil.getDouble(req, "minWeightKg", 50),
-                    RequestUtil.getDouble(req, "maxWeightKg", 60),
-                    RequestUtil.getDouble(req, "minChestCm", 88),
-                    RequestUtil.getDouble(req, "maxChestCm", 94),
-                    RequestUtil.getDouble(req, "minWaistCm", 74),
-                    RequestUtil.getDouble(req, "maxWaistCm", 80));
-            notice = affected > 0 ? "Đã thêm thông số Size Chart." : "Không thể thêm thông số Size Chart.";
-        } else if ("updateSizeChart".equals(action)) {
-            tab = "sizechart";
-            affected = catalogService.updateSizeChartFull(
-                    RequestUtil.getInt(req, "chartDetailId", 0),
-                    RequestUtil.getInt(req, "categoryId", 1),
-                    RequestUtil.getInt(req, "sizeId", 1),
-                    RequestUtil.getDouble(req, "minHeightCm", 160),
-                    RequestUtil.getDouble(req, "maxHeightCm", 170),
-                    RequestUtil.getDouble(req, "minWeightKg", 50),
-                    RequestUtil.getDouble(req, "maxWeightKg", 60),
-                    RequestUtil.getDouble(req, "minChestCm", 88),
-                    RequestUtil.getDouble(req, "maxChestCm", 94),
-                    RequestUtil.getDouble(req, "minWaistCm", 74),
-                    RequestUtil.getDouble(req, "maxWaistCm", 80));
-            notice = affected > 0 ? "Đã cập nhật bảng số đo Size Chart." : "Không thể cập nhật Size Chart.";
-        } else if ("deleteSizeChart".equals(action)) {
-            tab = "sizechart";
-            affected = catalogService.deleteSizeChart(RequestUtil.getInt(req, "chartDetailId", 0));
-            notice = affected > 0 ? "Đã xóa dòng thông số Size Chart." : "Không tìm thấy bản ghi Size Chart.";
         } else if ("createSizeRule".equals(action)) {
             tab = "sizerules";
             affected = catalogService.addSizeRule(
@@ -273,7 +238,6 @@ public class CategoryCatalogServlet extends BaseServlet {
         if ("UC044".equalsIgnoreCase(uc)) return "brands";
         if ("UC046".equalsIgnoreCase(uc)) return "colors";
         if ("UC048".equalsIgnoreCase(uc)) return "sizes";
-        if ("UC050".equalsIgnoreCase(uc)) return "sizechart";
         if ("UC051".equalsIgnoreCase(uc) || "UC022".equalsIgnoreCase(uc)) return "sizerules";
         return "categories";
     }

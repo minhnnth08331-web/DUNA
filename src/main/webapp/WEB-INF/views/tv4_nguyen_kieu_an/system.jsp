@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Cấu Hình Tham Số Hệ Thống</h1>
-            <p class="page-subtitle">Quản lý tham số vận hành (Thuế VAT, ngưỡng miễn phí vận chuyển) và lịch tác vụ tự động</p>
+            <p class="page-subtitle">Quản lý tham số vận hành (ngưỡng miễn phí vận chuyển, tỷ lệ tích điểm) và lịch tác vụ tự động</p>
         </div>
     </div>
 
@@ -25,11 +25,11 @@
             <input type="hidden" name="action" value="updateSetting">
             <div class="duna-field">
                 <label class="form-label">Khóa cấu hình *</label>
-                <input type="text" name="settingKey" class="form-control font-mono" value="VAT_RATE" placeholder="VD: VAT_RATE" required>
+                <input type="text" name="settingKey" class="form-control font-mono" value="FREE_SHIP_THRESHOLD" placeholder="VD: FREE_SHIP_THRESHOLD" required>
             </div>
             <div class="duna-field">
                 <label class="form-label">Giá trị mới *</label>
-                <input type="text" name="settingValue" class="form-control font-mono" value="8" placeholder="Giá trị mới" required>
+                <input type="text" name="settingValue" class="form-control font-mono" value="499000" placeholder="Giá trị mới" required>
             </div>
             <div class="duna-field">
                 <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình</button>

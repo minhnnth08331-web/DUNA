@@ -57,14 +57,8 @@ public class FinanceReportServlet extends BaseServlet {
             rows = financeService.grossProfitByProduct(keyword, sort);
         } else if ("UC241".equalsIgnoreCase(uc)) {
             rows = financeService.inventoryValuation();
-        } else if ("UC244".equalsIgnoreCase(uc) || "UC245".equalsIgnoreCase(uc)) {
-            rows = financeService.listStaffAuditLogs(keyword, from, to);
         } else if ("UC247".equalsIgnoreCase(uc) || "UC243".equalsIgnoreCase(uc)) {
             rows = financeService.cancellationReturnRate(year);
-        } else if ("UC248".equalsIgnoreCase(uc)) {
-            rows = financeService.stylingEngineConversion(30);
-        } else if ("UC249".equalsIgnoreCase(uc)) {
-            rows = financeService.topOutfitPerformance(RequestUtil.getInt(req, "outfitId", 0));
         } else {
             rows = financeService.topVipCustomers();
         }
@@ -110,26 +104,6 @@ public class FinanceReportServlet extends BaseServlet {
             }
         } else if ("summarizeYesterday".equals(action)) {
             affected = financeService.summarizeYesterday();
-        } else if ("recordAudit".equals(action)) {
-            targetUc = "UC245";
-            String auditAction = RequestUtil.getString(req, "auditAction", "").trim();
-            String entityName = RequestUtil.getString(req, "entityName", "").trim();
-            String newVal = RequestUtil.getString(req, "newValue", "").trim();
-            if (auditAction.isEmpty() || entityName.isEmpty() || newVal.isEmpty()) {
-                if (wantsJson(req)) {
-                    writeErrJson(resp, 400, "Vui lòng nhập đầy đủ mã hành động, bảng dữ liệu và nội dung kiểm toán");
-                } else {
-                    resp.sendRedirect(req.getContextPath() + "/finance?uc=UC245&flashType=error&flashMessage="
-                            + java.net.URLEncoder.encode("Vui lòng nhập đầy đủ mã hành động, bảng dữ liệu và nội dung kiểm toán", "UTF-8"));
-                }
-                return;
-            }
-            affected = financeService.recordStaffAuditLog(getSessionUserId(req, 1),
-                    auditAction,
-                    entityName,
-                    RequestUtil.getString(req, "entityId", "1"),
-                    RequestUtil.getString(req, "oldValue", ""),
-                    newVal);
         }
         if (wantsJson(req)) {
             writeOkJson(resp, action, "Thanh cong", affected);
@@ -148,8 +122,6 @@ public class FinanceReportServlet extends BaseServlet {
             raw = financeService.inventoryValuation();
         } else if ("UC242".equalsIgnoreCase(uc)) {
             raw = financeService.topVipCustomers();
-        } else if ("UC244".equalsIgnoreCase(uc) || "UC245".equalsIgnoreCase(uc)) {
-            raw = financeService.listStaffAuditLogs(keyword, from, to);
         } else {
             raw = financeService.grossProfitByProduct(keyword, sort);
         }

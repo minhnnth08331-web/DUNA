@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập &amp; Đăng ký Khách hàng — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
@@ -34,7 +34,7 @@
             </div>
         </c:if>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:28px;">
+        <div class="sf-auth-grid">
             <!-- DANG NHAP -->
             <section style="border:1px solid var(--sf-border); border-radius:16px; padding:28px; background:#ffffff;">
                 <h2 style="margin:0 0 6px; font-size:20px; font-weight:800;">Đăng nhập Thành viên DUNA</h2>
@@ -70,7 +70,7 @@
                         <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Họ và tên <span style="color:var(--sf-danger);">*</span></label>
                         <input type="text" name="fullName" required placeholder="Nguyễn Văn An" style="width:100%; height:40px; border:1px solid var(--sf-border); border-radius:10px; padding:0 12px; background:#fff;">
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div class="sf-form-row-2" style="gap:10px; margin-bottom:0;">
                         <div>
                             <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Số điện thoại <span style="color:var(--sf-danger);">*</span></label>
                             <input type="tel" name="phone" required maxlength="10" pattern="0[35789][0-9]{8}" placeholder="0912345678" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" style="width:100%; height:40px; border:1px solid var(--sf-border); border-radius:10px; padding:0 12px; background:#fff;">

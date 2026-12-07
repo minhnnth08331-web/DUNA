@@ -37,7 +37,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Quản lý sản phẩm thời trang</h1>
-            <p class="page-subtitle">Danh mục sơ mi, polo, quần âu, blazer, gallery ảnh, giá vốn COGS/VAT, biến thể và tem barcode</p>
+            <p class="page-subtitle">Danh mục sơ mi, polo, quần âu, blazer, gallery ảnh, giá vốn COGS, biến thể và tem barcode</p>
         </div>
         <div class="action-buttons">
             <button type="button" class="btn btn-outline" onclick="openModal('modalCategoryStats')">
@@ -168,7 +168,7 @@
                                 </button>
                                 <button type="button" class="btn-icon-sm"
                                         data-id="${sp.id}" data-ten="${fn:escapeXml(sp.tenSP)}"
-                                        onclick="openPriceModal(this.dataset.id, this.dataset.ten)" title="Giá vốn COGS, VAT 8% &amp; Lịch sử giá">
+                                        onclick="openPriceModal(this.dataset.id, this.dataset.ten)" title="Giá vốn COGS &amp; Lịch sử giá">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                                 </button>
                                 <button type="button" class="btn-icon-sm"
@@ -475,7 +475,7 @@
                     <div id="tagBarcodeText" class="tag-sku" style="margin-top: 4px;">SP001BT01</div>
                 </div>
                 <div class="tag-price" id="tagPrevPrice">450.000 đ</div>
-                <div style="font-size: 11px; color: #5c5952;">Đã bao gồm thuế GTGT</div>
+                <div style="font-size: 11px; color: #5c5952;">Giá bán niêm yết DUNA</div>
             </div>
         </div>
 
@@ -595,12 +595,12 @@
     </div>
 </div>
 
-<%-- MODAL GIÁ VỐN COGS, VAT 8% & LỊCH SỬ GIÁ (UC033, UC034) --%>
+<%-- MODAL GIÁ VỐN COGS & LỊCH SỬ GIÁ (UC033, UC034) --%>
 <div class="modal-bg" id="modalPriceMargin">
     <div class="modal-box wide" style="max-width:780px;">
         <button type="button" class="close-btn" onclick="closeModal('modalPriceMargin')">&times;</button>
         <div class="modal-header">
-            <h3 class="modal-title" id="pmTitle">Giá vốn COGS, VAT 8% &amp; Lịch sử giá</h3>
+            <h3 class="modal-title" id="pmTitle">Giá vốn COGS &amp; Lịch sử giá</h3>
         </div>
         <div class="modal-body">
             <div style="margin-bottom:12px; display:flex; align-items:center; gap:10px;">
@@ -1187,10 +1187,10 @@ function deleteMediaItem(mediaId) {
         });
 }
 
-// GIÁ VỐN COGS, VAT 8% & LỊCH SỬ GIÁ (UC033, UC034)
+// GIÁ VỐN COGS & LỊCH SỬ GIÁ (UC033, UC034)
 function openPriceModal(pid, ten) {
     document.getElementById('pmProductId').value = pid;
-    document.getElementById('pmTitle').textContent = 'Giá vốn COGS, VAT 8% & Lịch sử giá: ' + ten;
+    document.getElementById('pmTitle').textContent = 'Giá vốn COGS & Lịch sử giá: ' + ten;
     var pSel = document.getElementById('pmProductSelect');
     if (pSel && pid != null) pSel.value = String(pid);
     document.getElementById('pmHistoryBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">Đang tải...</td></tr>';
@@ -1224,13 +1224,11 @@ function openPriceModal(pid, ten) {
 function recalcMarginPreview() {
     var cost = Number(document.getElementById('pmCost').value || 0);
     var base = Number(document.getElementById('pmBase').value || 0);
-    var vat = Math.round(base * 0.08);
-    var afterVat = base + vat;
     var profit = base - cost;
     var pct = base > 0 ? ((profit * 100) / base).toFixed(1) : '0.0';
     document.getElementById('pmMetricsBox').innerHTML =
-        '<div>Thuế VAT (8%): <strong class="tabular">' + vat.toLocaleString('vi-VN') + ' đ</strong></div>'
-        + '<div>Giá sau VAT: <strong class="tabular">' + afterVat.toLocaleString('vi-VN') + ' đ</strong></div>'
+        '<div>Giá vốn COGS: <strong class="tabular">' + cost.toLocaleString('vi-VN') + ' đ</strong></div>'
+        + '<div>Giá bán niêm yết: <strong class="tabular">' + base.toLocaleString('vi-VN') + ' đ</strong></div>'
         + '<div>Lợi nhuận gộp: <strong class="tabular" style="color:' + (profit >= 0 ? 'var(--positive)' : 'var(--negative)') + ';">' + profit.toLocaleString('vi-VN') + ' đ (' + pct + '%)</strong></div>';
 }
 function submitPricingUpdate() {
@@ -1272,7 +1270,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (openMode === 'pricing') {
             var btn = document.querySelector('#productsTable tbody button[onclick*="openPriceModal"]');
             if (btn) openPriceModal(btn.dataset.id, btn.dataset.ten);
-            else if (window.dunaToast) window.dunaToast('Chưa có sản phẩm nào để mở Giá vốn/VAT.', 'warning');
+            else if (window.dunaToast) window.dunaToast('Chưa có sản phẩm nào để mở Giá vốn & Lịch sử giá.', 'warning');
         } else if (openMode === 'gallery') {
             var gBtn = document.querySelector('#productsTable tbody button[onclick*="openGalleryModal"]');
             if (gBtn) openGalleryModal(gBtn.dataset.id, gBtn.dataset.ten);

@@ -123,7 +123,7 @@ public class ShopServlet extends BaseServlet {
         String sizeCode = RequestUtil.getString(req, "size", "");
         int colorId = RequestUtil.getInt(req, "color", 0);
         String priceRange = RequestUtil.getString(req, "price", "");
-        String sort = RequestUtil.getString(req, "sort", "featured");
+        String sort = RequestUtil.getString(req, "sort", "newest");
         int page = Math.max(1, RequestUtil.getInt(req, "page", 1));
         int pageSize = 12;
 
@@ -176,7 +176,7 @@ public class ShopServlet extends BaseServlet {
             int qty = Math.max(1, RequestUtil.getInt(req, "qty", 1));
             Map<String, Object> v = variantId > 0 ? shopDAO.getVariantForCart(variantId) : null;
             if (v == null) {
-                if (wantsJson(req)) {
+                if (wantsShopJson(req)) {
                     writeErrJson(resp, 400, "Biến thể sản phẩm không tồn tại hoặc đã ngừng bán.");
                 } else {
                     resp.sendRedirect(req.getContextPath() + "/shop?error=variant_invalid");
@@ -185,7 +185,7 @@ public class ShopServlet extends BaseServlet {
             }
             int avail = v.get("available_qty") instanceof Number ? ((Number) v.get("available_qty")).intValue() : 0;
             if (avail <= 0) {
-                if (wantsJson(req)) {
+                if (wantsShopJson(req)) {
                     writeErrJson(resp, 400, "Sản phẩm này hiện tạm hết hàng.");
                 } else {
                     resp.sendRedirect(req.getContextPath() + "/chi-tiet-san-pham?id=" + v.get("product_id") + "&error=out_of_stock");
@@ -194,14 +194,18 @@ public class ShopServlet extends BaseServlet {
             }
             Map<Integer, Integer> cart = getCartMap(req, true);
             int current = cart.getOrDefault(variantId, 0);
+            boolean capped = (current + qty) > avail;
             int nextQty = Math.min(avail, current + qty);
             cart.put(variantId, nextQty);
             if ("buyNow".equalsIgnoreCase(action)) {
                 resp.sendRedirect(req.getContextPath() + "/thanh-toan");
                 return;
             }
-            if (wantsJson(req)) {
-                writeCartJson(resp, req, true, "Đã thêm " + v.get("product_name") + " (" + v.get("size_code") + ") vào giỏ!");
+            if (wantsShopJson(req)) {
+                String msg = capped
+                        ? ("Chỉ còn " + avail + " sản phẩm trong kho, đã cập nhật số lượng tối đa trong giỏ.")
+                        : ("Đã thêm " + v.get("product_name") + " (" + v.get("size_code") + ") vào giỏ!");
+                writeCartJson(resp, req, true, msg);
             } else {
                 resp.sendRedirect(req.getContextPath() + "/gio-hang");
             }
@@ -223,7 +227,7 @@ public class ShopServlet extends BaseServlet {
                     cart.put(variantId, Math.min(avail, qty));
                 }
             }
-            if (wantsJson(req)) {
+            if (wantsShopJson(req)) {
                 writeCartJson(resp, req, true, "Đã cập nhật số lượng.");
             } else {
                 resp.sendRedirect(req.getContextPath() + "/gio-hang");
@@ -235,7 +239,7 @@ public class ShopServlet extends BaseServlet {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             Map<Integer, Integer> cart = getCartMap(req, false);
             if (cart != null) cart.remove(variantId);
-            if (wantsJson(req)) {
+            if (wantsShopJson(req)) {
                 writeCartJson(resp, req, true, "Đã xóa sản phẩm khỏi giỏ.");
             } else {
                 resp.sendRedirect(req.getContextPath() + "/gio-hang");
@@ -293,6 +297,10 @@ public class ShopServlet extends BaseServlet {
         }
 
         resp.sendRedirect(req.getContextPath() + "/shop");
+    }
+
+    private boolean wantsShopJson(HttpServletRequest req) {
+        return wantsJson(req) || "XMLHttpRequest".equalsIgnoreCase(req.getHeader("X-Requested-With"));
     }
 
     private void attachCommonStoreAttributes(HttpServletRequest req) {

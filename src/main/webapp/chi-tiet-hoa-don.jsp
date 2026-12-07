@@ -231,8 +231,10 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     <span>In Hóa Đơn</span>
                 </button>
-                <c:if test="${order.status == 'PENDING' and order.paymentStatus == 'UNPAID'}">
-                    <a href="${pageContext.request.contextPath}/OrderServlet?view=sell&holdId=${order.id}" class="btn btn-outline btn-sm">Mở tại quầy POS</a>
+                <c:if test="${order.status == 'PENDING'}">
+                    <c:if test="${order.channel == 'POS'}">
+                        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell&holdId=${order.id}" class="btn btn-outline btn-sm">Mở tại quầy POS</a>
+                    </c:if>
                     <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đã thu đủ tiền và hoàn thành hóa đơn ${order.maDH}?');">
                         <input type="hidden" name="action" value="finalizeDetail">
                         <input type="hidden" name="id" value="${order.id}">
@@ -272,7 +274,11 @@
                     <span style="color:var(--muted); font-weight:500;">Trạng thái hiện tại:</span>
                     <c:choose>
                         <c:when test="${order.status == 'CANCELLED'}"><span class="badge badge-danger">Đã hủy</span></c:when>
-                        <c:when test="${order.status == 'PENDING' and order.paymentStatus == 'UNPAID'}"><span class="badge badge-warning">Đang chờ</span></c:when>
+                        <c:when test="${order.status == 'PENDING'}"><span class="badge badge-warning">Đang chờ</span></c:when>
+                        <c:when test="${order.status == 'CONFIRMED'}"><span class="badge badge-info">Đã xác nhận</span></c:when>
+                        <c:when test="${order.status == 'PACKING'}"><span class="badge badge-info">Đang đóng gói</span></c:when>
+                        <c:when test="${order.status == 'SHIPPING'}"><span class="badge badge-info">Đang giao hàng</span></c:when>
+                        <c:when test="${order.status == 'DELIVERED'}"><span class="badge badge-info">Đã giao hàng</span></c:when>
                         <c:otherwise><span class="badge badge-success">Đã hoàn thành</span></c:otherwise>
                     </c:choose>
                 </div>
@@ -293,14 +299,28 @@
                             <span class="progress-label">2. Đã hủy &amp; Hoàn kho</span>
                         </div>
                     </c:when>
-                    <c:when test="${order.status == 'PENDING' and order.paymentStatus == 'UNPAID'}">
+                    <c:when test="${order.status == 'PENDING'}">
                         <div class="progress-node is-active">
                             <span class="progress-dot">1</span>
                             <span class="progress-label">1. Đang chờ</span>
                         </div>
                         <div class="progress-node">
                             <span class="progress-dot">2</span>
-                            <span class="progress-label">2. Thanh toán</span>
+                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
+                        </div>
+                        <div class="progress-node">
+                            <span class="progress-dot">3</span>
+                            <span class="progress-label">3. Đã hoàn thành</span>
+                        </div>
+                    </c:when>
+                    <c:when test="${order.status == 'CONFIRMED' or order.status == 'PACKING' or order.status == 'SHIPPING' or order.status == 'DELIVERED'}">
+                        <div class="progress-node is-done">
+                            <span class="progress-dot">&#10003;</span>
+                            <span class="progress-label">1. Đang chờ</span>
+                        </div>
+                        <div class="progress-node is-active">
+                            <span class="progress-dot">2</span>
+                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
                         </div>
                         <div class="progress-node">
                             <span class="progress-dot">3</span>
@@ -314,7 +334,7 @@
                         </div>
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">2. Thanh toán</span>
+                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
                         </div>
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
@@ -486,9 +506,6 @@
                                     <div style="font-weight: 600; color: var(--text-primary);">${it.tenSP}</div>
                                     <div class="font-mono" style="font-size:11.5px; color:var(--muted);">
                                         Mã SKU: ${it.sku}
-                                        <c:if test="${not empty it.lotCode}">
-                                            <span class="badge badge-info font-mono" style="margin-left:6px; font-size:10.5px;">Lô: <c:out value="${it.lotCode}"/></span>
-                                        </c:if>
                                     </div>
                                 </td>
                                 <td class="text-center"><span class="badge badge-neutral">${it.mauSac}</span></td>

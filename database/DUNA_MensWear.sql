@@ -1,16 +1,19 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- DUNA MEN'S WEAR - CƠ SỞ DỮ LIỆU BÁN HÀNG THỜI TRANG NAM (SQL Server / T-SQL)
--- Tổng số bảng: 116 | Nhóm chức năng: 17 module + Group 6 Styling/Analytics | 250 Use Case (UC001–UC250)
+-- Tổng số bảng: 83 | Nhóm chức năng: 10 module cốt lõi | 168 Use Case
 -- Địa chỉ theo mô hình hành chính 2 cấp (tỉnh/thành phố -> xã/phường/đặc khu), không còn cấp quận/huyện
 -- Chạy toàn bộ file bằng SSMS hoặc sqlcmd. Bảng được sắp xếp theo thứ tự phụ thuộc khóa ngoại.
 -- ============================================================================
 IF DB_ID(N'DUNA_MensWear') IS NULL
     CREATE DATABASE [DUNA_MensWear] COLLATE Vietnamese_CI_AS;
+
 GO
 USE [DUNA_MensWear];
+
 GO
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
+
 GO
 -- ---- [M01 - Tài khoản & Phân quyền] roles ----
 -- Vai trò phân quyền
@@ -23,31 +26,7 @@ CREATE TABLE roles (
     CONSTRAINT PK_roles PRIMARY KEY (role_id),
     CONSTRAINT UQ_roles_role_code UNIQUE (role_code)
 );
-GO
--- ---- [M01 - Tài khoản & Phân quyền] permissions ----
--- Danh mục quyền hạn
-CREATE TABLE permissions (
-    permission_id            INT IDENTITY(1,1) NOT NULL,
-    permission_code          VARCHAR(60) NOT NULL,
-    permission_name          NVARCHAR(150) NOT NULL,
-    module_name              NVARCHAR(50) NULL,
-    CONSTRAINT PK_permissions PRIMARY KEY (permission_id),
-    CONSTRAINT UQ_permissions_permission_code UNIQUE (permission_code)
-);
-GO
--- ---- [M01 - Tài khoản & Phân quyền] role_permissions ----
--- Gán quyền cho vai trò
-CREATE TABLE role_permissions (
-    role_permission_id       INT IDENTITY(1,1) NOT NULL,
-    role_id                  INT NOT NULL,
-    permission_id            INT NOT NULL,
-    CONSTRAINT PK_role_permissions PRIMARY KEY (role_permission_id),
-    CONSTRAINT UQ_role_permissions_role_id_permission_id UNIQUE (role_id, permission_id),
-    CONSTRAINT FK_role_permissions_role_id FOREIGN KEY (role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
-    CONSTRAINT FK_role_permissions_permission_id FOREIGN KEY (permission_id) REFERENCES permissions(permission_id) ON DELETE CASCADE
-);
-GO
-CREATE INDEX IX_role_permissions_permission_id ON role_permissions(permission_id);
+
 GO
 -- ---- [M01 - Tài khoản & Phân quyền] users ----
 -- Tài khoản đăng nhập (khách hàng + nhân viên)
@@ -69,9 +48,11 @@ CREATE TABLE users (
     CONSTRAINT FK_users_role_id FOREIGN KEY (role_id) REFERENCES roles(role_id),
     CONSTRAINT CK_users_status CHECK (status IN ('ACTIVE', 'LOCKED', 'PENDING'))
 );
+
 GO
 CREATE UNIQUE INDEX UX_users_phone ON users(phone) WHERE phone IS NOT NULL;
 CREATE INDEX IX_users_role_id ON users(role_id);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipping_zones ----
 -- Vùng giao hàng
@@ -81,6 +62,7 @@ CREATE TABLE shipping_zones (
     description              NVARCHAR(255) NULL,
     CONSTRAINT PK_shipping_zones PRIMARY KEY (zone_id)
 );
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] provinces ----
 -- Tỉnh / thành phố (34 đơn vị cấp tỉnh)
@@ -93,8 +75,10 @@ CREATE TABLE provinces (
     CONSTRAINT UQ_provinces_province_code UNIQUE (province_code),
     CONSTRAINT FK_provinces_zone_id FOREIGN KEY (zone_id) REFERENCES shipping_zones(zone_id)
 );
+
 GO
 CREATE INDEX IX_provinces_zone_id ON provinces(zone_id);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] wards ----
 -- Xã / phường / đặc khu (mô hình 2 cấp)
@@ -108,8 +92,10 @@ CREATE TABLE wards (
     CONSTRAINT FK_wards_province_id FOREIGN KEY (province_id) REFERENCES provinces(province_id),
     CONSTRAINT CK_wards_ward_type CHECK (ward_type IN ('WARD', 'COMMUNE', 'SPECIAL_ZONE'))
 );
+
 GO
 CREATE INDEX IX_wards_province_id ON wards(province_id);
+
 GO
 -- ---- [M01 - Tài khoản & Phân quyền] user_addresses ----
 -- Sổ địa chỉ nhận hàng
@@ -127,25 +113,12 @@ CREATE TABLE user_addresses (
     CONSTRAINT FK_user_addresses_province_id FOREIGN KEY (province_id) REFERENCES provinces(province_id),
     CONSTRAINT FK_user_addresses_ward_id FOREIGN KEY (ward_id) REFERENCES wards(ward_id)
 );
+
 GO
 CREATE INDEX IX_user_addresses_user_id ON user_addresses(user_id);
 CREATE INDEX IX_user_addresses_province_id ON user_addresses(province_id);
 CREATE INDEX IX_user_addresses_ward_id ON user_addresses(ward_id);
-GO
--- ---- [M01 - Tài khoản & Phân quyền] password_reset_tokens ----
--- Token đặt lại mật khẩu
-CREATE TABLE password_reset_tokens (
-    token_id                 INT IDENTITY(1,1) NOT NULL,
-    user_id                  INT NOT NULL,
-    token_hash               VARCHAR(255) NOT NULL,
-    expires_at               DATETIME2(0) NOT NULL,
-    used_at                  DATETIME2(0) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_password_reset_tokens_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_password_reset_tokens PRIMARY KEY (token_id),
-    CONSTRAINT FK_password_reset_tokens_user_id FOREIGN KEY (user_id) REFERENCES users(user_id)
-);
-GO
-CREATE INDEX IX_password_reset_tokens_user_id ON password_reset_tokens(user_id);
+
 GO
 -- ---- [M01 - Tài khoản & Phân quyền] login_histories ----
 -- Lịch sử đăng nhập
@@ -161,8 +134,10 @@ CREATE TABLE login_histories (
     CONSTRAINT PK_login_histories PRIMARY KEY (login_id),
     CONSTRAINT FK_login_histories_user_id FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_login_histories_user_id ON login_histories(user_id);
+
 GO
 -- ---- [M01 - Tài khoản & Phân quyền] audit_logs ----
 -- Nhật ký thao tác hệ thống
@@ -179,8 +154,10 @@ CREATE TABLE audit_logs (
     CONSTRAINT PK_audit_logs PRIMARY KEY (audit_id),
     CONSTRAINT FK_audit_logs_user_id FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_audit_logs_user_id ON audit_logs(user_id);
+
 GO
 -- ---- [M02 - Khách hàng] membership_tiers ----
 -- Hạng thành viên
@@ -194,6 +171,7 @@ CREATE TABLE membership_tiers (
     CONSTRAINT PK_membership_tiers PRIMARY KEY (tier_id),
     CONSTRAINT UQ_membership_tiers_tier_name UNIQUE (tier_name)
 );
+
 GO
 -- ---- [M02 - Khách hàng] customer_groups ----
 -- Nhóm khách hàng
@@ -203,6 +181,7 @@ CREATE TABLE customer_groups (
     description              NVARCHAR(255) NULL,
     CONSTRAINT PK_customer_groups PRIMARY KEY (group_id)
 );
+
 GO
 -- ---- [M02 - Khách hàng] customers ----
 -- Hồ sơ khách hàng (kể cả khách vãng lai tại quầy)
@@ -229,29 +208,13 @@ CREATE TABLE customers (
     CONSTRAINT FK_customers_tier_id FOREIGN KEY (tier_id) REFERENCES membership_tiers(tier_id),
     CONSTRAINT FK_customers_group_id FOREIGN KEY (group_id) REFERENCES customer_groups(group_id)
 );
+
 GO
 CREATE UNIQUE INDEX UX_customers_user_id ON customers(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX IX_customers_user_id ON customers(user_id);
 CREATE INDEX IX_customers_tier_id ON customers(tier_id);
 CREATE INDEX IX_customers_group_id ON customers(group_id);
-GO
--- ---- [M02 - Khách hàng] customer_measurements ----
--- Số đo cơ thể khách hàng (tư vấn size)
-CREATE TABLE customer_measurements (
-    measurement_id           INT IDENTITY(1,1) NOT NULL,
-    customer_id              INT NOT NULL,
-    height_cm                DECIMAL(5,1) NULL,
-    weight_kg                DECIMAL(5,1) NULL,
-    chest_cm                 DECIMAL(5,1) NULL,
-    waist_cm                 DECIMAL(5,1) NULL,
-    hip_cm                   DECIMAL(5,1) NULL,
-    shoulder_cm              DECIMAL(5,1) NULL,
-    measured_at              DATETIME2(0) NOT NULL CONSTRAINT DF_customer_measurements_measured_at DEFAULT GETDATE(),
-    CONSTRAINT PK_customer_measurements PRIMARY KEY (measurement_id),
-    CONSTRAINT FK_customer_measurements_customer_id FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
-);
-GO
-CREATE INDEX IX_customer_measurements_customer_id ON customer_measurements(customer_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] categories ----
 -- Danh mục sản phẩm (cây cha - con)
@@ -268,8 +231,10 @@ CREATE TABLE categories (
     CONSTRAINT UQ_categories_slug UNIQUE (slug),
     CONSTRAINT FK_categories_parent_id FOREIGN KEY (parent_id) REFERENCES categories(category_id)
 );
+
 GO
 CREATE INDEX IX_categories_parent_id ON categories(parent_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] collections ----
 -- Bộ sưu tập theo mùa
@@ -285,6 +250,7 @@ CREATE TABLE collections (
     CONSTRAINT PK_collections PRIMARY KEY (collection_id),
     CONSTRAINT CK_collections_season CHECK (season IN ('SPRING_SUMMER', 'FALL_WINTER', 'ALL_SEASON'))
 );
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] brands ----
 -- Thương hiệu
@@ -296,6 +262,7 @@ CREATE TABLE brands (
     CONSTRAINT PK_brands PRIMARY KEY (brand_id),
     CONSTRAINT UQ_brands_brand_name UNIQUE (brand_name)
 );
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] colors ----
 -- Bảng màu
@@ -306,6 +273,7 @@ CREATE TABLE colors (
     color_group              VARCHAR(20) NULL,
     CONSTRAINT PK_colors PRIMARY KEY (color_id)
 );
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] sizes ----
 -- Kích cỡ
@@ -318,28 +286,7 @@ CREATE TABLE sizes (
     CONSTRAINT UQ_sizes_size_code_category_type UNIQUE (size_code, category_type),
     CONSTRAINT CK_sizes_category_type CHECK (category_type IN ('SHIRT', 'PANTS', 'SUIT', 'SHOES', 'ACCESSORY'))
 );
-GO
--- ---- [M03 - Sản phẩm & Danh mục] size_chart_details ----
--- Bảng thông số size chuẩn
-CREATE TABLE size_chart_details (
-    chart_detail_id          INT IDENTITY(1,1) NOT NULL,
-    category_id              INT NOT NULL,
-    size_id                  INT NOT NULL,
-    min_height_cm            DECIMAL(5,1) NULL,
-    max_height_cm            DECIMAL(5,1) NULL,
-    min_weight_kg            DECIMAL(5,1) NULL,
-    max_weight_kg            DECIMAL(5,1) NULL,
-    min_chest_cm             DECIMAL(5,1) NULL,
-    max_chest_cm             DECIMAL(5,1) NULL,
-    min_waist_cm             DECIMAL(5,1) NULL,
-    max_waist_cm             DECIMAL(5,1) NULL,
-    CONSTRAINT PK_size_chart_details PRIMARY KEY (chart_detail_id),
-    CONSTRAINT FK_size_chart_details_category_id FOREIGN KEY (category_id) REFERENCES categories(category_id),
-    CONSTRAINT FK_size_chart_details_size_id FOREIGN KEY (size_id) REFERENCES sizes(size_id)
-);
-GO
-CREATE INDEX IX_size_chart_details_category_id ON size_chart_details(category_id);
-CREATE INDEX IX_size_chart_details_size_id ON size_chart_details(size_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] size_recommendation_rules ----
 -- Quy tắc tư vấn size tự động
@@ -357,9 +304,11 @@ CREATE TABLE size_recommendation_rules (
     CONSTRAINT CK_size_recommendation_rules_form_fit CHECK (form_fit IN ('REGULAR_FIT', 'SLIM_FIT', 'OVERSIZE')),
     CONSTRAINT FK_size_recommendation_rules_recommended_size_id FOREIGN KEY (recommended_size_id) REFERENCES sizes(size_id)
 );
+
 GO
 CREATE INDEX IX_size_recommendation_rules_category_id ON size_recommendation_rules(category_id);
 CREATE INDEX IX_size_recommendation_rules_recommended_size_id ON size_recommendation_rules(recommended_size_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] products ----
 -- Sản phẩm
@@ -391,10 +340,12 @@ CREATE TABLE products (
     CONSTRAINT FK_products_brand_id FOREIGN KEY (brand_id) REFERENCES brands(brand_id),
     CONSTRAINT CK_products_form_fit CHECK (form_fit IN ('REGULAR_FIT', 'SLIM_FIT', 'OVERSIZE'))
 );
+
 GO
 CREATE INDEX IX_products_category_id ON products(category_id);
 CREATE INDEX IX_products_collection_id ON products(collection_id);
 CREATE INDEX IX_products_brand_id ON products(brand_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] product_variants ----
 -- Biến thể sản phẩm (màu x size)
@@ -414,10 +365,12 @@ CREATE TABLE product_variants (
     CONSTRAINT FK_product_variants_color_id FOREIGN KEY (color_id) REFERENCES colors(color_id),
     CONSTRAINT FK_product_variants_size_id FOREIGN KEY (size_id) REFERENCES sizes(size_id)
 );
+
 GO
 CREATE INDEX IX_product_variants_color_id ON product_variants(color_id);
 CREATE INDEX IX_product_variants_size_id ON product_variants(size_id);
 CREATE UNIQUE INDEX UX_product_variants_barcode ON product_variants(barcode) WHERE barcode IS NOT NULL;
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] product_media ----
 -- Ảnh / video sản phẩm
@@ -435,9 +388,11 @@ CREATE TABLE product_media (
     CONSTRAINT FK_product_media_color_id FOREIGN KEY (color_id) REFERENCES colors(color_id),
     CONSTRAINT CK_product_media_media_type CHECK (media_type IN ('IMAGE', 'VIDEO'))
 );
+
 GO
 CREATE INDEX IX_product_media_product_id ON product_media(product_id);
 CREATE INDEX IX_product_media_color_id ON product_media(color_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] product_tags ----
 -- Thẻ sản phẩm
@@ -449,6 +404,7 @@ CREATE TABLE product_tags (
     CONSTRAINT UQ_product_tags_tag_name UNIQUE (tag_name),
     CONSTRAINT UQ_product_tags_slug UNIQUE (slug)
 );
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] product_tag_map ----
 -- Gắn thẻ cho sản phẩm
@@ -461,8 +417,10 @@ CREATE TABLE product_tag_map (
     CONSTRAINT FK_product_tag_map_product_id FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     CONSTRAINT FK_product_tag_map_tag_id FOREIGN KEY (tag_id) REFERENCES product_tags(tag_id) ON DELETE CASCADE
 );
+
 GO
 CREATE INDEX IX_product_tag_map_tag_id ON product_tag_map(tag_id);
+
 GO
 -- ---- [M03 - Sản phẩm & Danh mục] price_histories ----
 -- Lịch sử thay đổi giá
@@ -478,9 +436,11 @@ CREATE TABLE price_histories (
     CONSTRAINT FK_price_histories_product_id FOREIGN KEY (product_id) REFERENCES products(product_id),
     CONSTRAINT FK_price_histories_changed_by FOREIGN KEY (changed_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_price_histories_product_id ON price_histories(product_id);
 CREATE INDEX IX_price_histories_changed_by ON price_histories(changed_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] warehouses ----
 -- Kho hàng
@@ -494,6 +454,7 @@ CREATE TABLE warehouses (
     CONSTRAINT PK_warehouses PRIMARY KEY (warehouse_id),
     CONSTRAINT UQ_warehouses_warehouse_code UNIQUE (warehouse_code)
 );
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] inventories ----
 -- Tồn kho theo biến thể & kho
@@ -512,8 +473,10 @@ CREATE TABLE inventories (
     CONSTRAINT CK_inventories_stock_quantity_ge0 CHECK (stock_quantity >= 0),
     CONSTRAINT CK_inventories_reserved_quantity_ge0 CHECK (reserved_quantity >= 0)
 );
+
 GO
 CREATE INDEX IX_inventories_warehouse_id ON inventories(warehouse_id);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] inventory_logs ----
 -- Nhật ký xuất nhập tồn
@@ -534,10 +497,12 @@ CREATE TABLE inventory_logs (
     CONSTRAINT CK_inventory_logs_change_type CHECK (change_type IN ('RESTOCK', 'SALE', 'RETURN', 'ADJUSTMENT', 'DAMAGE', 'TRANSFER_IN', 'TRANSFER_OUT')),
     CONSTRAINT FK_inventory_logs_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_inventory_logs_variant_id ON inventory_logs(variant_id);
 CREATE INDEX IX_inventory_logs_warehouse_id ON inventory_logs(warehouse_id);
 CREATE INDEX IX_inventory_logs_created_by ON inventory_logs(created_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] suppliers ----
 -- Nhà cung cấp / xưởng may
@@ -557,6 +522,7 @@ CREATE TABLE suppliers (
     CONSTRAINT PK_suppliers PRIMARY KEY (supplier_id),
     CONSTRAINT UQ_suppliers_supplier_code UNIQUE (supplier_code)
 );
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] purchase_orders ----
 -- Đơn đặt hàng nhà cung cấp
@@ -579,10 +545,12 @@ CREATE TABLE purchase_orders (
     CONSTRAINT CK_purchase_orders_status CHECK (status IN ('DRAFT', 'CONFIRMED', 'PARTIAL', 'RECEIVED', 'CANCELLED')),
     CONSTRAINT FK_purchase_orders_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_purchase_orders_supplier_id ON purchase_orders(supplier_id);
 CREATE INDEX IX_purchase_orders_warehouse_id ON purchase_orders(warehouse_id);
 CREATE INDEX IX_purchase_orders_created_by ON purchase_orders(created_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] purchase_order_items ----
 -- Chi tiết đơn đặt hàng NCC
@@ -597,9 +565,11 @@ CREATE TABLE purchase_order_items (
     CONSTRAINT FK_purchase_order_items_po_id FOREIGN KEY (po_id) REFERENCES purchase_orders(po_id) ON DELETE CASCADE,
     CONSTRAINT FK_purchase_order_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_purchase_order_items_po_id ON purchase_order_items(po_id);
 CREATE INDEX IX_purchase_order_items_variant_id ON purchase_order_items(variant_id);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] goods_receipts ----
 -- Phiếu nhập kho
@@ -617,10 +587,12 @@ CREATE TABLE goods_receipts (
     CONSTRAINT FK_goods_receipts_warehouse_id FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id),
     CONSTRAINT FK_goods_receipts_received_by FOREIGN KEY (received_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_goods_receipts_po_id ON goods_receipts(po_id);
 CREATE INDEX IX_goods_receipts_warehouse_id ON goods_receipts(warehouse_id);
 CREATE INDEX IX_goods_receipts_received_by ON goods_receipts(received_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] goods_receipt_items ----
 -- Chi tiết phiếu nhập kho
@@ -634,9 +606,11 @@ CREATE TABLE goods_receipt_items (
     CONSTRAINT FK_goods_receipt_items_receipt_id FOREIGN KEY (receipt_id) REFERENCES goods_receipts(receipt_id) ON DELETE CASCADE,
     CONSTRAINT FK_goods_receipt_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_goods_receipt_items_receipt_id ON goods_receipt_items(receipt_id);
 CREATE INDEX IX_goods_receipt_items_variant_id ON goods_receipt_items(variant_id);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] stock_transfers ----
 -- Phiếu điều chuyển kho
@@ -656,10 +630,12 @@ CREATE TABLE stock_transfers (
     CONSTRAINT CK_stock_transfers_status CHECK (status IN ('PENDING', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED')),
     CONSTRAINT FK_stock_transfers_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_stock_transfers_from_warehouse_id ON stock_transfers(from_warehouse_id);
 CREATE INDEX IX_stock_transfers_to_warehouse_id ON stock_transfers(to_warehouse_id);
 CREATE INDEX IX_stock_transfers_created_by ON stock_transfers(created_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] stock_transfer_items ----
 -- Chi tiết điều chuyển kho
@@ -672,9 +648,11 @@ CREATE TABLE stock_transfer_items (
     CONSTRAINT FK_stock_transfer_items_transfer_id FOREIGN KEY (transfer_id) REFERENCES stock_transfers(transfer_id) ON DELETE CASCADE,
     CONSTRAINT FK_stock_transfer_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_stock_transfer_items_transfer_id ON stock_transfer_items(transfer_id);
 CREATE INDEX IX_stock_transfer_items_variant_id ON stock_transfer_items(variant_id);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] stocktakes ----
 -- Phiếu kiểm kê kho
@@ -692,9 +670,11 @@ CREATE TABLE stocktakes (
     CONSTRAINT CK_stocktakes_status CHECK (status IN ('OPEN', 'COMPLETED', 'CANCELLED')),
     CONSTRAINT FK_stocktakes_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_stocktakes_warehouse_id ON stocktakes(warehouse_id);
 CREATE INDEX IX_stocktakes_created_by ON stocktakes(created_by);
+
 GO
 -- ---- [M04 - Kho & Nhập hàng] stocktake_items ----
 -- Chi tiết kiểm kê
@@ -709,9 +689,11 @@ CREATE TABLE stocktake_items (
     CONSTRAINT FK_stocktake_items_stocktake_id FOREIGN KEY (stocktake_id) REFERENCES stocktakes(stocktake_id) ON DELETE CASCADE,
     CONSTRAINT FK_stocktake_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_stocktake_items_stocktake_id ON stocktake_items(stocktake_id);
 CREATE INDEX IX_stocktake_items_variant_id ON stocktake_items(variant_id);
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] vouchers ----
 -- Mã giảm giá
@@ -733,6 +715,7 @@ CREATE TABLE vouchers (
     CONSTRAINT UQ_vouchers_voucher_code UNIQUE (voucher_code),
     CONSTRAINT CK_vouchers_discount_type CHECK (discount_type IN ('PERCENT', 'FIXED', 'FREESHIP'))
 );
+
 GO
 -- ---- [M05 - Giỏ hàng & Yêu thích] carts ----
 -- Giỏ hàng
@@ -749,9 +732,11 @@ CREATE TABLE carts (
     CONSTRAINT FK_carts_voucher_id FOREIGN KEY (voucher_id) REFERENCES vouchers(voucher_id),
     CONSTRAINT CK_carts_status CHECK (status IN ('ACTIVE', 'CONVERTED', 'ABANDONED'))
 );
+
 GO
 CREATE INDEX IX_carts_user_id ON carts(user_id);
 CREATE INDEX IX_carts_voucher_id ON carts(voucher_id);
+
 GO
 -- ---- [M05 - Giỏ hàng & Yêu thích] cart_items ----
 -- Sản phẩm trong giỏ
@@ -767,23 +752,10 @@ CREATE TABLE cart_items (
     CONSTRAINT FK_cart_items_cart_id FOREIGN KEY (cart_id) REFERENCES carts(cart_id) ON DELETE CASCADE,
     CONSTRAINT FK_cart_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_cart_items_variant_id ON cart_items(variant_id);
-GO
--- ---- [M05 - Giỏ hàng & Yêu thích] wishlists ----
--- Sản phẩm yêu thích
-CREATE TABLE wishlists (
-    wishlist_id              INT IDENTITY(1,1) NOT NULL,
-    user_id                  INT NOT NULL,
-    product_id               INT NOT NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_wishlists_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_wishlists PRIMARY KEY (wishlist_id),
-    CONSTRAINT UQ_wishlists_user_id_product_id UNIQUE (user_id, product_id),
-    CONSTRAINT FK_wishlists_user_id FOREIGN KEY (user_id) REFERENCES users(user_id),
-    CONSTRAINT FK_wishlists_product_id FOREIGN KEY (product_id) REFERENCES products(product_id)
-);
-GO
-CREATE INDEX IX_wishlists_product_id ON wishlists(product_id);
+
 GO
 -- ---- [M14 - Cửa hàng & POS] stores ----
 -- Cửa hàng
@@ -803,9 +775,11 @@ CREATE TABLE stores (
     CONSTRAINT FK_stores_province_id FOREIGN KEY (province_id) REFERENCES provinces(province_id),
     CONSTRAINT FK_stores_warehouse_id FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
 );
+
 GO
 CREATE INDEX IX_stores_province_id ON stores(province_id);
 CREATE INDEX IX_stores_warehouse_id ON stores(warehouse_id);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] orders ----
 -- Đơn hàng
@@ -847,6 +821,7 @@ CREATE TABLE orders (
     CONSTRAINT FK_orders_voucher_id FOREIGN KEY (voucher_id) REFERENCES vouchers(voucher_id),
     CONSTRAINT FK_orders_handled_by FOREIGN KEY (handled_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_orders_customer_id ON orders(customer_id);
 CREATE INDEX IX_orders_user_id ON orders(user_id);
@@ -855,6 +830,7 @@ CREATE INDEX IX_orders_province_id ON orders(province_id);
 CREATE INDEX IX_orders_ward_id ON orders(ward_id);
 CREATE INDEX IX_orders_voucher_id ON orders(voucher_id);
 CREATE INDEX IX_orders_handled_by ON orders(handled_by);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] order_items ----
 -- Chi tiết đơn hàng
@@ -872,9 +848,11 @@ CREATE TABLE order_items (
     CONSTRAINT FK_order_items_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT FK_order_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_order_items_order_id ON order_items(order_id);
 CREATE INDEX IX_order_items_variant_id ON order_items(variant_id);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] order_status_histories ----
 -- Lịch sử trạng thái đơn hàng
@@ -890,9 +868,11 @@ CREATE TABLE order_status_histories (
     CONSTRAINT FK_order_status_histories_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT FK_order_status_histories_changed_by FOREIGN KEY (changed_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_order_status_histories_order_id ON order_status_histories(order_id);
 CREATE INDEX IX_order_status_histories_changed_by ON order_status_histories(changed_by);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] order_notes ----
 -- Ghi chú nội bộ của đơn hàng
@@ -907,9 +887,11 @@ CREATE TABLE order_notes (
     CONSTRAINT FK_order_notes_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT FK_order_notes_user_id FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_order_notes_order_id ON order_notes(order_id);
 CREATE INDEX IX_order_notes_user_id ON order_notes(user_id);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] order_cancellations ----
 -- Thông tin hủy đơn
@@ -925,9 +907,11 @@ CREATE TABLE order_cancellations (
     CONSTRAINT FK_order_cancellations_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT FK_order_cancellations_cancelled_by FOREIGN KEY (cancelled_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_order_cancellations_order_id ON order_cancellations(order_id);
 CREATE INDEX IX_order_cancellations_cancelled_by ON order_cancellations(cancelled_by);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] return_requests ----
 -- Yêu cầu đổi / trả hàng
@@ -950,10 +934,12 @@ CREATE TABLE return_requests (
     CONSTRAINT CK_return_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'RECEIVED', 'REFUNDED', 'COMPLETED')),
     CONSTRAINT FK_return_requests_handled_by FOREIGN KEY (handled_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_return_requests_order_id ON return_requests(order_id);
 CREATE INDEX IX_return_requests_customer_id ON return_requests(customer_id);
 CREATE INDEX IX_return_requests_handled_by ON return_requests(handled_by);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] return_request_items ----
 -- Chi tiết hàng đổi / trả
@@ -969,10 +955,12 @@ CREATE TABLE return_request_items (
     CONSTRAINT FK_return_request_items_order_item_id FOREIGN KEY (order_item_id) REFERENCES order_items(order_item_id),
     CONSTRAINT FK_return_request_items_exchange_variant_id FOREIGN KEY (exchange_variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_return_request_items_return_id ON return_request_items(return_id);
 CREATE INDEX IX_return_request_items_order_item_id ON return_request_items(order_item_id);
 CREATE INDEX IX_return_request_items_exchange_variant_id ON return_request_items(exchange_variant_id);
+
 GO
 -- ---- [M07 - Thanh toán] payment_methods ----
 -- Phương thức thanh toán
@@ -986,6 +974,7 @@ CREATE TABLE payment_methods (
     CONSTRAINT PK_payment_methods PRIMARY KEY (method_id),
     CONSTRAINT UQ_payment_methods_method_code UNIQUE (method_code)
 );
+
 GO
 -- ---- [M07 - Thanh toán] payments ----
 -- Thanh toán của đơn hàng
@@ -1003,9 +992,11 @@ CREATE TABLE payments (
     CONSTRAINT FK_payments_method_id FOREIGN KEY (method_id) REFERENCES payment_methods(method_id),
     CONSTRAINT CK_payments_status CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED'))
 );
+
 GO
 CREATE INDEX IX_payments_order_id ON payments(order_id);
 CREATE INDEX IX_payments_method_id ON payments(method_id);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] refunds ----
 -- Hoàn tiền
@@ -1025,10 +1016,12 @@ CREATE TABLE refunds (
     CONSTRAINT FK_refunds_payment_id FOREIGN KEY (payment_id) REFERENCES payments(payment_id),
     CONSTRAINT CK_refunds_status CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED'))
 );
+
 GO
 CREATE INDEX IX_refunds_order_id ON refunds(order_id);
 CREATE INDEX IX_refunds_return_id ON refunds(return_id);
 CREATE INDEX IX_refunds_payment_id ON refunds(payment_id);
+
 GO
 -- ---- [M06 - Đơn hàng & Đổi trả] invoices ----
 -- Hóa đơn bán hàng
@@ -1049,8 +1042,10 @@ CREATE TABLE invoices (
     CONSTRAINT FK_invoices_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT CK_invoices_status CHECK (status IN ('ISSUED', 'CANCELLED'))
 );
+
 GO
 CREATE INDEX IX_invoices_order_id ON invoices(order_id);
+
 GO
 -- ---- [M07 - Thanh toán] payment_transactions ----
 -- Giao dịch cổng thanh toán (VNPay/MoMo)
@@ -1067,8 +1062,10 @@ CREATE TABLE payment_transactions (
     CONSTRAINT FK_payment_transactions_payment_id FOREIGN KEY (payment_id) REFERENCES payments(payment_id),
     CONSTRAINT CK_payment_transactions_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'BANK', 'COD'))
 );
+
 GO
 CREATE INDEX IX_payment_transactions_payment_id ON payment_transactions(payment_id);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipping_carriers ----
 -- Đơn vị vận chuyển
@@ -1082,6 +1079,7 @@ CREATE TABLE shipping_carriers (
     CONSTRAINT PK_shipping_carriers PRIMARY KEY (carrier_id),
     CONSTRAINT UQ_shipping_carriers_carrier_code UNIQUE (carrier_code)
 );
+
 GO
 -- ---- [M07 - Thanh toán] cod_reconciliations ----
 -- Đối soát COD với đơn vị vận chuyển
@@ -1101,9 +1099,11 @@ CREATE TABLE cod_reconciliations (
     CONSTRAINT CK_cod_reconciliations_status CHECK (status IN ('PENDING', 'RECONCILED')),
     CONSTRAINT FK_cod_reconciliations_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_cod_reconciliations_carrier_id ON cod_reconciliations(carrier_id);
 CREATE INDEX IX_cod_reconciliations_created_by ON cod_reconciliations(created_by);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipping_methods ----
 -- Dịch vụ vận chuyển
@@ -1117,8 +1117,10 @@ CREATE TABLE shipping_methods (
     CONSTRAINT PK_shipping_methods PRIMARY KEY (shipping_method_id),
     CONSTRAINT FK_shipping_methods_carrier_id FOREIGN KEY (carrier_id) REFERENCES shipping_carriers(carrier_id)
 );
+
 GO
 CREATE INDEX IX_shipping_methods_carrier_id ON shipping_methods(carrier_id);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipping_fees ----
 -- Bảng phí vận chuyển
@@ -1134,9 +1136,11 @@ CREATE TABLE shipping_fees (
     CONSTRAINT FK_shipping_fees_shipping_method_id FOREIGN KEY (shipping_method_id) REFERENCES shipping_methods(shipping_method_id),
     CONSTRAINT FK_shipping_fees_zone_id FOREIGN KEY (zone_id) REFERENCES shipping_zones(zone_id)
 );
+
 GO
 CREATE INDEX IX_shipping_fees_shipping_method_id ON shipping_fees(shipping_method_id);
 CREATE INDEX IX_shipping_fees_zone_id ON shipping_fees(zone_id);
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipments ----
 -- Vận đơn
@@ -1159,11 +1163,13 @@ CREATE TABLE shipments (
     CONSTRAINT FK_shipments_shipping_method_id FOREIGN KEY (shipping_method_id) REFERENCES shipping_methods(shipping_method_id),
     CONSTRAINT CK_shipments_status CHECK (status IN ('CREATED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'FAILED', 'RETURNED'))
 );
+
 GO
 CREATE INDEX IX_shipments_order_id ON shipments(order_id);
 CREATE INDEX IX_shipments_carrier_id ON shipments(carrier_id);
 CREATE INDEX IX_shipments_shipping_method_id ON shipments(shipping_method_id);
 CREATE UNIQUE INDEX UX_shipments_tracking_code ON shipments(tracking_code) WHERE tracking_code IS NOT NULL;
+
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] shipment_tracking_events ----
 -- Hành trình vận đơn
@@ -1177,8 +1183,10 @@ CREATE TABLE shipment_tracking_events (
     CONSTRAINT PK_shipment_tracking_events PRIMARY KEY (event_id),
     CONSTRAINT FK_shipment_tracking_events_shipment_id FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
 );
+
 GO
 CREATE INDEX IX_shipment_tracking_events_shipment_id ON shipment_tracking_events(shipment_id);
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] voucher_usages ----
 -- Lịch sử dùng voucher
@@ -1194,10 +1202,12 @@ CREATE TABLE voucher_usages (
     CONSTRAINT FK_voucher_usages_user_id FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT FK_voucher_usages_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id)
 );
+
 GO
 CREATE INDEX IX_voucher_usages_voucher_id ON voucher_usages(voucher_id);
 CREATE INDEX IX_voucher_usages_user_id ON voucher_usages(user_id);
 CREATE INDEX IX_voucher_usages_order_id ON voucher_usages(order_id);
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] promotions ----
 -- Chương trình khuyến mãi
@@ -1213,6 +1223,7 @@ CREATE TABLE promotions (
     CONSTRAINT PK_promotions PRIMARY KEY (promotion_id),
     CONSTRAINT CK_promotions_promo_type CHECK (promo_type IN ('PERCENT', 'FIXED'))
 );
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] promotion_products ----
 -- Sản phẩm áp dụng khuyến mãi
@@ -1225,8 +1236,10 @@ CREATE TABLE promotion_products (
     CONSTRAINT FK_promotion_products_promotion_id FOREIGN KEY (promotion_id) REFERENCES promotions(promotion_id) ON DELETE CASCADE,
     CONSTRAINT FK_promotion_products_product_id FOREIGN KEY (product_id) REFERENCES products(product_id)
 );
+
 GO
 CREATE INDEX IX_promotion_products_product_id ON promotion_products(product_id);
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] flash_sales ----
 -- Flash sale
@@ -1239,6 +1252,7 @@ CREATE TABLE flash_sales (
     CONSTRAINT PK_flash_sales PRIMARY KEY (flash_sale_id),
     CONSTRAINT CK_flash_sales_status CHECK (status IN ('SCHEDULED', 'RUNNING', 'ENDED', 'CANCELLED'))
 );
+
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] flash_sale_items ----
 -- Sản phẩm trong flash sale
@@ -1253,9 +1267,11 @@ CREATE TABLE flash_sale_items (
     CONSTRAINT FK_flash_sale_items_flash_sale_id FOREIGN KEY (flash_sale_id) REFERENCES flash_sales(flash_sale_id) ON DELETE CASCADE,
     CONSTRAINT FK_flash_sale_items_variant_id FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
 );
+
 GO
 CREATE INDEX IX_flash_sale_items_flash_sale_id ON flash_sale_items(flash_sale_id);
 CREATE INDEX IX_flash_sale_items_variant_id ON flash_sale_items(variant_id);
+
 GO
 -- ---- [M10 - Tích điểm & Đổi quà] loyalty_accounts ----
 -- Tài khoản tích điểm
@@ -1269,8 +1285,10 @@ CREATE TABLE loyalty_accounts (
     CONSTRAINT UQ_loyalty_accounts_customer_id UNIQUE (customer_id),
     CONSTRAINT FK_loyalty_accounts_customer_id FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
 );
+
 GO
 CREATE INDEX IX_loyalty_accounts_customer_id ON loyalty_accounts(customer_id);
+
 GO
 -- ---- [M10 - Tích điểm & Đổi quà] loyalty_transactions ----
 -- Giao dịch điểm thưởng
@@ -1288,9 +1306,11 @@ CREATE TABLE loyalty_transactions (
     CONSTRAINT FK_loyalty_transactions_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT CK_loyalty_transactions_txn_type CHECK (txn_type IN ('EARN', 'REDEEM', 'EXPIRE', 'ADJUST'))
 );
+
 GO
 CREATE INDEX IX_loyalty_transactions_account_id ON loyalty_transactions(account_id);
 CREATE INDEX IX_loyalty_transactions_order_id ON loyalty_transactions(order_id);
+
 GO
 -- ---- [M10 - Tích điểm & Đổi quà] loyalty_rewards ----
 -- Quà đổi điểm
@@ -1304,8 +1324,10 @@ CREATE TABLE loyalty_rewards (
     CONSTRAINT PK_loyalty_rewards PRIMARY KEY (reward_id),
     CONSTRAINT FK_loyalty_rewards_voucher_id FOREIGN KEY (voucher_id) REFERENCES vouchers(voucher_id)
 );
+
 GO
 CREATE INDEX IX_loyalty_rewards_voucher_id ON loyalty_rewards(voucher_id);
+
 GO
 -- ---- [M10 - Tích điểm & Đổi quà] reward_redemptions ----
 -- Lịch sử đổi quà
@@ -1321,194 +1343,11 @@ CREATE TABLE reward_redemptions (
     CONSTRAINT FK_reward_redemptions_reward_id FOREIGN KEY (reward_id) REFERENCES loyalty_rewards(reward_id),
     CONSTRAINT CK_reward_redemptions_status CHECK (status IN ('COMPLETED', 'CANCELLED'))
 );
+
 GO
 CREATE INDEX IX_reward_redemptions_account_id ON reward_redemptions(account_id);
 CREATE INDEX IX_reward_redemptions_reward_id ON reward_redemptions(reward_id);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] product_reviews ----
--- Đánh giá sản phẩm
-CREATE TABLE product_reviews (
-    review_id                INT IDENTITY(1,1) NOT NULL,
-    product_id               INT NOT NULL,
-    user_id                  INT NOT NULL,
-    order_item_id            BIGINT NULL,
-    rating                   INT NOT NULL,
-    title                    NVARCHAR(150) NULL,
-    content                  NVARCHAR(2000) NULL,
-    fit_feedback             VARCHAR(20) NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_product_reviews_status DEFAULT 'PENDING',
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_product_reviews_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_product_reviews PRIMARY KEY (review_id),
-    CONSTRAINT FK_product_reviews_product_id FOREIGN KEY (product_id) REFERENCES products(product_id),
-    CONSTRAINT FK_product_reviews_user_id FOREIGN KEY (user_id) REFERENCES users(user_id),
-    CONSTRAINT FK_product_reviews_order_item_id FOREIGN KEY (order_item_id) REFERENCES order_items(order_item_id),
-    CONSTRAINT CK_product_reviews_rating_rng CHECK (rating BETWEEN 1 AND 5),
-    CONSTRAINT CK_product_reviews_fit_feedback CHECK (fit_feedback IN ('TOO_SMALL', 'TRUE_TO_SIZE', 'TOO_LARGE')),
-    CONSTRAINT CK_product_reviews_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))
-);
-GO
-CREATE INDEX IX_product_reviews_product_id ON product_reviews(product_id);
-CREATE INDEX IX_product_reviews_user_id ON product_reviews(user_id);
-CREATE INDEX IX_product_reviews_order_item_id ON product_reviews(order_item_id);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] review_media ----
--- Ảnh đánh giá
-CREATE TABLE review_media (
-    review_media_id          INT IDENTITY(1,1) NOT NULL,
-    review_id                INT NOT NULL,
-    media_url                VARCHAR(500) NOT NULL,
-    media_type               VARCHAR(10) NOT NULL CONSTRAINT DF_review_media_media_type DEFAULT 'IMAGE',
-    CONSTRAINT PK_review_media PRIMARY KEY (review_media_id),
-    CONSTRAINT FK_review_media_review_id FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE
-);
-GO
-CREATE INDEX IX_review_media_review_id ON review_media(review_id);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] review_replies ----
--- Phản hồi đánh giá của shop
-CREATE TABLE review_replies (
-    reply_id                 INT IDENTITY(1,1) NOT NULL,
-    review_id                INT NOT NULL,
-    user_id                  INT NOT NULL,
-    content                  NVARCHAR(1000) NOT NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_review_replies_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_review_replies PRIMARY KEY (reply_id),
-    CONSTRAINT FK_review_replies_review_id FOREIGN KEY (review_id) REFERENCES product_reviews(review_id),
-    CONSTRAINT FK_review_replies_user_id FOREIGN KEY (user_id) REFERENCES users(user_id)
-);
-GO
-CREATE INDEX IX_review_replies_review_id ON review_replies(review_id);
-CREATE INDEX IX_review_replies_user_id ON review_replies(user_id);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] ticket_categories ----
--- Phân loại yêu cầu hỗ trợ
-CREATE TABLE ticket_categories (
-    ticket_category_id       INT IDENTITY(1,1) NOT NULL,
-    category_name            NVARCHAR(100) NOT NULL,
-    CONSTRAINT PK_ticket_categories PRIMARY KEY (ticket_category_id)
-);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] support_tickets ----
--- Yêu cầu hỗ trợ khách hàng
-CREATE TABLE support_tickets (
-    ticket_id                INT IDENTITY(1,1) NOT NULL,
-    ticket_code              VARCHAR(20) NOT NULL,
-    customer_id              INT NULL,
-    order_id                 BIGINT NULL,
-    ticket_category_id       INT NULL,
-    subject                  NVARCHAR(200) NOT NULL,
-    priority                 VARCHAR(10) NOT NULL CONSTRAINT DF_support_tickets_priority DEFAULT 'NORMAL',
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_support_tickets_status DEFAULT 'OPEN',
-    assigned_to              INT NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_support_tickets_created_at DEFAULT GETDATE(),
-    updated_at               DATETIME2(0) NULL,
-    CONSTRAINT PK_support_tickets PRIMARY KEY (ticket_id),
-    CONSTRAINT UQ_support_tickets_ticket_code UNIQUE (ticket_code),
-    CONSTRAINT FK_support_tickets_customer_id FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
-    CONSTRAINT FK_support_tickets_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
-    CONSTRAINT FK_support_tickets_ticket_category_id FOREIGN KEY (ticket_category_id) REFERENCES ticket_categories(ticket_category_id),
-    CONSTRAINT CK_support_tickets_priority CHECK (priority IN ('LOW', 'NORMAL', 'HIGH', 'URGENT')),
-    CONSTRAINT CK_support_tickets_status CHECK (status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED')),
-    CONSTRAINT FK_support_tickets_assigned_to FOREIGN KEY (assigned_to) REFERENCES users(user_id)
-);
-GO
-CREATE INDEX IX_support_tickets_customer_id ON support_tickets(customer_id);
-CREATE INDEX IX_support_tickets_order_id ON support_tickets(order_id);
-CREATE INDEX IX_support_tickets_ticket_category_id ON support_tickets(ticket_category_id);
-CREATE INDEX IX_support_tickets_assigned_to ON support_tickets(assigned_to);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] support_ticket_messages ----
--- Tin nhắn trong ticket
-CREATE TABLE support_ticket_messages (
-    message_id               INT IDENTITY(1,1) NOT NULL,
-    ticket_id                INT NOT NULL,
-    sender_user_id           INT NULL,
-    message_content          NVARCHAR(2000) NOT NULL,
-    is_staff                 BIT NOT NULL CONSTRAINT DF_support_ticket_messages_is_staff DEFAULT 0,
-    attachment_url           VARCHAR(500) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_support_ticket_messages_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_support_ticket_messages PRIMARY KEY (message_id),
-    CONSTRAINT FK_support_ticket_messages_ticket_id FOREIGN KEY (ticket_id) REFERENCES support_tickets(ticket_id) ON DELETE CASCADE,
-    CONSTRAINT FK_support_ticket_messages_sender_user_id FOREIGN KEY (sender_user_id) REFERENCES users(user_id)
-);
-GO
-CREATE INDEX IX_support_ticket_messages_ticket_id ON support_ticket_messages(ticket_id);
-CREATE INDEX IX_support_ticket_messages_sender_user_id ON support_ticket_messages(sender_user_id);
-GO
--- ---- [M11 - Đánh giá & Hỗ trợ] faqs ----
--- Câu hỏi thường gặp
-CREATE TABLE faqs (
-    faq_id                   INT IDENTITY(1,1) NOT NULL,
-    faq_group                NVARCHAR(100) NULL,
-    question                 NVARCHAR(300) NOT NULL,
-    answer                   NVARCHAR(MAX) NOT NULL,
-    display_order            INT NOT NULL CONSTRAINT DF_faqs_display_order DEFAULT 0,
-    is_active                BIT NOT NULL CONSTRAINT DF_faqs_is_active DEFAULT 1,
-    CONSTRAINT PK_faqs PRIMARY KEY (faq_id)
-);
-GO
--- ---- [M12 - Nội dung & Marketing web] banners ----
--- Banner quảng cáo
-CREATE TABLE banners (
-    banner_id                INT IDENTITY(1,1) NOT NULL,
-    title                    NVARCHAR(150) NOT NULL,
-    image_url                VARCHAR(500) NOT NULL,
-    link_url                 VARCHAR(500) NULL,
-    banner_position          VARCHAR(30) NOT NULL CONSTRAINT DF_banners_banner_position DEFAULT 'HOME_HERO',
-    display_order            INT NOT NULL CONSTRAINT DF_banners_display_order DEFAULT 0,
-    start_date               DATETIME2(0) NULL,
-    end_date                 DATETIME2(0) NULL,
-    is_active                BIT NOT NULL CONSTRAINT DF_banners_is_active DEFAULT 1,
-    CONSTRAINT PK_banners PRIMARY KEY (banner_id),
-    CONSTRAINT CK_banners_banner_position CHECK (banner_position IN ('HOME_HERO', 'HOME_MID', 'SIDEBAR', 'POPUP'))
-);
-GO
--- ---- [M12 - Nội dung & Marketing web] blog_categories ----
--- Chuyên mục bài viết
-CREATE TABLE blog_categories (
-    blog_category_id         INT IDENTITY(1,1) NOT NULL,
-    category_name            NVARCHAR(100) NOT NULL,
-    slug                     VARCHAR(120) NOT NULL,
-    CONSTRAINT PK_blog_categories PRIMARY KEY (blog_category_id),
-    CONSTRAINT UQ_blog_categories_slug UNIQUE (slug)
-);
-GO
--- ---- [M12 - Nội dung & Marketing web] blog_posts ----
--- Bài viết / tin tức phối đồ
-CREATE TABLE blog_posts (
-    post_id                  INT IDENTITY(1,1) NOT NULL,
-    blog_category_id         INT NULL,
-    title                    NVARCHAR(200) NOT NULL,
-    slug                     VARCHAR(220) NOT NULL,
-    summary                  NVARCHAR(500) NULL,
-    content                  NVARCHAR(MAX) NULL,
-    thumbnail_url            VARCHAR(500) NULL,
-    author_id                INT NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_blog_posts_status DEFAULT 'DRAFT',
-    published_at             DATETIME2(0) NULL,
-    view_count               INT NOT NULL CONSTRAINT DF_blog_posts_view_count DEFAULT 0,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_blog_posts_created_at DEFAULT GETDATE(),
-    updated_at               DATETIME2(0) NULL,
-    CONSTRAINT PK_blog_posts PRIMARY KEY (post_id),
-    CONSTRAINT UQ_blog_posts_slug UNIQUE (slug),
-    CONSTRAINT FK_blog_posts_blog_category_id FOREIGN KEY (blog_category_id) REFERENCES blog_categories(blog_category_id),
-    CONSTRAINT FK_blog_posts_author_id FOREIGN KEY (author_id) REFERENCES users(user_id),
-    CONSTRAINT CK_blog_posts_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'))
-);
-GO
-CREATE INDEX IX_blog_posts_blog_category_id ON blog_posts(blog_category_id);
-CREATE INDEX IX_blog_posts_author_id ON blog_posts(author_id);
-GO
--- ---- [M12 - Nội dung & Marketing web] newsletter_subscribers ----
--- Đăng ký nhận bản tin
-CREATE TABLE newsletter_subscribers (
-    subscriber_id            INT IDENTITY(1,1) NOT NULL,
-    email                    VARCHAR(150) NOT NULL,
-    is_active                BIT NOT NULL CONSTRAINT DF_newsletter_subscribers_is_active DEFAULT 1,
-    subscribed_at            DATETIME2(0) NOT NULL CONSTRAINT DF_newsletter_subscribers_subscribed_at DEFAULT GETDATE(),
-    CONSTRAINT PK_newsletter_subscribers PRIMARY KEY (subscriber_id),
-    CONSTRAINT UQ_newsletter_subscribers_email UNIQUE (email)
-);
+
 GO
 -- ---- [M13 - Thông báo & Email] notification_templates ----
 -- Mẫu thông báo
@@ -1523,6 +1362,7 @@ CREATE TABLE notification_templates (
     CONSTRAINT UQ_notification_templates_template_code UNIQUE (template_code),
     CONSTRAINT CK_notification_templates_channel CHECK (channel IN ('EMAIL', 'SMS', 'PUSH', 'INAPP'))
 );
+
 GO
 -- ---- [M13 - Thông báo & Email] notifications ----
 -- Thông báo trong ứng dụng
@@ -1538,9 +1378,11 @@ CREATE TABLE notifications (
     CONSTRAINT FK_notifications_user_id FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT FK_notifications_template_id FOREIGN KEY (template_id) REFERENCES notification_templates(template_id)
 );
+
 GO
 CREATE INDEX IX_notifications_user_id ON notifications(user_id);
 CREATE INDEX IX_notifications_template_id ON notifications(template_id);
+
 GO
 -- ---- [M13 - Thông báo & Email] email_campaigns ----
 -- Chiến dịch email marketing
@@ -1561,10 +1403,12 @@ CREATE TABLE email_campaigns (
     CONSTRAINT CK_email_campaigns_status CHECK (status IN ('DRAFT', 'SCHEDULED', 'SENT', 'CANCELLED')),
     CONSTRAINT FK_email_campaigns_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_email_campaigns_template_id ON email_campaigns(template_id);
 CREATE INDEX IX_email_campaigns_target_group_id ON email_campaigns(target_group_id);
 CREATE INDEX IX_email_campaigns_created_by ON email_campaigns(created_by);
+
 GO
 -- ---- [M13 - Thông báo & Email] message_logs ----
 -- Nhật ký gửi email / SMS
@@ -1579,6 +1423,7 @@ CREATE TABLE message_logs (
     CONSTRAINT PK_message_logs PRIMARY KEY (message_log_id),
     CONSTRAINT CK_message_logs_status CHECK (status IN ('SENT', 'FAILED', 'QUEUED'))
 );
+
 GO
 -- ---- [M14 - Cửa hàng & POS] pos_sessions ----
 -- Ca bán hàng tại quầy
@@ -1597,9 +1442,11 @@ CREATE TABLE pos_sessions (
     CONSTRAINT FK_pos_sessions_cashier_id FOREIGN KEY (cashier_id) REFERENCES users(user_id),
     CONSTRAINT CK_pos_sessions_status CHECK (status IN ('OPEN', 'CLOSED'))
 );
+
 GO
 CREATE INDEX IX_pos_sessions_store_id ON pos_sessions(store_id);
 CREATE INDEX IX_pos_sessions_cashier_id ON pos_sessions(cashier_id);
+
 GO
 -- ---- [M14 - Cửa hàng & POS] cash_drawer_transactions ----
 -- Thu chi két tiền mặt
@@ -1616,9 +1463,11 @@ CREATE TABLE cash_drawer_transactions (
     CONSTRAINT CK_cash_drawer_transactions_txn_type CHECK (txn_type IN ('SALE', 'CASH_IN', 'CASH_OUT', 'REFUND')),
     CONSTRAINT FK_cash_drawer_transactions_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id)
 );
+
 GO
 CREATE INDEX IX_cash_drawer_transactions_pos_session_id ON cash_drawer_transactions(pos_session_id);
 CREATE INDEX IX_cash_drawer_transactions_order_id ON cash_drawer_transactions(order_id);
+
 GO
 -- ---- [M15 - Nhân sự] departments ----
 -- Phòng ban
@@ -1628,6 +1477,7 @@ CREATE TABLE departments (
     description              NVARCHAR(255) NULL,
     CONSTRAINT PK_departments PRIMARY KEY (department_id)
 );
+
 GO
 -- ---- [M15 - Nhân sự] positions ----
 -- Chức vụ
@@ -1637,6 +1487,7 @@ CREATE TABLE positions (
     base_salary              DECIMAL(18,0) NOT NULL CONSTRAINT DF_positions_base_salary DEFAULT 0,
     CONSTRAINT PK_positions PRIMARY KEY (position_id)
 );
+
 GO
 -- ---- [M15 - Nhân sự] employees ----
 -- Nhân viên
@@ -1663,12 +1514,14 @@ CREATE TABLE employees (
     CONSTRAINT FK_employees_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id),
     CONSTRAINT CK_employees_status CHECK (status IN ('WORKING', 'ON_LEAVE', 'RESIGNED'))
 );
+
 GO
 CREATE UNIQUE INDEX UX_employees_user_id ON employees(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX IX_employees_user_id ON employees(user_id);
 CREATE INDEX IX_employees_department_id ON employees(department_id);
 CREATE INDEX IX_employees_position_id ON employees(position_id);
 CREATE INDEX IX_employees_store_id ON employees(store_id);
+
 GO
 -- ---- [M15 - Nhân sự] work_shifts ----
 -- Ca làm việc
@@ -1679,6 +1532,7 @@ CREATE TABLE work_shifts (
     end_time                 TIME(0) NOT NULL,
     CONSTRAINT PK_work_shifts PRIMARY KEY (shift_id)
 );
+
 GO
 -- ---- [M15 - Nhân sự] employee_shifts ----
 -- Phân ca làm việc
@@ -1694,9 +1548,11 @@ CREATE TABLE employee_shifts (
     CONSTRAINT FK_employee_shifts_shift_id FOREIGN KEY (shift_id) REFERENCES work_shifts(shift_id),
     CONSTRAINT FK_employee_shifts_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id)
 );
+
 GO
 CREATE INDEX IX_employee_shifts_shift_id ON employee_shifts(shift_id);
 CREATE INDEX IX_employee_shifts_store_id ON employee_shifts(store_id);
+
 GO
 -- ---- [M15 - Nhân sự] attendance_records ----
 -- Chấm công
@@ -1712,6 +1568,7 @@ CREATE TABLE attendance_records (
     CONSTRAINT FK_attendance_records_employee_id FOREIGN KEY (employee_id) REFERENCES employees(employee_id),
     CONSTRAINT CK_attendance_records_status CHECK (status IN ('PRESENT', 'LATE', 'ABSENT', 'LEAVE'))
 );
+
 GO
 -- ---- [M16 - Tài chính & Báo cáo] expense_categories ----
 -- Loại chi phí
@@ -1720,6 +1577,7 @@ CREATE TABLE expense_categories (
     category_name            NVARCHAR(100) NOT NULL,
     CONSTRAINT PK_expense_categories PRIMARY KEY (expense_category_id)
 );
+
 GO
 -- ---- [M16 - Tài chính & Báo cáo] expenses ----
 -- Chi phí vận hành
@@ -1737,10 +1595,12 @@ CREATE TABLE expenses (
     CONSTRAINT FK_expenses_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id),
     CONSTRAINT FK_expenses_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
 );
+
 GO
 CREATE INDEX IX_expenses_expense_category_id ON expenses(expense_category_id);
 CREATE INDEX IX_expenses_store_id ON expenses(store_id);
 CREATE INDEX IX_expenses_created_by ON expenses(created_by);
+
 GO
 -- ---- [M16 - Tài chính & Báo cáo] daily_sales_summaries ----
 -- Tổng hợp doanh thu theo ngày
@@ -1758,8 +1618,10 @@ CREATE TABLE daily_sales_summaries (
     CONSTRAINT UQ_daily_sales_summaries_summary_date_channel_store_id UNIQUE (summary_date, channel, store_id),
     CONSTRAINT FK_daily_sales_summaries_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id)
 );
+
 GO
 CREATE INDEX IX_daily_sales_summaries_store_id ON daily_sales_summaries(store_id);
+
 GO
 -- ---- [M17 - Hệ thống] system_settings ----
 -- Cấu hình hệ thống
@@ -1772,6 +1634,7 @@ CREATE TABLE system_settings (
     CONSTRAINT PK_system_settings PRIMARY KEY (setting_id),
     CONSTRAINT UQ_system_settings_setting_key UNIQUE (setting_key)
 );
+
 GO
 -- ---- [M17 - Hệ thống] scheduled_jobs ----
 -- Công việc chạy ngầm theo lịch
@@ -1786,30 +1649,26 @@ CREATE TABLE scheduled_jobs (
     CONSTRAINT PK_scheduled_jobs PRIMARY KEY (job_id),
     CONSTRAINT UQ_scheduled_jobs_job_name UNIQUE (job_name)
 );
+
 GO
 -- ============================================================================
 -- DANH SÁCH BẢNG THEO MODULE
 -- M01 - Tài khoản & Phân quyền
 --    roles                        Vai trò phân quyền
---    permissions                  Danh mục quyền hạn
---    role_permissions             Gán quyền cho vai trò
 --    users                        Tài khoản đăng nhập (khách hàng + nhân viên)
 --    user_addresses               Sổ địa chỉ nhận hàng
---    password_reset_tokens        Token đặt lại mật khẩu
 --    login_histories              Lịch sử đăng nhập
 --    audit_logs                   Nhật ký thao tác hệ thống
 -- M02 - Khách hàng
 --    membership_tiers             Hạng thành viên
 --    customer_groups              Nhóm khách hàng
 --    customers                    Hồ sơ khách hàng (kể cả khách vãng lai tại quầy)
---    customer_measurements        Số đo cơ thể khách hàng (tư vấn size)
 -- M03 - Sản phẩm & Danh mục
 --    categories                   Danh mục sản phẩm (cây cha - con)
 --    collections                  Bộ sưu tập theo mùa
 --    brands                       Thương hiệu
 --    colors                       Bảng màu
 --    sizes                        Kích cỡ
---    size_chart_details           Bảng thông số size chuẩn
 --    size_recommendation_rules    Quy tắc tư vấn size tự động
 --    products                     Sản phẩm
 --    product_variants             Biến thể sản phẩm (màu x size)
@@ -1833,7 +1692,6 @@ GO
 -- M05 - Giỏ hàng & Yêu thích
 --    carts                        Giỏ hàng
 --    cart_items                   Sản phẩm trong giỏ
---    wishlists                    Sản phẩm yêu thích
 -- M06 - Đơn hàng & Đổi trả
 --    orders                       Đơn hàng
 --    order_items                  Chi tiết đơn hàng
@@ -1871,18 +1729,7 @@ GO
 --    loyalty_rewards              Quà đổi điểm
 --    reward_redemptions           Lịch sử đổi quà
 -- M11 - Đánh giá & Hỗ trợ
---    product_reviews              Đánh giá sản phẩm
---    review_media                 Ảnh đánh giá
---    review_replies               Phản hồi đánh giá của shop
---    ticket_categories            Phân loại yêu cầu hỗ trợ
---    support_tickets              Yêu cầu hỗ trợ khách hàng
---    support_ticket_messages      Tin nhắn trong ticket
---    faqs                         Câu hỏi thường gặp
 -- M12 - Nội dung & Marketing web
---    banners                      Banner quảng cáo
---    blog_categories              Chuyên mục bài viết
---    blog_posts                   Bài viết / tin tức phối đồ
---    newsletter_subscribers       Đăng ký nhận bản tin
 -- M13 - Thông báo & Email
 --    notification_templates       Mẫu thông báo
 --    notifications                Thông báo trong ứng dụng
@@ -1906,16 +1753,18 @@ GO
 -- M17 - Hệ thống
 --    system_settings              Cấu hình hệ thống
 --    scheduled_jobs               Công việc chạy ngầm theo lịch
-GO
 
+GO
 -- ============================================================================
 -- PHAN 2: TOAN BO DU LIEU CHUAN HOA DUNA_MENSWEAR (SEED & SYNC DATA)
 -- ============================================================================
 USE [DUNA_MensWear];
+
 GO
 SET NOCOUNT ON;
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
+
 GO
 -- ---- Data: roles (4 rows) ----
 SET IDENTITY_INSERT [dbo].[roles] ON;
@@ -1924,48 +1773,7 @@ INSERT INTO [dbo].[roles] ([role_id], [role_code], [role_name], [description], [
 INSERT INTO [dbo].[roles] ([role_id], [role_code], [role_name], [description], [is_active]) VALUES (3, 'STAFF', N'Nhân viên bán hàng', N'Thu ngân & tư vấn', 1);
 INSERT INTO [dbo].[roles] ([role_id], [role_code], [role_name], [description], [is_active]) VALUES (4, 'CUSTOMER', N'Khách hàng', N'Khách mua sắm trực tuyến và tại cửa hàng', 1);
 SET IDENTITY_INSERT [dbo].[roles] OFF;
-GO
--- ---- Data: permissions (11 rows) ----
-SET IDENTITY_INSERT [dbo].[permissions] ON;
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (1, 'USER_VIEW', N'Xem & quản lý tài khoản', N'M01');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (2, 'USER_LOCK', N'Khóa / mở khóa tài khoản', N'M01');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (3, 'CUSTOMER_MANAGE', N'Quản lý khách hàng & hạng VIP', N'M02');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (4, 'PRODUCT_MANAGE', N'Quản lý sản phẩm & biến thể', N'M03');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (5, 'INVENTORY_MANAGE', N'Quản lý kho & nhập hàng', N'M04');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (6, 'POS_SELL', N'Bán hàng tại quầy POS', N'M14');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (7, 'ORDER_MANAGE', N'Quản lý hóa đơn & đổi trả', N'M06');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (8, 'VOUCHER_MANAGE', N'Quản lý voucher & khuyến mãi', N'M09');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (9, 'HR_MANAGE', N'Quản lý nhân sự & chấm công', N'M15');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (10, 'FINANCE_VIEW', N'Xem báo cáo tài chính & lợi nhuận', N'M16');
-INSERT INTO [dbo].[permissions] ([permission_id], [permission_code], [permission_name], [module_name]) VALUES (11, 'SYSTEM_CONFIG', N'Cấu hình hệ thống & Job ngầm', N'M17');
-SET IDENTITY_INSERT [dbo].[permissions] OFF;
-GO
--- ---- Data: role_permissions (23 rows) ----
-SET IDENTITY_INSERT [dbo].[role_permissions] ON;
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (1, 1, 3);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (2, 1, 10);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (3, 1, 9);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (4, 1, 5);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (5, 1, 7);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (6, 1, 6);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (7, 1, 4);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (8, 1, 11);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (9, 1, 2);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (10, 1, 1);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (11, 1, 8);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (12, 2, 3);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (13, 2, 10);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (14, 2, 9);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (15, 2, 5);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (16, 2, 7);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (17, 2, 6);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (18, 2, 4);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (19, 2, 2);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (21, 2, 8);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (22, 3, 3);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (23, 3, 7);
-INSERT INTO [dbo].[role_permissions] ([role_permission_id], [role_id], [permission_id]) VALUES (24, 3, 6);
-SET IDENTITY_INSERT [dbo].[role_permissions] OFF;
+
 GO
 -- ---- Data: users (605 rows) ----
 SET IDENTITY_INSERT [dbo].[users] ON;
@@ -2169,6 +1977,7 @@ INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_n
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (198, 'khach0195@duna-member.vn', '0778044265', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Trần Bảo Sáng', NULL, 4, 'ACTIVE', 1, NULL, '2026-05-06 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (199, 'khach0196@duna-member.vn', '0931033908', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Bùi Minh Lộc', NULL, 4, 'ACTIVE', 1, NULL, '2026-05-05 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (200, 'khach0197@duna-member.vn', '0352037627', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Võ Công Lộc', NULL, 4, 'ACTIVE', 1, NULL, '2026-05-04 09:41:46.000', NULL);
+
 GO
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (201, 'khach0198@duna-member.vn', '0864041778', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Phan Quang Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-05-03 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (202, 'khach0199@duna-member.vn', '0778045173', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Lý Xuân Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-05-02 09:41:46.000', NULL);
@@ -2370,6 +2179,7 @@ INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_n
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (398, 'khach0395@duna-member.vn', '0778089665', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Trần Thanh Sáng', NULL, 4, 'ACTIVE', 1, NULL, '2026-10-13 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (399, 'khach0396@duna-member.vn', '0931068508', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Bùi Ngọc Sáng', NULL, 4, 'ACTIVE', 1, NULL, '2026-10-12 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (400, 'khach0397@duna-member.vn', '0352075827', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Võ Tuấn Lộc', NULL, 4, 'ACTIVE', 1, NULL, '2026-10-11 09:41:46.000', NULL);
+
 GO
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (401, 'khach0398@duna-member.vn', '0864083978', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Lý Hải Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-10-10 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (402, 'khach0399@duna-member.vn', '0778090573', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Hoàng Hữu Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-10-09 09:41:46.000', NULL);
@@ -2571,6 +2381,7 @@ INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_n
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (598, 'khach0595@duna-member.vn', '0778135065', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Lý Minh Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-03-27 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (599, 'khach0596@duna-member.vn', '0931103108', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Hoàng Hoàng Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-03-26 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (600, 'khach0597@duna-member.vn', '0352114027', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Ngô Công Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-03-25 09:41:46.000', NULL);
+
 GO
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (601, 'khach0598@duna-member.vn', '0864126178', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Lê Xuân Hòa', NULL, 4, 'ACTIVE', 1, NULL, '2026-03-24 09:41:46.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (602, 'khach0599@duna-member.vn', '0778135973', 'a54126ab084dee02e0d353876d89bb04347688ca817ccaa2fcf52713f0cc6a61', N'Ngô Minh Anh', NULL, 4, 'ACTIVE', 1, NULL, '2026-03-23 09:41:46.000', NULL);
@@ -2578,22 +2389,26 @@ INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_n
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (604, 'bach@duna.vn', '0918442004', '2f005e42a17da46ec51ba6f11d725e60788931a1dadd33d9cb85084fb32bb166', N'Lê Minh Bách', NULL, 3, 'ACTIVE', 1, NULL, '2026-11-17 17:27:25.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (605, 'an@duna.vn', '0918490005', '2f005e42a17da46ec51ba6f11d725e60788931a1dadd33d9cb85084fb32bb166', N'Nguyễn Kiều An', NULL, 3, 'ACTIVE', 1, NULL, '2026-11-17 17:27:25.000', NULL);
 SET IDENTITY_INSERT [dbo].[users] OFF;
+
 GO
 -- ---- Data: shipping_zones (2 rows) ----
 SET IDENTITY_INSERT [dbo].[shipping_zones] ON;
 INSERT INTO [dbo].[shipping_zones] ([zone_id], [zone_name], [description]) VALUES (1, N'Nội thành', N'Hà Nội và TP. Hồ Chí Minh');
 INSERT INTO [dbo].[shipping_zones] ([zone_id], [zone_name], [description]) VALUES (2, N'Ná»™i thÃ nh', N'HÃ  Ná»™i vÃ  TP. Há»“ ChÃ­ Minh');
 SET IDENTITY_INSERT [dbo].[shipping_zones] OFF;
+
 GO
 -- ---- Data: provinces (1 rows) ----
 SET IDENTITY_INSERT [dbo].[provinces] ON;
 INSERT INTO [dbo].[provinces] ([province_id], [province_code], [province_name], [zone_id]) VALUES (1, '01', N'Hà Nội', 1);
 SET IDENTITY_INSERT [dbo].[provinces] OFF;
+
 GO
 -- ---- Data: wards (1 rows) ----
 SET IDENTITY_INSERT [dbo].[wards] ON;
 INSERT INTO [dbo].[wards] ([ward_id], [province_id], [ward_code], [ward_name], [ward_type]) VALUES (1, 1, '00001', N'Phường Láng', 'WARD');
 SET IDENTITY_INSERT [dbo].[wards] OFF;
+
 GO
 -- ---- Data: login_histories (53 rows) ----
 SET IDENTITY_INSERT [dbo].[login_histories] ON;
@@ -2651,6 +2466,7 @@ INSERT INTO [dbo].[login_histories] ([login_id], [user_id], [email_attempt], [ip
 INSERT INTO [dbo].[login_histories] ([login_id], [user_id], [email_attempt], [ip_address], [device_info], [is_success], [fail_reason], [login_at]) VALUES (10041, 1, 'admin@duna.vn', '0:0:0:0:0:0:0:1', N'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', 1, NULL, '2026-11-18 06:42:37.000');
 INSERT INTO [dbo].[login_histories] ([login_id], [user_id], [email_attempt], [ip_address], [device_info], [is_success], [fail_reason], [login_at]) VALUES (10042, 1, 'admin@duna.vn', '0:0:0:0:0:0:0:1', N'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36', 1, NULL, '2026-11-18 07:06:53.000');
 SET IDENTITY_INSERT [dbo].[login_histories] OFF;
+
 GO
 -- ---- Data: audit_logs (3 rows) ----
 SET IDENTITY_INSERT [dbo].[audit_logs] ON;
@@ -2665,6 +2481,7 @@ diaChiHienTai=Số 100 Cầu Giấy, Hà Nội', NULL, '2026-11-17 16:01:34.000'
 INSERT INTO [dbo].[audit_logs] ([audit_id], [user_id], [action], [entity_name], [entity_id], [old_value], [new_value], [ip_address], [created_at]) VALUES (2, 1, 'HR_UPDATE', 'employees', '3', NULL, N'skibidi', NULL, '2026-11-17 16:01:34.000');
 INSERT INTO [dbo].[audit_logs] ([audit_id], [user_id], [action], [entity_name], [entity_id], [old_value], [new_value], [ip_address], [created_at]) VALUES (3, 1, 'RESET_PASSWORD', 'users', '4', NULL, N'Quản trị đặt lại mật khẩu', NULL, '2026-11-17 18:18:26.000');
 SET IDENTITY_INSERT [dbo].[audit_logs] OFF;
+
 GO
 -- ---- Data: membership_tiers (4 rows) ----
 SET IDENTITY_INSERT [dbo].[membership_tiers] ON;
@@ -2673,6 +2490,7 @@ INSERT INTO [dbo].[membership_tiers] ([tier_id], [tier_name], [min_spend], [disc
 INSERT INTO [dbo].[membership_tiers] ([tier_id], [tier_name], [min_spend], [discount_percent], [point_multiplier], [benefits]) VALUES (3, N'Vàng', 10000000, 7.00, 1.50, N'Giảm 7%, ưu đãi sinh nhật');
 INSERT INTO [dbo].[membership_tiers] ([tier_id], [tier_name], [min_spend], [discount_percent], [point_multiplier], [benefits]) VALUES (4, N'Kim Cương', 20000000, 10.00, 2.00, N'Giảm 10%, miễn phí vận chuyển toàn quốc');
 SET IDENTITY_INSERT [dbo].[membership_tiers] OFF;
+
 GO
 -- ---- Data: customer_groups (4 rows) ----
 SET IDENTITY_INSERT [dbo].[customer_groups] ON;
@@ -2681,6 +2499,7 @@ INSERT INTO [dbo].[customer_groups] ([group_id], [group_name], [description]) VA
 INSERT INTO [dbo].[customer_groups] ([group_id], [group_name], [description]) VALUES (3, N'Khách hàng công sở thân thiết', N'Nhân viên văn phòng mua sắm định kỳ đồ sơ mi, quần âu');
 INSERT INTO [dbo].[customer_groups] ([group_id], [group_name], [description]) VALUES (4, N'Khách hàng doanh nghiệp / Đồng phục', N'Đơn hàng số lượng vừa cho doanh nghiệp, nhóm sự kiện');
 SET IDENTITY_INSERT [dbo].[customer_groups] OFF;
+
 GO
 -- ---- Data: customers (600 rows) ----
 SET IDENTITY_INSERT [dbo].[customers] ON;
@@ -2884,6 +2703,7 @@ INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (198, 201, 'KH000198', N'Phan Quang Hòa', '0864041778', 'khach0198@duna-member.vn', 'MALE', '1989-09-30', 1, 3, 1738800, 1, 1, '2026-05-03 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (199, 202, 'KH000199', N'Lý Xuân Hòa', '0778045173', 'khach0199@duna-member.vn', 'MALE', '1989-09-01', 1, 1, 1717200, 1, 1, '2026-05-02 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (200, 203, 'KH000200', N'Hoàng Ngọc Hòa', '0931034600', 'khach0200@duna-member.vn', 'FEMALE', '1989-08-03', 3, 2, 16675200, 4, 1, '2026-05-01 09:41:46.000', '2026-11-17 17:27:26.000');
+
 GO
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (201, 204, 'KH000201', N'Lý Hoàng Anh', '0352038391', 'khach0201@duna-member.vn', 'MALE', '1989-07-05', 2, 3, 5086800, 2, 1, '2026-04-30 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (202, 205, 'KH000202', N'Hoàng Quang Anh', '0864042622', 'khach0202@duna-member.vn', 'MALE', '1989-06-06', 1, 2, 1652400, 1, 1, '2026-04-29 09:41:46.000', '2026-11-17 17:27:26.000');
@@ -3085,6 +2905,7 @@ INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (398, 401, 'KH000398', N'Lý Hải Hòa', '0864083978', 'khach0398@duna-member.vn', 'MALE', '2003-12-26', 1, 2, 972000, 1, 1, '2026-10-10 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (399, 402, 'KH000399', N'Hoàng Hữu Hòa', '0778090573', 'khach0399@duna-member.vn', 'MALE', '2003-11-27', 1, 3, 502200, 1, 1, '2026-10-09 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (400, 403, 'KH000400', N'Ngô Hải Anh', '0931069200', 'khach0400@duna-member.vn', 'MALE', '2003-10-29', 3, 2, 16588800, 4, 1, '2026-10-08 09:41:46.000', '2026-11-17 17:27:26.000');
+
 GO
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (401, 404, 'KH000401', N'Lê Hữu Anh', '0352076591', 'khach0401@duna-member.vn', 'MALE', '2003-09-30', 2, 1, 5734800, 2, 1, '2026-10-07 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (402, 405, 'KH000402', N'Đỗ Văn Bình', '0864084822', 'khach0402@duna-member.vn', 'MALE', '2003-09-01', 1, 3, 1350000, 1, 1, '2026-10-06 09:41:46.000', '2026-11-17 17:27:26.000');
@@ -3286,13 +3107,10 @@ INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (598, 601, 'KH000598', N'Lê Xuân Hòa', '0864126178', 'khach0598@duna-member.vn', 'MALE', '1988-02-08', 1, 2, 2106000, 1, 1, '2026-03-24 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (599, 602, 'KH000599', N'Ngô Minh Anh', '0778135973', 'khach0599@duna-member.vn', 'MALE', '1988-01-10', 1, 1, 2246400, 1, 1, '2026-03-23 09:41:46.000', '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[customers] ([customer_id], [user_id], [customer_code], [full_name], [phone], [email], [gender], [birth_date], [tier_id], [group_id], [total_spent], [total_orders], [is_active], [created_at], [updated_at]) VALUES (600, 603, 'KH000600', N'Lê Hoàng Anh', '0931103800', 'khach0600@duna-member.vn', 'MALE', '1987-12-12', 3, 4, 13124160, 4, 1, '2026-03-22 09:41:46.000', '2026-11-17 17:27:26.000');
+
 GO
 SET IDENTITY_INSERT [dbo].[customers] OFF;
-GO
--- ---- Data: customer_measurements (1 rows) ----
-SET IDENTITY_INSERT [dbo].[customer_measurements] ON;
-INSERT INTO [dbo].[customer_measurements] ([measurement_id], [customer_id], [height_cm], [weight_kg], [chest_cm], [waist_cm], [hip_cm], [shoulder_cm], [measured_at]) VALUES (1, 1, 172.0, 66.0, 94.0, 78.0, 96.0, 44.0, '2026-11-17 18:18:27.000');
-SET IDENTITY_INSERT [dbo].[customer_measurements] OFF;
+
 GO
 -- ---- Data: categories (14 rows) ----
 SET IDENTITY_INSERT [dbo].[categories] ON;
@@ -3311,6 +3129,7 @@ INSERT INTO [dbo].[categories] ([category_id], [category_name], [slug], [parent_
 INSERT INTO [dbo].[categories] ([category_id], [category_name], [slug], [parent_id], [description], [image_url], [display_order], [is_active]) VALUES (13, N'Quần Âu Công Sở', 'quan-au-cong-so', 3, N'Quần tây công sở co giãn thanh lịch', NULL, 1, 1);
 INSERT INTO [dbo].[categories] ([category_id], [category_name], [slug], [parent_id], [description], [image_url], [display_order], [is_active]) VALUES (14, N'Quần Khaki Chinos', 'quan-khaki-chinos', 3, N'Quần khaki ống đứng & slim fit mặc hằng ngày', NULL, 2, 1);
 SET IDENTITY_INSERT [dbo].[categories] OFF;
+
 GO
 -- ---- Data: collections (3 rows) ----
 SET IDENTITY_INSERT [dbo].[collections] ON;
@@ -3318,6 +3137,7 @@ INSERT INTO [dbo].[collections] ([collection_id], [collection_name], [season], [
 INSERT INTO [dbo].[collections] ([collection_id], [collection_name], [season], [banner_image_url], [description], [start_date], [end_date], [is_active]) VALUES (2, N'Thu Đông Ấm Áp 2026', 'FALL_WINTER', NULL, N'Áo khoác, len, blazer giữ ấm phong cách tối giản', '2026-09-01', '2027-02-28', 1);
 INSERT INTO [dbo].[collections] ([collection_id], [collection_name], [season], [banner_image_url], [description], [start_date], [end_date], [is_active]) VALUES (3, N'Công Sở Chuẩn Mực', 'ALL_SEASON', NULL, N'Sơ mi chống nhăn, quần âu sidetab mặc quanh năm', '2026-01-01', '2026-12-31', 1);
 SET IDENTITY_INSERT [dbo].[collections] OFF;
+
 GO
 -- ---- Data: brands (4 rows) ----
 SET IDENTITY_INSERT [dbo].[brands] ON;
@@ -3326,6 +3146,7 @@ INSERT INTO [dbo].[brands] ([brand_id], [brand_name], [logo_url], [description])
 INSERT INTO [dbo].[brands] ([brand_id], [brand_name], [logo_url], [description]) VALUES (3, N'DUNA Casual', NULL, N'Dòng trang phục dạo phố năng động hằng ngày');
 INSERT INTO [dbo].[brands] ([brand_id], [brand_name], [logo_url], [description]) VALUES (4, N'DUNA Active', NULL, N'Dòng thể thao co giãn 4 chiều thoáng khí');
 SET IDENTITY_INSERT [dbo].[brands] OFF;
+
 GO
 -- ---- Data: colors (11 rows) ----
 SET IDENTITY_INSERT [dbo].[colors] ON;
@@ -3341,6 +3162,7 @@ INSERT INTO [dbo].[colors] ([color_id], [color_name], [hex_code], [color_group])
 INSERT INTO [dbo].[colors] ([color_id], [color_name], [hex_code], [color_group]) VALUES (10, N'Xanh Navy', '#0F1E36', 'BLUE');
 INSERT INTO [dbo].[colors] ([color_id], [color_name], [hex_code], [color_group]) VALUES (11, N'Äen', '#141B26', 'BLACK');
 SET IDENTITY_INSERT [dbo].[colors] OFF;
+
 GO
 -- ---- Data: sizes (15 rows) ----
 SET IDENTITY_INSERT [dbo].[sizes] ON;
@@ -3360,11 +3182,13 @@ INSERT INTO [dbo].[sizes] ([size_id], [size_code], [category_type], [display_ord
 INSERT INTO [dbo].[sizes] ([size_id], [size_code], [category_type], [display_order]) VALUES (14, '52', 'SUIT', 4);
 INSERT INTO [dbo].[sizes] ([size_id], [size_code], [category_type], [display_order]) VALUES (15, 'FREE', 'ACCESSORY', 1);
 SET IDENTITY_INSERT [dbo].[sizes] OFF;
+
 GO
 -- ---- Data: size_recommendation_rules (1 rows) ----
 SET IDENTITY_INSERT [dbo].[size_recommendation_rules] ON;
 INSERT INTO [dbo].[size_recommendation_rules] ([rule_id], [category_id], [form_fit], [height_min], [height_max], [weight_min], [weight_max], [recommended_size_id]) VALUES (1, 1, 'SLIM_FIT', 170.0, 176.0, 62.0, 68.0, 1);
 SET IDENTITY_INSERT [dbo].[size_recommendation_rules] OFF;
+
 GO
 -- ---- Data: products (100 rows) ----
 SET IDENTITY_INSERT [dbo].[products] ON;
@@ -3469,6 +3293,7 @@ INSERT INTO [dbo].[products] ([product_id], [product_code], [product_name], [slu
 INSERT INTO [dbo].[products] ([product_id], [product_code], [product_name], [slug], [category_id], [collection_id], [brand_id], [base_price], [cost_price], [material_info], [form_fit], [description], [care_instructions], [is_featured], [is_active], [view_count], [sold_count], [created_at], [updated_at]) VALUES (99, 'SP099', N'Cà Vạt Lụa Dệt Bản Nhỏ 6cm Xanh Navy', 'ca-vat-lua-det-ban-nho-6cm-xanh-navy', 10, 3, 2, 220000, 95000, N'Lụa tổng hợp cao cấp chống nhăn', 'SLIM_FIT', N'Bản 6cm hiện đại trẻ trung, phù hợp sơ mi cổ nhọn và vest slim', N'Giặt nhẹ ở nhiệt độ thường, không dùng chất tẩy mạnh, ủi nhiệt độ trung bình', 0, 1, 306, 31, '2026-11-17 09:42:13.000', NULL);
 INSERT INTO [dbo].[products] ([product_id], [product_code], [product_name], [slug], [category_id], [collection_id], [brand_id], [base_price], [cost_price], [material_info], [form_fit], [description], [care_instructions], [is_featured], [is_active], [view_count], [sold_count], [created_at], [updated_at]) VALUES (100, 'SP100', N'Hộp 5 Đôi Tất Cổ Trung Khử Mùi Bamboo', 'hop-5-doi-tat-co-trung-khu-mui-bamboo', 10, 3, 1, 180000, 75000, N'80% Sợi Tre Bamboo, 17% Poly, 3% Spandex', 'REGULAR_FIT', N'Thoáng khí kháng khuẩn hạn chế mùi hôi khi mang giày da cả ngày', N'Giặt nhẹ ở nhiệt độ thường, không dùng chất tẩy mạnh, ủi nhiệt độ trung bình', 0, 1, 330, 40, '2026-11-17 09:42:13.000', NULL);
 SET IDENTITY_INSERT [dbo].[products] OFF;
+
 GO
 -- ---- Data: product_variants (569 rows) ----
 SET IDENTITY_INSERT [dbo].[product_variants] ON;
@@ -3672,6 +3497,7 @@ INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [s
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (198, 63, 4, 3, 'SP063-GRY-L', '893606304030', 460000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (199, 63, 5, 3, 'SP063-BGE-L', '893606305031', 460000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (200, 64, 1, 3, 'SP064-WHT-L', '893606401038', 450000, 1);
+
 GO
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (201, 64, 5, 3, 'SP064-BGE-L', '893606405032', 450000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (202, 65, 1, 3, 'SP065-WHT-L', '893606501039', 420000, 1);
@@ -3873,6 +3699,7 @@ INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [s
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (398, 80, 1, 7, 'SP080-WHT-30', '893608001078', 430000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (399, 80, 2, 7, 'SP080-NVY-30', '893608002079', 430000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (400, 85, 1, 7, 'SP085-WHT-30', '893608501073', 540000, 1);
+
 GO
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (401, 85, 2, 7, 'SP085-NVY-30', '893608502074', 540000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (402, 86, 2, 7, 'SP086-NVY-30', '893608602075', 465000, 1);
@@ -4044,21 +3871,25 @@ INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [s
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (568, 100, 1, 15, 'SP100-WHT-FREE', '893610001156', 180000, 1);
 INSERT INTO [dbo].[product_variants] ([variant_id], [product_id], [color_id], [size_id], [sku], [barcode], [price], [is_active]) VALUES (569, 100, 2, 15, 'SP100-NVY-FREE', '893610002157', 180000, 1);
 SET IDENTITY_INSERT [dbo].[product_variants] OFF;
+
 GO
 -- ---- Data: product_media (1 rows) ----
 SET IDENTITY_INSERT [dbo].[product_media] ON;
 INSERT INTO [dbo].[product_media] ([media_id], [product_id], [color_id], [media_type], [media_url], [is_primary], [display_order], [created_at]) VALUES (1, 1, NULL, 'IMAGE', 'img/duna-logo.png', 1, 2, '2026-11-17 18:18:28.000');
 SET IDENTITY_INSERT [dbo].[product_media] OFF;
+
 GO
 -- ---- Data: price_histories (1 rows) ----
 SET IDENTITY_INSERT [dbo].[price_histories] ON;
 INSERT INTO [dbo].[price_histories] ([price_history_id], [product_id], [old_price], [new_price], [changed_by], [reason], [changed_at]) VALUES (1, 1, 390000, 390000, 1, N'Cập nhật giá niêm yết', '2026-11-17 18:18:28.000');
 SET IDENTITY_INSERT [dbo].[price_histories] OFF;
+
 GO
 -- ---- Data: warehouses (1 rows) ----
 SET IDENTITY_INSERT [dbo].[warehouses] ON;
 INSERT INTO [dbo].[warehouses] ([warehouse_id], [warehouse_code], [warehouse_name], [address], [phone], [is_active]) VALUES (1, 'KHO-HN01', N'Kho Tổng Hà Nội', N'Số 100 Cầu Giấy, Hà Nội', '0243111222', 1);
 SET IDENTITY_INSERT [dbo].[warehouses] OFF;
+
 GO
 -- ---- Data: inventories (569 rows) ----
 SET IDENTITY_INSERT [dbo].[inventories] ON;
@@ -4262,6 +4093,7 @@ INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (198, 198, 1, 41, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (199, 199, 1, 48, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (200, 200, 1, 55, 0, 5, '2026-11-17 09:42:13.000');
+
 GO
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (201, 201, 1, 62, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (202, 202, 1, 69, 0, 5, '2026-11-17 09:42:13.000');
@@ -4463,6 +4295,7 @@ INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (398, 398, 1, 81, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (399, 399, 1, 4, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (400, 400, 1, 95, 0, 5, '2026-11-17 09:42:13.000');
+
 GO
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (401, 401, 1, 17, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (402, 402, 1, 24, 0, 5, '2026-11-17 09:42:13.000');
@@ -4634,6 +4467,7 @@ INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (568, 568, 1, 81, 0, 5, '2026-11-17 09:42:13.000');
 INSERT INTO [dbo].[inventories] ([inventory_id], [variant_id], [warehouse_id], [stock_quantity], [reserved_quantity], [low_stock_threshold], [updated_at]) VALUES (569, 569, 1, 88, 0, 5, '2026-11-17 09:42:13.000');
 SET IDENTITY_INSERT [dbo].[inventories] OFF;
+
 GO
 -- ---- Data: vouchers (5 rows) ----
 SET IDENTITY_INSERT [dbo].[vouchers] ON;
@@ -4643,11 +4477,13 @@ INSERT INTO [dbo].[vouchers] ([voucher_id], [voucher_code], [voucher_name], [dis
 INSERT INTO [dbo].[vouchers] ([voucher_id], [voucher_code], [voucher_name], [discount_type], [discount_value], [max_discount_amount], [min_order_value], [usage_limit], [per_user_limit], [used_count], [start_date], [end_date], [is_active]) VALUES (8, 'DUNA200', N'Khuyến mãi đơn công sở từ 1.2 Triệu', 'FIXED', 200000, 200000, 1200000, 60, 2, 1, '2026-01-01 00:00:00.000', '2027-06-30 00:00:00.000', 1);
 INSERT INTO [dbo].[vouchers] ([voucher_id], [voucher_code], [voucher_name], [discount_type], [discount_value], [max_discount_amount], [min_order_value], [usage_limit], [per_user_limit], [used_count], [start_date], [end_date], [is_active]) VALUES (9, 'WELCOME10', N'Chào mừng khách hàng mới giảm 10%', 'PERCENT', 10, 200000, 300000, 100, 1, 0, '2026-01-01 00:00:00.000', '2027-06-30 00:00:00.000', 1);
 SET IDENTITY_INSERT [dbo].[vouchers] OFF;
+
 GO
 -- ---- Data: stores (1 rows) ----
 SET IDENTITY_INSERT [dbo].[stores] ON;
 INSERT INTO [dbo].[stores] ([store_id], [store_code], [store_name], [address], [province_id], [phone], [open_time], [close_time], [warehouse_id], [is_active]) VALUES (1, 'CH-HN01', N'DUNA Cầu Giấy', N'Số 100 Cầu Giấy, Hà Nội', 1, '0243111222', '08:30:00', '21:30:00', 1, 1);
 SET IDENTITY_INSERT [dbo].[stores] OFF;
+
 GO
 -- ---- Data: orders (1017 rows) ----
 SET IDENTITY_INSERT [dbo].[orders] ON;
@@ -4851,6 +4687,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (204, 'DN260712-1201', 120, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Trần Thanh Hiếu', '0931020760', N'Tại cửa hàng DUNA', NULL, NULL, 5180000, 0, 0, 414400, 5594400, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-07-12 14:30:00.000', '2026-07-12 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (205, 'DN260705-1202', 120, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Trần Thanh Hiếu', '0931020760', N'Tại cửa hàng DUNA', NULL, NULL, 5440000, 0, 0, 435200, 5875200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-07-05 14:30:00.000', '2026-07-05 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (206, 'DN260628-1203', 120, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Trần Thanh Hiếu', '0931020760', N'Tại cửa hàng DUNA', NULL, NULL, 3360000, 0, 0, 268800, 3628800, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-06-28 14:30:00.000', '2026-06-28 14:30:00.000', NULL);
+
 GO
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (207, 'DN260621-1204', 120, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Trần Thanh Hiếu', '0931020760', N'Tại cửa hàng DUNA', NULL, NULL, 3440000, 0, 0, 275200, 3715200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-06-21 14:30:00.000', '2026-06-21 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (208, 'DN260711-1211', 121, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Bùi Ngọc Hiếu', '0352023111', N'Tại cửa hàng DUNA', NULL, NULL, 2150000, 0, 0, 172000, 2322000, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-07-11 14:30:00.000', '2026-07-11 14:30:00.000', NULL);
@@ -5052,6 +4889,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (404, 'DN260310-2372', 237, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Đặng Văn Lâm', '0352045267', N'Tại cửa hàng DUNA', NULL, NULL, 4350000, 0, 0, 348000, 4698000, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-10 14:30:00.000', '2026-03-10 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (405, 'DN260303-2373', 237, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Đặng Văn Lâm', '0352045267', N'Tại cửa hàng DUNA', NULL, NULL, 3120000, 0, 0, 249600, 3369600, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-03 14:30:00.000', '2026-03-03 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (406, 'DN260316-2381', 238, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Vũ Gia Lâm', '0864050218', N'Tại cửa hàng DUNA', NULL, NULL, 2240000, 0, 0, 179200, 2419200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-16 14:30:00.000', '2026-03-16 14:30:00.000', NULL);
+
 GO
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (407, 'DN260315-2391', 239, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Huỳnh Minh Long', '0778054253', N'Tại cửa hàng DUNA', NULL, NULL, 1450000, 0, 0, 116000, 1566000, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-15 14:30:00.000', '2026-03-15 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (408, 'DN260314-2401', 240, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Dương Bảo Long', '0931041520', N'Tại cửa hàng DUNA', NULL, NULL, 5800000, 0, 0, 464000, 6264000, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-14 14:30:00.000', '2026-03-14 14:30:00.000', NULL);
@@ -5253,6 +5091,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (604, 'DN260807-3541', 354, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Lý Quang Phúc', '0864074694', N'Tại cửa hàng DUNA', NULL, NULL, 390000, 0, 0, 31200, 421200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-07 14:30:00.000', '2026-08-07 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (605, 'DN260806-3551', 355, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Hoàng Thanh Phúc', '0778080585', N'Tại cửa hàng DUNA', NULL, NULL, 440000, 0, 0, 35200, 475200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-06 14:30:00.000', '2026-08-06 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (606, 'DN260805-3561', 356, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Ngô Ngọc Phúc', '0931061588', N'Tại cửa hàng DUNA', NULL, NULL, 299000, 0, 0, 23920, 322920, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-05 14:30:00.000', '2026-08-05 14:30:00.000', NULL);
+
 GO
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (607, 'DN260804-3571', 357, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Lê Thị Phúc', '0352068187', N'Tại cửa hàng DUNA', NULL, NULL, 2800000, 0, 0, 224000, 3024000, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-04 14:30:00.000', '2026-08-04 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (608, 'DN260728-3572', 357, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Lê Thị Phúc', '0352068187', N'Tại cửa hàng DUNA', NULL, NULL, 2920000, 0, 0, 233600, 3153600, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-07-28 14:30:00.000', '2026-07-28 14:30:00.000', NULL);
@@ -5454,6 +5293,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (804, 'DN260411-4721', 472, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Phan Công Tiến', '0931081656', N'Tại cửa hàng DUNA', NULL, NULL, 1120000, 0, 0, 89600, 1209600, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-04-11 14:30:00.000', '2026-04-11 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (805, 'DN260410-4731', 473, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Lý Hoàng Toàn', '0352090343', N'Tại cửa hàng DUNA', NULL, NULL, 4000000, 0, 0, 320000, 4320000, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-04-10 14:30:00.000', '2026-04-10 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (806, 'DN260403-4732', 473, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Lý Hoàng Toàn', '0352090343', N'Tại cửa hàng DUNA', NULL, NULL, 2480000, 0, 0, 198400, 2678400, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-04-03 14:30:00.000', '2026-04-03 14:30:00.000', NULL);
+
 GO
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (807, 'DN260327-4733', 473, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Lý Hoàng Toàn', '0352090343', N'Tại cửa hàng DUNA', NULL, NULL, 4560000, 0, 0, 364800, 4924800, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-03-27 14:30:00.000', '2026-03-27 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (808, 'DN260409-4741', 474, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Hoàng Quang Toàn', '0864100014', N'Tại cửa hàng DUNA', NULL, NULL, 1060000, 0, 0, 84800, 1144800, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-04-09 14:30:00.000', '2026-04-09 14:30:00.000', NULL);
@@ -5655,6 +5495,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1004, 'DN260901-5891', 589, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Dương Tuấn Vũ', '0352112499', N'Tại cửa hàng DUNA', NULL, NULL, 3920000, 0, 0, 313600, 4233600, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-09-01 14:30:00.000', '2026-09-01 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1005, 'DN260825-5892', 589, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Dương Tuấn Vũ', '0352112499', N'Tại cửa hàng DUNA', NULL, NULL, 4250000, 0, 0, 340000, 4590000, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-25 14:30:00.000', '2026-08-25 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1006, 'DN260831-5901', 590, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Phạm Hải Vũ', '0864124490', N'Tại cửa hàng DUNA', NULL, NULL, 2030000, 0, 0, 162400, 2192400, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-31 14:30:00.000', '2026-08-31 14:30:00.000', NULL);
+
 GO
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1007, 'DN260830-5911', 591, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Trần Văn Sáng', '0778134157', N'Tại cửa hàng DUNA', NULL, NULL, 2220000, 0, 0, 177600, 2397600, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-30 14:30:00.000', '2026-08-30 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1008, 'DN260829-5921', 592, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Bùi Hữu Sáng', '0931102416', N'Tại cửa hàng DUNA', NULL, NULL, 2040000, 0, 0, 163200, 2203200, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-29 14:30:00.000', '2026-08-29 14:30:00.000', NULL);
@@ -5674,6 +5515,7 @@ INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], 
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1022, 'DN260807-6003', 600, NULL, 1, 'POS', 'COMPLETED', 'PAID', N'Lê Hoàng Anh', '0931103800', N'Tại cửa hàng DUNA', NULL, NULL, 2800000, 0, 0, 224000, 3024000, NULL, 2, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-08-07 14:30:00.000', '2026-08-07 14:30:00.000', NULL);
 INSERT INTO [dbo].[orders] ([order_id], [order_code], [customer_id], [user_id], [store_id], [channel], [status], [payment_status], [receiver_name], [receiver_phone], [shipping_address], [province_id], [ward_id], [subtotal], [discount_amount], [shipping_fee], [tax_amount], [total_amount], [voucher_id], [handled_by], [note], [ordered_at], [created_at], [updated_at]) VALUES (1023, 'DN260731-6004', 600, NULL, 1, 'WEB', 'COMPLETED', 'PAID', N'Lê Hoàng Anh', '0931103800', N'Tại cửa hàng DUNA', NULL, NULL, 3920000, 0, 0, 313600, 4233600, NULL, 3, N'Đơn hàng đồng bộ lịch sử mua sắm DUNA', '2026-07-31 14:30:00.000', '2026-07-31 14:30:00.000', NULL);
 SET IDENTITY_INSERT [dbo].[orders] OFF;
+
 GO
 -- ---- Data: order_items (1019 rows) ----
 SET IDENTITY_INSERT [dbo].[order_items] ON;
@@ -5877,6 +5719,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (205, 202, 271, N'Áo Khoác Gió Siêu Nhẹ Chống UV Xám Bạc (Đen / XL)', 'SP031-BLK-XL', 2, 490000, 0, 980000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (206, 203, 278, N'Áo Khoác Cardigan Nỉ Khuy Cài Đen (Xám Tro / XL)', 'SP038-GRY-XL', 2, 520000, 0, 1040000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (207, 204, 285, N'Áo Khoác Denim Cổ Điển Xanh Indigo (Đen / XL)', 'SP041-BLK-XL', 7, 740000, 0, 5180000);
+
 GO
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (208, 205, 298, N'Áo Khoác Bomber Gió 2 Lớp Trượt Nước Đen (Trắng / XL)', 'SP049-WHT-XL', 8, 680000, 0, 5440000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (209, 206, 311, N'Áo Polo Dệt Kim Tay Ngắn Nâu Cà Phê (Đen / XL)', 'SP061-BLK-XL', 8, 420000, 0, 3360000);
@@ -6078,6 +5921,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (405, 402, 528, N'Quần Âu Kẻ Sọc Mờ Công Sở Than Chì (Trắng / 32)', 'SP085-WHT-32', 3, 540000, 0, 1620000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (406, 403, 535, N'Quần Jeans Đen Tuyền Không Phai Stay Black (Be Kaki / 32)', 'SP089-BGE-32', 8, 540000, 0, 4320000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (407, 404, 548, N'Áo Vest Công Sở 2 Lớp Đen Tuyền (Trắng / 48)', 'SP094-WHT-48', 3, 1450000, 0, 4350000);
+
 GO
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (408, 405, 561, N'Thắt Lưng Da Bò Thật Khóa Tự Động Đen (Đen / FREE)', 'SP096-BLK-FREE', 8, 390000, 0, 3120000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (409, 406, 542, N'Áo Blazer Không Lót Mùa Hè Linen Be (Đen / 48)', 'SP032-BLK-48', 2, 1120000, 0, 2240000);
@@ -6279,6 +6123,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (605, 602, 222, N'Áo Thun Cổ Tròn Cotton Compact Trắng (Xanh Navy / L)', 'SP081-NVY-L', 8, 220000, 0, 1760000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (606, 603, 235, N'Áo Sơ Mi Oxford Trắng DUNA (Đen / XL)', 'SP001-BLK-XL', 8, 390000, 0, 3120000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (607, 604, 216, N'Áo Polo Mercerized Cotton Bóng Mịn Be (Đen / L)', 'SP072-BLK-L', 1, 390000, 0, 390000);
+
 GO
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (608, 605, 223, N'Áo Thun Cổ Tròn Cotton Compact Trắng (Đen / L)', 'SP081-BLK-L', 2, 220000, 0, 440000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (609, 606, 230, N'Áo Thun Lót Cổ Tròn Pack Đôi Tiết Kiệm (Đen / L)', 'SP087-BLK-L', 1, 299000, 0, 299000);
@@ -6480,6 +6325,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (805, 802, 459, N'Quần Tây Cạp Chun Giấu Dây Rút Xám Tro (Xám Tro / 31)', 'SP077-GRY-31', 2, 470000, 0, 940000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (806, 803, 466, N'Quần Khaki Cạp Cao Không Ly Xanh Navy (Xanh Navy / 31)', 'SP086-NVY-31', 2, 465000, 0, 930000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (807, 804, 473, N'Quần Jeans Straight Fit Xanh Bụi Cổ Điển (Xanh Navy / 31)', 'SP090-NVY-31', 2, 560000, 0, 1120000);
+
 GO
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (808, 805, 480, N'Quần Âu Ống Đứng Dài Chuẩn Trắng Kem (Xám Tro / 32)', 'SP018-GRY-32', 8, 500000, 0, 4000000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (809, 806, 493, N'Quần Short Kaki Cạp Chun Dây Rút Xanh Navy (Đen / 32)', 'SP026-BLK-32', 8, 310000, 0, 2480000);
@@ -6681,6 +6527,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1005, 1002, 166, N'Áo Khoác Phao Trần Bông Siêu Nhẹ Navy (Trắng / L)', 'SP040-WHT-L', 6, 850000, 0, 5100000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1006, 1003, 147, N'Áo Thun Cổ Tim Thanh Lịch Xám Tro (Đen / L)', 'SP016-BLK-L', 8, 230000, 0, 1840000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1007, 1004, 154, N'Áo Khoác Gió Siêu Nhẹ Chống UV Xám Bạc (Xanh Navy / L)', 'SP031-NVY-L', 8, 490000, 0, 3920000);
+
 GO
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1008, 1005, 167, N'Áo Khoác Phao Trần Bông Siêu Nhẹ Navy (Xanh Navy / L)', 'SP040-NVY-L', 5, 850000, 0, 4250000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1009, 1006, 161, N'Áo Thể Thao Dài Tay Giữ Nhiệt Compression Đen (Đen / L)', 'SP036-BLK-L', 7, 290000, 0, 2030000);
@@ -6702,6 +6549,7 @@ INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [pro
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1025, 1022, 257, N'Áo Polo Oversize Vai Rơi Dạo Phố Be (Xám Tro / XL)', 'SP012-GRY-XL', 8, 350000, 0, 2800000);
 INSERT INTO [dbo].[order_items] ([order_item_id], [order_id], [variant_id], [product_name], [sku], [quantity], [unit_price], [discount_amount], [line_total]) VALUES (1026, 1023, 270, N'Áo Khoác Gió Siêu Nhẹ Chống UV Xám Bạc (Xanh Navy / XL)', 'SP031-NVY-XL', 8, 490000, 0, 3920000);
 SET IDENTITY_INSERT [dbo].[order_items] OFF;
+
 GO
 -- ---- Data: payment_methods (3 rows) ----
 SET IDENTITY_INSERT [dbo].[payment_methods] ON;
@@ -6709,6 +6557,7 @@ INSERT INTO [dbo].[payment_methods] ([method_id], [method_code], [method_name], 
 INSERT INTO [dbo].[payment_methods] ([method_id], [method_code], [method_name], [is_online], [display_order], [is_active]) VALUES (2, 'VNPAY', N'Cổng thanh toán VNPay', 1, 2, 1);
 INSERT INTO [dbo].[payment_methods] ([method_id], [method_code], [method_name], [is_online], [display_order], [is_active]) VALUES (3, 'MOMO', N'Ví điện tử MoMo', 1, 3, 1);
 SET IDENTITY_INSERT [dbo].[payment_methods] OFF;
+
 GO
 -- ---- Data: payments (1017 rows) ----
 SET IDENTITY_INSERT [dbo].[payments] ON;
@@ -6912,6 +6761,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (204, 204, 1, 5594400, 'SUCCESS', NULL, '2026-07-12 14:30:00.000', '2026-07-12 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (205, 205, 2, 5875200, 'SUCCESS', NULL, '2026-07-05 14:30:00.000', '2026-07-05 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (206, 206, 1, 3628800, 'SUCCESS', NULL, '2026-06-28 14:30:00.000', '2026-06-28 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (207, 207, 2, 3715200, 'SUCCESS', NULL, '2026-06-21 14:30:00.000', '2026-06-21 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (208, 208, 2, 2322000, 'SUCCESS', NULL, '2026-07-11 14:30:00.000', '2026-07-11 14:30:00.000');
@@ -7113,6 +6963,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (404, 404, 1, 4698000, 'SUCCESS', NULL, '2026-03-10 14:30:00.000', '2026-03-10 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (405, 405, 2, 3369600, 'SUCCESS', NULL, '2026-03-03 14:30:00.000', '2026-03-03 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (406, 406, 1, 2419200, 'SUCCESS', NULL, '2026-03-16 14:30:00.000', '2026-03-16 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (407, 407, 2, 1566000, 'SUCCESS', NULL, '2026-03-15 14:30:00.000', '2026-03-15 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (408, 408, 1, 6264000, 'SUCCESS', NULL, '2026-03-14 14:30:00.000', '2026-03-14 14:30:00.000');
@@ -7314,6 +7165,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (604, 604, 1, 421200, 'SUCCESS', NULL, '2026-08-07 14:30:00.000', '2026-08-07 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (605, 605, 2, 475200, 'SUCCESS', NULL, '2026-08-06 14:30:00.000', '2026-08-06 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (606, 606, 1, 322920, 'SUCCESS', NULL, '2026-08-05 14:30:00.000', '2026-08-05 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (607, 607, 2, 3024000, 'SUCCESS', NULL, '2026-08-04 14:30:00.000', '2026-08-04 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (608, 608, 1, 3153600, 'SUCCESS', NULL, '2026-07-28 14:30:00.000', '2026-07-28 14:30:00.000');
@@ -7515,6 +7367,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (804, 804, 1, 1209600, 'SUCCESS', NULL, '2026-04-11 14:30:00.000', '2026-04-11 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (805, 805, 2, 4320000, 'SUCCESS', NULL, '2026-04-10 14:30:00.000', '2026-04-10 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (806, 806, 1, 2678400, 'SUCCESS', NULL, '2026-04-03 14:30:00.000', '2026-04-03 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (807, 807, 2, 4924800, 'SUCCESS', NULL, '2026-03-27 14:30:00.000', '2026-03-27 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (808, 808, 1, 1144800, 'SUCCESS', NULL, '2026-04-09 14:30:00.000', '2026-04-09 14:30:00.000');
@@ -7716,6 +7569,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1004, 1004, 2, 4233600, 'SUCCESS', NULL, '2026-09-01 14:30:00.000', '2026-09-01 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1005, 1005, 1, 4590000, 'SUCCESS', NULL, '2026-08-25 14:30:00.000', '2026-08-25 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1006, 1006, 1, 2192400, 'SUCCESS', NULL, '2026-08-31 14:30:00.000', '2026-08-31 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1007, 1007, 2, 2397600, 'SUCCESS', NULL, '2026-08-30 14:30:00.000', '2026-08-30 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1008, 1008, 1, 2203200, 'SUCCESS', NULL, '2026-08-29 14:30:00.000', '2026-08-29 14:30:00.000');
@@ -7735,6 +7589,7 @@ INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1022, 1022, 1, 3024000, 'SUCCESS', NULL, '2026-08-07 14:30:00.000', '2026-08-07 14:30:00.000');
 INSERT INTO [dbo].[payments] ([payment_id], [order_id], [method_id], [amount], [status], [transaction_ref], [paid_at], [created_at]) VALUES (1023, 1023, 2, 4233600, 'SUCCESS', NULL, '2026-07-31 14:30:00.000', '2026-07-31 14:30:00.000');
 SET IDENTITY_INSERT [dbo].[payments] OFF;
+
 GO
 -- ---- Data: voucher_usages (3 rows) ----
 SET IDENTITY_INSERT [dbo].[voucher_usages] ON;
@@ -7742,6 +7597,7 @@ INSERT INTO [dbo].[voucher_usages] ([usage_id], [voucher_id], [user_id], [order_
 INSERT INTO [dbo].[voucher_usages] ([usage_id], [voucher_id], [user_id], [order_id], [discount_amount], [used_at]) VALUES (5, 7, 5, 8, 168000, '2026-08-18 14:20:00.000');
 INSERT INTO [dbo].[voucher_usages] ([usage_id], [voucher_id], [user_id], [order_id], [discount_amount], [used_at]) VALUES (6, 8, 6, 9, 200000, '2026-09-21 16:40:00.000');
 SET IDENTITY_INSERT [dbo].[voucher_usages] OFF;
+
 GO
 -- ---- Data: loyalty_accounts (600 rows) ----
 SET IDENTITY_INSERT [dbo].[loyalty_accounts] ON;
@@ -7945,6 +7801,7 @@ INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balan
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (198, 198, 173, 173, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (199, 199, 171, 171, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (200, 200, 1667, 1667, '2026-11-17 17:27:26.000');
+
 GO
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (201, 201, 508, 508, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (202, 202, 165, 165, '2026-11-17 17:27:26.000');
@@ -8146,6 +8003,7 @@ INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balan
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (398, 398, 97, 97, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (399, 399, 50, 50, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (400, 400, 1658, 1658, '2026-11-17 17:27:26.000');
+
 GO
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (401, 401, 573, 573, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (402, 402, 135, 135, '2026-11-17 17:27:26.000');
@@ -8347,8 +8205,10 @@ INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balan
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (598, 598, 210, 210, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (599, 599, 224, 224, '2026-11-17 17:27:26.000');
 INSERT INTO [dbo].[loyalty_accounts] ([account_id], [customer_id], [points_balance], [lifetime_points], [updated_at]) VALUES (600, 600, 1312, 1312, '2026-11-17 17:27:26.000');
+
 GO
 SET IDENTITY_INSERT [dbo].[loyalty_accounts] OFF;
+
 GO
 -- ---- Data: loyalty_transactions (1017 rows) ----
 SET IDENTITY_INSERT [dbo].[loyalty_transactions] ON;
@@ -8552,6 +8412,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (198, 120, 204, 559, 'EARN', N'Tích điểm đơn hàng DN260712-1201', NULL, '2026-07-12 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (199, 120, 205, 587, 'EARN', N'Tích điểm đơn hàng DN260705-1202', NULL, '2026-07-05 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (200, 120, 206, 362, 'EARN', N'Tích điểm đơn hàng DN260628-1203', NULL, '2026-06-28 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (201, 120, 207, 371, 'EARN', N'Tích điểm đơn hàng DN260621-1204', NULL, '2026-06-21 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (202, 121, 208, 232, 'EARN', N'Tích điểm đơn hàng DN260711-1211', NULL, '2026-07-11 14:30:00.000');
@@ -8753,6 +8614,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (398, 237, 404, 469, 'EARN', N'Tích điểm đơn hàng DN260310-2372', NULL, '2026-03-10 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (399, 237, 405, 336, 'EARN', N'Tích điểm đơn hàng DN260303-2373', NULL, '2026-03-03 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (400, 238, 406, 241, 'EARN', N'Tích điểm đơn hàng DN260316-2381', NULL, '2026-03-16 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (401, 239, 407, 156, 'EARN', N'Tích điểm đơn hàng DN260315-2391', NULL, '2026-03-15 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (402, 240, 408, 626, 'EARN', N'Tích điểm đơn hàng DN260314-2401', NULL, '2026-03-14 14:30:00.000');
@@ -8954,6 +8816,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (598, 354, 604, 42, 'EARN', N'Tích điểm đơn hàng DN260807-3541', NULL, '2026-08-07 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (599, 355, 605, 47, 'EARN', N'Tích điểm đơn hàng DN260806-3551', NULL, '2026-08-06 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (600, 356, 606, 32, 'EARN', N'Tích điểm đơn hàng DN260805-3561', NULL, '2026-08-05 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (601, 357, 607, 302, 'EARN', N'Tích điểm đơn hàng DN260804-3571', NULL, '2026-08-04 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (602, 357, 608, 315, 'EARN', N'Tích điểm đơn hàng DN260728-3572', NULL, '2026-07-28 14:30:00.000');
@@ -9155,6 +9018,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (798, 472, 804, 120, 'EARN', N'Tích điểm đơn hàng DN260411-4721', NULL, '2026-04-11 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (799, 473, 805, 432, 'EARN', N'Tích điểm đơn hàng DN260410-4731', NULL, '2026-04-10 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (800, 473, 806, 267, 'EARN', N'Tích điểm đơn hàng DN260403-4732', NULL, '2026-04-03 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (801, 473, 807, 492, 'EARN', N'Tích điểm đơn hàng DN260327-4733', NULL, '2026-03-27 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (802, 474, 808, 114, 'EARN', N'Tích điểm đơn hàng DN260409-4741', NULL, '2026-04-09 14:30:00.000');
@@ -9356,6 +9220,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (998, 589, 1004, 423, 'EARN', N'Tích điểm đơn hàng DN260901-5891', NULL, '2026-09-01 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (999, 589, 1005, 459, 'EARN', N'Tích điểm đơn hàng DN260825-5892', NULL, '2026-08-25 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (1000, 590, 1006, 219, 'EARN', N'Tích điểm đơn hàng DN260831-5901', NULL, '2026-08-31 14:30:00.000');
+
 GO
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (1001, 591, 1007, 239, 'EARN', N'Tích điểm đơn hàng DN260830-5911', NULL, '2026-08-30 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (1002, 592, 1008, 220, 'EARN', N'Tích điểm đơn hàng DN260829-5921', NULL, '2026-08-29 14:30:00.000');
@@ -9375,6 +9240,7 @@ INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (1016, 600, 1022, 302, 'EARN', N'Tích điểm đơn hàng DN260807-6003', NULL, '2026-08-07 14:30:00.000');
 INSERT INTO [dbo].[loyalty_transactions] ([loyalty_txn_id], [account_id], [order_id], [points], [txn_type], [description], [expires_at], [created_at]) VALUES (1017, 600, 1023, 423, 'EARN', N'Tích điểm đơn hàng DN260731-6004', NULL, '2026-07-31 14:30:00.000');
 SET IDENTITY_INSERT [dbo].[loyalty_transactions] OFF;
+
 GO
 -- ---- Data: departments (4 rows) ----
 SET IDENTITY_INSERT [dbo].[departments] ON;
@@ -9383,6 +9249,7 @@ INSERT INTO [dbo].[departments] ([department_id], [department_name], [descriptio
 INSERT INTO [dbo].[departments] ([department_id], [department_name], [description]) VALUES (3, N'Kho & Kiểm Kê', N'Quản lý tồn kho, nhập PO và mã vạch');
 INSERT INTO [dbo].[departments] ([department_id], [department_name], [description]) VALUES (4, N'Chăm Sóc Khách Hàng', N'Hỗ trợ hội viên DUNA Club & đổi trả');
 SET IDENTITY_INSERT [dbo].[departments] OFF;
+
 GO
 -- ---- Data: positions (4 rows) ----
 SET IDENTITY_INSERT [dbo].[positions] ON;
@@ -9391,6 +9258,7 @@ INSERT INTO [dbo].[positions] ([position_id], [position_name], [base_salary]) VA
 INSERT INTO [dbo].[positions] ([position_id], [position_name], [base_salary]) VALUES (3, N'Nhân Viên Bán Hàng POS', 8500000);
 INSERT INTO [dbo].[positions] ([position_id], [position_name], [base_salary]) VALUES (4, N'Chuyên Viên Kho & CSKH', 9000000);
 SET IDENTITY_INSERT [dbo].[positions] OFF;
+
 GO
 -- ---- Data: employees (5 rows) ----
 SET IDENTITY_INSERT [dbo].[employees] ON;
@@ -9400,6 +9268,7 @@ INSERT INTO [dbo].[employees] ([employee_id], [employee_code], [user_id], [full_
 INSERT INTO [dbo].[employees] ([employee_id], [employee_code], [user_id], [full_name], [phone], [email], [birth_date], [hire_date], [department_id], [position_id], [store_id], [status], [created_at], [updated_at]) VALUES (4, 'NV004', 604, N'Lê Minh Bách', '0918442004', 'bach@duna.vn', '2002-07-08', '2026-06-01', 2, 3, 1, 'WORKING', '2026-11-17 17:27:25.000', NULL);
 INSERT INTO [dbo].[employees] ([employee_id], [employee_code], [user_id], [full_name], [phone], [email], [birth_date], [hire_date], [department_id], [position_id], [store_id], [status], [created_at], [updated_at]) VALUES (5, 'NV005', 605, N'Nguyễn Kiều An', '0918490005', 'an@duna.vn', '2003-11-25', '2026-06-15', 4, 4, 1, 'WORKING', '2026-11-17 17:27:25.000', NULL);
 SET IDENTITY_INSERT [dbo].[employees] OFF;
+
 GO
 -- ---- Data: work_shifts (3 rows) ----
 SET IDENTITY_INSERT [dbo].[work_shifts] ON;
@@ -9407,353 +9276,15 @@ INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_ti
 INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_time]) VALUES (2, N'Ca Chiều', '13:30:00', '18:30:00');
 INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_time]) VALUES (3, N'Ca Tối', '18:00:00', '22:00:00');
 SET IDENTITY_INSERT [dbo].[work_shifts] OFF;
+
 GO
 -- ---- Data: system_settings (2 rows) ----
 SET IDENTITY_INSERT [dbo].[system_settings] ON;
 INSERT INTO [dbo].[system_settings] ([setting_id], [setting_key], [setting_value], [description], [updated_at]) VALUES (1, 'VAT_RATE', N'8', N'Thuế suất VAT mặc định (%)', '2026-11-17 09:32:46.000');
 INSERT INTO [dbo].[system_settings] ([setting_id], [setting_key], [setting_value], [description], [updated_at]) VALUES (2, 'FREE_SHIP_THRESHOLD', N'500000', N'Ngưỡng đơn hàng được miễn phí vận chuyển (VNĐ)', '2026-11-17 09:32:46.000');
 SET IDENTITY_INSERT [dbo].[system_settings] OFF;
-GO
--- ---- Data: ticket_categories, product_reviews, support_tickets, faqs (M11 sample data) ----
-IF NOT EXISTS (SELECT 1 FROM ticket_categories)
-BEGIN
-    INSERT INTO ticket_categories (category_name) VALUES
-        (N'Đổi size / Đổi màu'),
-        (N'Vận chuyển & Giao hàng'),
-        (N'Tư vấn sản phẩm & Chất liệu');
-END
-GO
-IF NOT EXISTS (SELECT 1 FROM product_reviews)
-BEGIN
-    INSERT INTO product_reviews (product_id, user_id, order_item_id, rating, title, content, fit_feedback, status) VALUES
-        (1, 4, NULL, 5, N'Vải Oxford đứng form, thoáng mát', N'Mình cao 1m72 nặng 66kg mặc size L vừa vặn, đường may gọn gàng đi làm rất lịch sự.', 'TRUE_TO_SIZE', 'PENDING'),
-        (2, 5, NULL, 4, N'Polo Pima Navy mặc êm, giữ màu tốt', N'Chất cotton mềm mịn không xù lông sau khi giặt máy nhẹ, form ôm vừa phải.', 'TRUE_TO_SIZE', 'PENDING'),
-        (3, 6, NULL, 5, N'Áo sơ mi Linen cổ tàu rất hợp mùa hè', N'Vải linen nhẹ thoáng, mặc đi chơi hay đi cà phê cuối tuần đều ổn.', 'TOO_LARGE', 'PENDING'),
-        (4, 7, NULL, 5, N'Chất Modal mát, ít nhăn', N'Áo xám tro dễ phối quần âu đen DUNA, mặc cả ngày văn phòng không bị bí.', 'TRUE_TO_SIZE', 'APPROVED');
-END
-GO
-IF NOT EXISTS (SELECT 1 FROM support_tickets)
-BEGIN
-    DECLARE @tc1 INT = (SELECT TOP 1 ticket_category_id FROM ticket_categories WHERE category_name = N'Đổi size / Đổi màu');
-    DECLARE @tc2 INT = (SELECT TOP 1 ticket_category_id FROM ticket_categories WHERE category_name = N'Vận chuyển & Giao hàng');
-    DECLARE @tc3 INT = (SELECT TOP 1 ticket_category_id FROM ticket_categories WHERE category_name = N'Tư vấn sản phẩm & Chất liệu');
-    DECLARE @o1 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
-    DECLARE @o2 BIGINT = (SELECT TOP 1 order_id FROM orders WHERE order_id > @o1 ORDER BY order_id ASC);
 
-    INSERT INTO support_tickets (ticket_code, customer_id, order_id, ticket_category_id, subject, priority, status, assigned_to) VALUES
-        ('TK-20261127-01', 1, @o1, @tc1, N'Hỗ trợ đổi Áo Sơ Mi Oxford Trắng từ size M sang size L', 'HIGH', 'OPEN', NULL),
-        ('TK-20261127-02', 2, @o2, @tc2, N'Kiểm tra tiến độ giao đơn Áo Polo Pima Cotton Navy', 'NORMAL', 'IN_PROGRESS', 3),
-        ('TK-20261127-03', 3, NULL, @tc3, N'Tư vấn chọn size quần âu nam cho chiều cao 1m75 nặng 71kg', 'LOW', 'OPEN', NULL);
-
-    DECLARE @t1 INT = (SELECT ticket_id FROM support_tickets WHERE ticket_code = 'TK-20261127-01');
-    DECLARE @t2 INT = (SELECT ticket_id FROM support_tickets WHERE ticket_code = 'TK-20261127-02');
-    DECLARE @t3 INT = (SELECT ticket_id FROM support_tickets WHERE ticket_code = 'TK-20261127-03');
-
-    INSERT INTO support_ticket_messages (ticket_id, sender_user_id, message_content, is_staff) VALUES
-        (@t1, 4, N'Mình mặc size M hơi ôm vai, nhờ shop hỗ trợ đổi sang size L giúp mình nhé.', 0),
-        (@t2, 5, N'Cho mình hỏi đơn hàng đặt hôm qua hiện đã bàn giao đơn vị vận chuyển chưa?', 0),
-        (@t3, 6, N'Nhờ nhân viên tư vấn giúp mình size quần âu form Slim Fit phù hợp.', 0);
-END
 GO
-IF NOT EXISTS (SELECT 1 FROM faqs)
-BEGIN
-    INSERT INTO faqs (faq_group, question, answer, display_order, is_active) VALUES
-        (N'Chính sách đổi trả', N'DUNA hỗ trợ đổi size/màu trong bao nhiêu ngày?', N'Khách hàng được đổi size hoặc đổi màu miễn phí trong vòng 15 ngày kể từ ngày mua nếu còn nguyên tem mác và chưa qua sử dụng.', 1, 1),
-        (N'Tư vấn chọn size', N'Làm sao chọn đúng size áo sơ mi & polo DUNA?', N'Quý khách có thể sử dụng công cụ Tư Vấn Size theo chiều cao và cân nặng ngay trên màn hình bán hàng hoặc liên hệ nhân viên để được đối chiếu bảng số đo.', 2, 1),
-        (N'Bảo quản sản phẩm', N'Hướng dẫn giặt ủi áo sơ mi và polo cotton giữ form?', N'Nên giặt nhẹ ở nhiệt độ dưới 30 độ C, lộn trái khi phơi tránh nắng gắt và ủi ở nhiệt độ trung bình.', 3, 1);
-END
-GO
-
--- ============================================================================
--- PHẦN MỞ RỘNG 16 BẢNG GROUP 6 (STYLING, OUTFITS, OTP, FEEDBACK, ANALYTICS)
--- ============================================================================
--- 1. user_verifications
-IF OBJECT_ID('dbo.user_verifications', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_verifications (
-        verification_id INT IDENTITY(1,1) NOT NULL,
-        user_id         INT NOT NULL,
-        type            VARCHAR(20) NOT NULL,
-        code            VARCHAR(20) NOT NULL,
-        expires_at      DATETIME2(0) NOT NULL,
-        is_verified     BIT NOT NULL CONSTRAINT DF_user_verifications_verified DEFAULT 0,
-        created_at      DATETIME2(0) NOT NULL CONSTRAINT DF_user_verifications_created DEFAULT GETDATE(),
-        CONSTRAINT PK_user_verifications PRIMARY KEY (verification_id),
-        CONSTRAINT FK_user_verifications_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-END
-GO
-
--- 2. occasions
-IF OBJECT_ID('dbo.occasions', 'U') IS NULL
-BEGIN
-    CREATE TABLE occasions (
-        occasion_id       INT IDENTITY(1,1) NOT NULL,
-        occasion_code     VARCHAR(40) NOT NULL,
-        occasion_name     NVARCHAR(120) NOT NULL,
-        formal_level      INT NOT NULL CONSTRAINT DF_occasions_formal DEFAULT 3,
-        season            VARCHAR(30) NOT NULL CONSTRAINT DF_occasions_season DEFAULT 'ALL_SEASON',
-        weather_condition VARCHAR(30) NULL,
-        description       NVARCHAR(255) NULL,
-        is_active         BIT NOT NULL CONSTRAINT DF_occasions_active DEFAULT 1,
-        CONSTRAINT PK_occasions PRIMARY KEY (occasion_id),
-        CONSTRAINT UQ_occasions_code UNIQUE (occasion_code)
-    );
-END
-GO
-
--- 3. body_shapes
-IF OBJECT_ID('dbo.body_shapes', 'U') IS NULL
-BEGIN
-    CREATE TABLE body_shapes (
-        body_shape_id INT IDENTITY(1,1) NOT NULL,
-        shape_code    VARCHAR(40) NOT NULL,
-        shape_name    NVARCHAR(100) NOT NULL,
-        description   NVARCHAR(300) NULL,
-        styling_tip   NVARCHAR(300) NULL,
-        CONSTRAINT PK_body_shapes PRIMARY KEY (body_shape_id),
-        CONSTRAINT UQ_body_shapes_code UNIQUE (shape_code)
-    );
-END
-GO
-
--- 4. outfits
-IF OBJECT_ID('dbo.outfits', 'U') IS NULL
-BEGIN
-    CREATE TABLE outfits (
-        outfit_id            INT IDENTITY(1,1) NOT NULL,
-        outfit_code          VARCHAR(40) NOT NULL,
-        outfit_name          NVARCHAR(150) NOT NULL,
-        occasion_id          INT NOT NULL,
-        style_type           VARCHAR(40) NOT NULL,
-        target_body_shape_id INT NULL,
-        thumbnail_url        VARCHAR(500) NULL,
-        banner_url           VARCHAR(500) NULL,
-        description          NVARCHAR(500) NULL,
-        is_active            BIT NOT NULL CONSTRAINT DF_outfits_active DEFAULT 1,
-        created_at           DATETIME2(0) NOT NULL CONSTRAINT DF_outfits_created DEFAULT GETDATE(),
-        CONSTRAINT PK_outfits PRIMARY KEY (outfit_id),
-        CONSTRAINT UQ_outfits_code UNIQUE (outfit_code),
-        CONSTRAINT FK_outfits_occasion FOREIGN KEY (occasion_id) REFERENCES occasions(occasion_id),
-        CONSTRAINT FK_outfits_body_shape FOREIGN KEY (target_body_shape_id) REFERENCES body_shapes(body_shape_id)
-    );
-END
-GO
-
--- 5. outfit_items
-IF OBJECT_ID('dbo.outfit_items', 'U') IS NULL
-BEGIN
-    CREATE TABLE outfit_items (
-        outfit_item_id INT IDENTITY(1,1) NOT NULL,
-        outfit_id      INT NOT NULL,
-        product_id     INT NOT NULL,
-        item_role      NVARCHAR(60) NOT NULL,
-        is_optional    BIT NOT NULL CONSTRAINT DF_outfit_items_opt DEFAULT 0,
-        display_order  INT NOT NULL CONSTRAINT DF_outfit_items_order DEFAULT 1,
-        CONSTRAINT PK_outfit_items PRIMARY KEY (outfit_item_id),
-        CONSTRAINT FK_outfit_items_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id) ON DELETE CASCADE,
-        CONSTRAINT FK_outfit_items_product FOREIGN KEY (product_id) REFERENCES products(product_id)
-    );
-END
-GO
-
--- 6. color_matching_rules
-IF OBJECT_ID('dbo.color_matching_rules', 'U') IS NULL
-BEGIN
-    CREATE TABLE color_matching_rules (
-        rule_id                INT IDENTITY(1,1) NOT NULL,
-        top_color_id           INT NOT NULL,
-        bottom_color_id        INT NOT NULL,
-        matching_harmony_score INT NOT NULL CONSTRAINT DF_cmr_score DEFAULT 4,
-        style_note             NVARCHAR(255) NULL,
-        CONSTRAINT PK_color_matching_rules PRIMARY KEY (rule_id),
-        CONSTRAINT FK_cmr_top_color FOREIGN KEY (top_color_id) REFERENCES colors(color_id),
-        CONSTRAINT FK_cmr_bottom_color FOREIGN KEY (bottom_color_id) REFERENCES colors(color_id)
-    );
-END
-GO
-
--- 7. outfit_recommendation_logs
-IF OBJECT_ID('dbo.outfit_recommendation_logs', 'U') IS NULL
-BEGIN
-    CREATE TABLE outfit_recommendation_logs (
-        log_id                BIGINT IDENTITY(1,1) NOT NULL,
-        user_id               INT NOT NULL,
-        occasion_id           INT NOT NULL,
-        height_cm             DECIMAL(5,1) NULL,
-        weight_kg             DECIMAL(5,1) NULL,
-        recommended_outfit_id INT NOT NULL,
-        is_accepted           BIT NOT NULL CONSTRAINT DF_orl_accepted DEFAULT 0,
-        created_at            DATETIME2(0) NOT NULL CONSTRAINT DF_orl_created DEFAULT GETDATE(),
-        CONSTRAINT PK_outfit_recommendation_logs PRIMARY KEY (log_id),
-        CONSTRAINT FK_orl_user FOREIGN KEY (user_id) REFERENCES users(user_id),
-        CONSTRAINT FK_orl_occasion FOREIGN KEY (occasion_id) REFERENCES occasions(occasion_id),
-        CONSTRAINT FK_orl_outfit FOREIGN KEY (recommended_outfit_id) REFERENCES outfits(outfit_id)
-    );
-END
-GO
-
--- 8. user_saved_outfits
-IF OBJECT_ID('dbo.user_saved_outfits', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_saved_outfits (
-        saved_outfit_id INT IDENTITY(1,1) NOT NULL,
-        user_id         INT NOT NULL,
-        outfit_name     NVARCHAR(150) NOT NULL,
-        outfit_id       INT NOT NULL,
-        created_at      DATETIME2(0) NOT NULL CONSTRAINT DF_uso_created DEFAULT GETDATE(),
-        CONSTRAINT PK_user_saved_outfits PRIMARY KEY (saved_outfit_id),
-        CONSTRAINT FK_uso_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-        CONSTRAINT FK_uso_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id)
-    );
-END
-GO
-
--- 9. user_outfit_wishlists
-IF OBJECT_ID('dbo.user_outfit_wishlists', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_outfit_wishlists (
-        wishlist_id INT IDENTITY(1,1) NOT NULL,
-        user_id     INT NOT NULL,
-        outfit_id   INT NOT NULL,
-        created_at  DATETIME2(0) NOT NULL CONSTRAINT DF_uow_created DEFAULT GETDATE(),
-        CONSTRAINT PK_user_outfit_wishlists PRIMARY KEY (wishlist_id),
-        CONSTRAINT FK_uow_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-        CONSTRAINT FK_uow_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id)
-    );
-END
-GO
-
--- 10. user_weight_histories
-IF OBJECT_ID('dbo.user_weight_histories', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_weight_histories (
-        history_id  INT IDENTITY(1,1) NOT NULL,
-        user_id     INT NOT NULL,
-        weight_kg   DECIMAL(5,1) NOT NULL,
-        height_cm   DECIMAL(5,1) NULL,
-        recorded_at DATETIME2(0) NOT NULL CONSTRAINT DF_uwh_recorded DEFAULT GETDATE(),
-        CONSTRAINT PK_user_weight_histories PRIMARY KEY (history_id),
-        CONSTRAINT FK_uwh_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-END
-GO
-
--- 11. user_style_preferences
-IF OBJECT_ID('dbo.user_style_preferences', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_style_preferences (
-        pref_id               INT IDENTITY(1,1) NOT NULL,
-        user_id               INT NOT NULL,
-        preferred_style       VARCHAR(40) NOT NULL,
-        preferred_colors_json NVARCHAR(500) NULL,
-        disliked_colors_json  NVARCHAR(500) NULL,
-        updated_at            DATETIME2(0) NOT NULL CONSTRAINT DF_usp_updated DEFAULT GETDATE(),
-        CONSTRAINT PK_user_style_preferences PRIMARY KEY (pref_id),
-        CONSTRAINT UQ_user_style_preferences_user UNIQUE (user_id),
-        CONSTRAINT FK_usp_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-END
-GO
-
--- 12. user_favorite_sizes
-IF OBJECT_ID('dbo.user_favorite_sizes', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_favorite_sizes (
-        fav_size_id         INT IDENTITY(1,1) NOT NULL,
-        user_id             INT NOT NULL,
-        category_type       VARCHAR(20) NOT NULL,
-        preferred_size_code VARCHAR(15) NOT NULL,
-        preferred_fit_form  VARCHAR(20) NOT NULL,
-        updated_at          DATETIME2(0) NOT NULL CONSTRAINT DF_ufs_updated DEFAULT GETDATE(),
-        CONSTRAINT PK_user_favorite_sizes PRIMARY KEY (fav_size_id),
-        CONSTRAINT FK_ufs_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-END
-GO
-
--- 13. size_consultation_logs
-IF OBJECT_ID('dbo.size_consultation_logs', 'U') IS NULL
-BEGIN
-    CREATE TABLE size_consultation_logs (
-        consultation_id     BIGINT IDENTITY(1,1) NOT NULL,
-        user_id             INT NOT NULL,
-        product_id          INT NOT NULL,
-        input_height_cm     DECIMAL(5,1) NOT NULL,
-        input_weight_kg     DECIMAL(5,1) NOT NULL,
-        recommended_size_id INT NOT NULL,
-        consulted_at        DATETIME2(0) NOT NULL CONSTRAINT DF_scl_consulted DEFAULT GETDATE(),
-        CONSTRAINT PK_size_consultation_logs PRIMARY KEY (consultation_id),
-        CONSTRAINT FK_scl_user FOREIGN KEY (user_id) REFERENCES users(user_id),
-        CONSTRAINT FK_scl_product FOREIGN KEY (product_id) REFERENCES products(product_id),
-        CONSTRAINT FK_scl_size FOREIGN KEY (recommended_size_id) REFERENCES sizes(size_id)
-    );
-END
-GO
-
--- 14. user_size_feedbacks
-IF OBJECT_ID('dbo.user_size_feedbacks', 'U') IS NULL
-BEGIN
-    CREATE TABLE user_size_feedbacks (
-        feedback_id INT IDENTITY(1,1) NOT NULL,
-        user_id     INT NOT NULL,
-        variant_id  INT NOT NULL,
-        fit_result  VARCHAR(30) NOT NULL,
-        comment     NVARCHAR(300) NULL,
-        created_at  DATETIME2(0) NOT NULL CONSTRAINT DF_usf_created DEFAULT GETDATE(),
-        CONSTRAINT PK_user_size_feedbacks PRIMARY KEY (feedback_id),
-        CONSTRAINT FK_usf_user FOREIGN KEY (user_id) REFERENCES users(user_id),
-        CONSTRAINT FK_usf_variant FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id)
-    );
-END
-GO
-
--- 15. styling_engine_analytics
-IF OBJECT_ID('dbo.styling_engine_analytics', 'U') IS NULL
-BEGIN
-    CREATE TABLE styling_engine_analytics (
-        stat_id                    INT IDENTITY(1,1) NOT NULL,
-        stat_date                  DATE NOT NULL,
-        total_outfit_recommendations INT NOT NULL CONSTRAINT DF_sea_total DEFAULT 0,
-        outfit_to_cart_conversions INT NOT NULL CONSTRAINT DF_sea_conv DEFAULT 0,
-        conversion_rate_percent    DECIMAL(5,2) NOT NULL CONSTRAINT DF_sea_rate DEFAULT 0,
-        CONSTRAINT PK_styling_engine_analytics PRIMARY KEY (stat_id),
-        CONSTRAINT UQ_styling_engine_analytics_date UNIQUE (stat_date)
-    );
-END
-GO
-
--- 16. outfit_performance_analytics
-IF OBJECT_ID('dbo.outfit_performance_analytics', 'U') IS NULL
-BEGIN
-    CREATE TABLE outfit_performance_analytics (
-        perf_id                 INT IDENTITY(1,1) NOT NULL,
-        outfit_id               INT NOT NULL,
-        view_count              INT NOT NULL CONSTRAINT DF_opa_views DEFAULT 0,
-        add_to_cart_count       INT NOT NULL CONSTRAINT DF_opa_cart DEFAULT 0,
-        purchased_count         INT NOT NULL CONSTRAINT DF_opa_purch DEFAULT 0,
-        total_revenue_generated DECIMAL(15,0) NOT NULL CONSTRAINT DF_opa_rev DEFAULT 0,
-        stat_month              VARCHAR(7) NOT NULL,
-        CONSTRAINT PK_outfit_performance_analytics PRIMARY KEY (perf_id),
-        CONSTRAINT FK_opa_outfit FOREIGN KEY (outfit_id) REFERENCES outfits(outfit_id) ON DELETE CASCADE
-    );
-END
-GO
-
--- Optional nullable FK columns on existing tables for combo outfit & body shape linkage
-IF COL_LENGTH('dbo.cart_items', 'outfit_id') IS NULL
-    ALTER TABLE cart_items ADD outfit_id INT NULL CONSTRAINT FK_cart_items_outfit FOREIGN KEY REFERENCES outfits(outfit_id);
-GO
-IF COL_LENGTH('dbo.order_items', 'outfit_id') IS NULL
-    ALTER TABLE order_items ADD outfit_id INT NULL CONSTRAINT FK_order_items_outfit FOREIGN KEY REFERENCES outfits(outfit_id);
-GO
-IF COL_LENGTH('dbo.customer_measurements', 'body_shape_id') IS NULL
-    ALTER TABLE customer_measurements ADD body_shape_id INT NULL CONSTRAINT FK_cm_body_shape FOREIGN KEY REFERENCES body_shapes(body_shape_id);
-GO
-IF COL_LENGTH('dbo.customer_measurements', 'updated_at') IS NULL
-    ALTER TABLE customer_measurements ADD updated_at DATETIME2(0) NULL;
-GO
-
 -- ============================================================================
 -- SEED DATA CHO 16 BẢNG MỚI & CÁC BẢNG HỖ TRỢ USE CASE NHÓM 6
 -- ============================================================================
@@ -9763,192 +9294,25 @@ IF NOT EXISTS (SELECT 1 FROM payment_methods WHERE method_code = 'VIETQR')
     INSERT INTO payment_methods (method_code, method_name, is_online, display_order, is_active) VALUES ('VIETQR', N'Chuyển khoản VietQR Napas 247', 1, 5, 1);
 IF NOT EXISTS (SELECT 1 FROM payment_methods WHERE method_code = 'CREDIT_CARD')
     INSERT INTO payment_methods (method_code, method_name, is_online, display_order, is_active) VALUES ('CREDIT_CARD', N'Thẻ tín dụng / POS', 1, 6, 1);
-GO
 
+GO
 IF NOT EXISTS (SELECT 1 FROM vouchers WHERE voucher_code = 'DUNA50K')
     INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, min_order_value, usage_limit, per_user_limit, used_count, start_date, end_date, is_active)
     VALUES ('DUNA50K', N'Giảm 50K đơn từ 500K', 'FIXED', 50000, 50000, 500000, 500, 2, 12, DATEADD(MONTH, -1, GETDATE()), DATEADD(MONTH, 3, GETDATE()), 1);
 IF NOT EXISTS (SELECT 1 FROM vouchers WHERE voucher_code = 'DUNAVIP15')
     INSERT INTO vouchers (voucher_code, voucher_name, discount_type, discount_value, max_discount_amount, min_order_value, usage_limit, per_user_limit, used_count, start_date, end_date, is_active)
     VALUES ('DUNAVIP15', N'Ưu đãi thành viên VIP 15%', 'PERCENT', 15, 250000, 800000, 200, 1, 5, DATEADD(MONTH, -1, GETDATE()), DATEADD(MONTH, 3, GETDATE()), 1);
-GO
 
-IF NOT EXISTS (SELECT 1 FROM occasions)
-BEGIN
-    INSERT INTO occasions (occasion_code, occasion_name, formal_level, season, weather_condition, description) VALUES
-        ('OFFICE_WORK', N'Đi làm Công sở hàng ngày', 4, 'ALL_SEASON', 'MILD', N'Thanh lịch, gọn gàng phù hợp môi trường văn phòng'),
-        ('GALA_PARTY', N'Dự tiệc & Sự kiện trang trọng', 5, 'ALL_SEASON', 'COOL', N'Lịch lãm với Blazer và quần âu cao cấp'),
-        ('WEEKEND_CAFE', N'Dạo phố & Cà phê cuối tuần', 2, 'SPRING_SUMMER', 'WARM', N'Trẻ trung, năng động với Polo hoặc Linen'),
-        ('BUSINESS_MEETING', N'Gặp gỡ Đối tác & Thuyết trình', 5, 'ALL_SEASON', 'MILD', N'Chuyên nghiệp, tạo thiện cảm tin cậy'),
-        ('SPORT_ACTIVE', N'Thể thao & Vận động nhẹ', 1, 'ALL_SEASON', 'HOT', N'Co giãn thoáng khí, thấm hút mồ hôi tốt');
-END
 GO
-
-IF NOT EXISTS (SELECT 1 FROM body_shapes)
-BEGIN
-    INSERT INTO body_shapes (shape_code, shape_name, description, styling_tip) VALUES
-        ('RECTANGLE', N'Thân hình Chữ Nhật (Cân đối)', N'Tỷ lệ vai, ngực và hông tương đối cân bằng.', N'Phù hợp hầu hết dáng Regular Fit và Slim Fit'),
-        ('INVERTED_TRIANGLE', N'Thân hình Tam Giác Ngược (Vai rộng)', N'Phần vai và ngực nở rộng hơn so với vòng eo.', N'Ưu tiên áo Polo cổ đứng, quần âu dáng suông cân tỷ lệ'),
-        ('OVAL', N'Thân hình Đầy Đặn (Oval)', N'Vòng bụng lớn hơn vai và hông.', N'Chọn tông màu tối gọn dáng, sơ mi Regular Fit chất thoáng'),
-        ('TRAPEZOID', N'Thân hình Hình Thang (Thể thao)', N'Vai hơi rộng, eo gọn, cơ bắp cân đối.', N'Mặc đẹp mọi kiểu Blazer 2 khuy và áo sơ mi Slim Fit');
-END
-GO
-
-UPDATE customer_measurements SET body_shape_id = 1, updated_at = GETDATE() WHERE body_shape_id IS NULL;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM outfits)
-BEGIN
-    INSERT INTO outfits (outfit_code, outfit_name, occasion_id, style_type, target_body_shape_id, thumbnail_url, banner_url, description, is_active) VALUES
-        ('OUTFIT-001', N'Lịch Lãm Công Sở Oxford & Quần Âu', 1, 'SMART_CASUAL', 1, '/uploads/outfits/of1_thumb.jpg', '/uploads/outfits/of1_banner.jpg', N'Set đồ tiêu chuẩn cho dân văn phòng nam DUNA', 1),
-        ('OUTFIT-002', N'Quý Ông Dự Tiệc Blazer Navy', 2, 'FORMAL', 4, '/uploads/outfits/of2_thumb.jpg', '/uploads/outfits/of2_banner.jpg', N'Phối Blazer 2 khuy với sơ mi trắng tinh tế', 1),
-        ('OUTFIT-003', N'Cuối Tuần Trẻ Trung Polo Pima & Khaki', 3, 'CASUAL', 2, '/uploads/outfits/of3_thumb.jpg', '/uploads/outfits/of3_banner.jpg', N'Thoải mái dạo phố, hẹn hò mà vẫn chỉn chu', 1),
-        ('OUTFIT-004', N'Doanh Nhân Gặp Đối Tác Đen Tuyền', 4, 'FORMAL', 1, '/uploads/outfits/of4_thumb.jpg', '/uploads/outfits/of4_banner.jpg', N'Phong thái đĩnh đạc, sang trọng tầm trung chuẩn mực', 1);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM outfit_items)
-BEGIN
-    INSERT INTO outfit_items (outfit_id, product_id, item_role, is_optional, display_order) VALUES
-        (1, 1, N'Áo chính', 0, 1),
-        (1, 5, N'Quần', 0, 2),
-        (2, 1, N'Áo trong', 0, 1),
-        (2, 4, N'Quần âu', 0, 2),
-        (3, 2, N'Áo polo', 0, 1),
-        (3, 6, N'Quần khaki', 0, 2),
-        (4, 3, N'Áo sơ mi', 0, 1);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM color_matching_rules)
-BEGIN
-    INSERT INTO color_matching_rules (top_color_id, bottom_color_id, matching_harmony_score, style_note) VALUES
-        (1, 3, 5, N'Trắng phối Đen là bộ đôi kinh điển, hợp mọi dáng người'),
-        (1, 2, 5, N'Trắng phối Xanh Navy tạo vẻ thanh lịch công sở'),
-        (2, 4, 4, N'Xanh Navy kết hợp Xám ghi mang lại nét hiện đại tinh tế'),
-        (4, 3, 4, N'Xám tro phối Đen dễ mặc hàng ngày, tôn da nam giới'),
-        (1, 5, 4, N'Trắng phối Be/Kaki nhẹ nhàng, phù hợp đi chơi và gặp gỡ');
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_verifications)
-BEGIN
-    INSERT INTO user_verifications (user_id, type, code, expires_at, is_verified) VALUES
-        (1, 'EMAIL', '482910', DATEADD(HOUR, 24, GETDATE()), 0),
-        (4, 'PHONE', '739204', DATEADD(HOUR, 24, GETDATE()), 1);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM outfit_recommendation_logs)
-BEGIN
-    INSERT INTO outfit_recommendation_logs (user_id, occasion_id, height_cm, weight_kg, recommended_outfit_id, is_accepted) VALUES
-        (4, 1, 172.0, 66.0, 1, 1),
-        (5, 3, 175.0, 70.0, 3, 1);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_saved_outfits)
-BEGIN
-    INSERT INTO user_saved_outfits (user_id, outfit_name, outfit_id) VALUES
-        (4, N'Set đồ đi làm thứ Hai', 1),
-        (5, N'Set cà phê cuối tuần', 3);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_outfit_wishlists)
-BEGIN
-    INSERT INTO user_outfit_wishlists (user_id, outfit_id) VALUES
-        (4, 2),
-        (5, 1);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_weight_histories)
-BEGIN
-    INSERT INTO user_weight_histories (user_id, weight_kg, height_cm, recorded_at) VALUES
-        (4, 68.0, 172.0, DATEADD(MONTH, -2, GETDATE())),
-        (4, 66.5, 172.0, DATEADD(MONTH, -1, GETDATE())),
-        (5, 70.0, 175.0, DATEADD(DAY, -15, GETDATE()));
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_style_preferences)
-BEGIN
-    INSERT INTO user_style_preferences (user_id, preferred_style, preferred_colors_json, disliked_colors_json) VALUES
-        (4, 'SMART_CASUAL', N'["NAVY","WHITE","GREY"]', N'["PINK","YELLOW"]'),
-        (5, 'FORMAL', N'["BLACK","WHITE","CHARCOAL"]', N'["ORANGE"]');
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_favorite_sizes)
-BEGIN
-    INSERT INTO user_favorite_sizes (user_id, category_type, preferred_size_code, preferred_fit_form) VALUES
-        (4, 'SHIRT', 'L', 'REGULAR_FIT'),
-        (4, 'PANTS', '31', 'SLIM_FIT'),
-        (5, 'SHIRT', 'M', 'SLIM_FIT');
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM size_consultation_logs)
-BEGIN
-    INSERT INTO size_consultation_logs (user_id, product_id, input_height_cm, input_weight_kg, recommended_size_id) VALUES
-        (4, 1, 172.0, 66.0, 3),
-        (5, 2, 175.0, 70.0, 3);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM user_size_feedbacks)
-BEGIN
-    INSERT INTO user_size_feedbacks (user_id, variant_id, fit_result, comment) VALUES
-        (4, 1, 'FIT_PERFECTLY', N'Áo Oxford vừa vai, mặc rất gọn'),
-        (5, 2, 'SLIGHTLY_TIGHT', N'Cổ áo hơi ôm nhẹ nhưng chất vải đẹp');
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM styling_engine_analytics)
-BEGIN
-    INSERT INTO styling_engine_analytics (stat_date, total_outfit_recommendations, outfit_to_cart_conversions, conversion_rate_percent) VALUES
-        (CAST(DATEADD(DAY, -2, GETDATE()) AS DATE), 120, 28, 23.33),
-        (CAST(DATEADD(DAY, -1, GETDATE()) AS DATE), 145, 39, 26.90),
-        (CAST(GETDATE() AS DATE), 84, 24, 28.57);
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM outfit_performance_analytics)
-BEGIN
-    INSERT INTO outfit_performance_analytics (outfit_id, view_count, add_to_cart_count, purchased_count, total_revenue_generated, stat_month) VALUES
-        (1, 1280, 210, 96, 86400000, '2026-11'),
-        (2, 860, 140, 58, 92800000, '2026-11'),
-        (3, 940, 165, 72, 57600000, '2026-11'),
-        (4, 620, 95, 41, 61500000, '2026-11');
-END
-GO
-
--- Seed missing sample rows in existing tables referenced by Excel UCs (carts, cart_items, return_requests, blog_categories, blog_posts, audit_logs, daily_sales_summaries, order_status_histories)
+-- Seed missing sample rows in existing tables referenced by Excel UCs (carts, cart_items, return_requests, audit_logs, daily_sales_summaries, order_status_histories)
 IF NOT EXISTS (SELECT 1 FROM carts)
 BEGIN
     INSERT INTO carts (user_id, session_token, voucher_id, status) VALUES (4, 'SESS-USER4-DUNA', NULL, 'ACTIVE');
     DECLARE @cid INT = SCOPE_IDENTITY();
-    INSERT INTO cart_items (cart_id, variant_id, outfit_id, quantity, unit_price) VALUES (@cid, 1, 1, 1, 350000);
+    INSERT INTO cart_items (cart_id, variant_id, quantity, unit_price) VALUES (@cid, 1, 1, 350000);
 END
-GO
 
-IF NOT EXISTS (SELECT 1 FROM blog_categories)
-BEGIN
-    INSERT INTO blog_categories (category_name, slug) VALUES (N'Cẩm nang phối đồ nam', 'cam-nang-phoi-do-nam');
-END
 GO
-
-IF NOT EXISTS (SELECT 1 FROM blog_posts)
-BEGIN
-    DECLARE @bcid INT = (SELECT TOP 1 blog_category_id FROM blog_categories);
-    INSERT INTO blog_posts (blog_category_id, title, slug, summary, content, thumbnail_url, author_id, status, published_at, view_count) VALUES
-        (@bcid, N'Bí quyết chọn áo sơ mi Oxford tôn dáng nam giới', 'bi-quyet-chon-so-mi-oxford', N'Hướng dẫn chọn form dáng và chất liệu thoáng mát', N'Chi tiết cách chọn áo sơ mi DUNA phù hợp vóc dáng và hoàn cảnh công sở.', '/uploads/articles/art1.jpg', 1, 'PUBLISHED', GETDATE(), 150),
-        (@bcid, N'Cách phối màu quần âu & áo polo công sở thanh lịch', 'phoi-mau-quan-au-polo', N'Các cặp màu Navy, Trắng, Xám ghi dễ ứng dụng', N'Nguyên tắc tương phản nhẹ giúp quý ông mặc đẹp mỗi ngày.', '/uploads/articles/art2.jpg', 1, 'PUBLISHED', GETDATE(), 95),
-        (@bcid, N'Bảo quản quần áo cotton & linen bền màu', 'bao-quan-cotton-linen', N'Mẹo giặt ủi giữ form dáng lâu dài', N'Giặt nước lạnh, lộn trái và phơi râm để bảo vệ sợi vải tự nhiên.', '/uploads/articles/art3.jpg', 1, 'DRAFT', NULL, 12);
-END
-GO
-
 IF NOT EXISTS (SELECT 1 FROM return_requests)
 BEGIN
     DECLARE @oid BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
@@ -9962,16 +9326,16 @@ BEGIN
         INSERT INTO return_request_items (return_id, order_item_id, quantity, exchange_variant_id, condition_note)
         VALUES (@rid, @oiid, 1, @vid, N'Còn nguyên tem mác DUNA');
 END
-GO
 
+GO
 IF NOT EXISTS (SELECT 1 FROM order_status_histories)
 BEGIN
     DECLARE @oid2 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
     INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note)
     VALUES (@oid2, 'PENDING', 'CONFIRMED', 1, N'Xác nhận đơn hàng tại quầy POS DUNA');
 END
-GO
 
+GO
 IF NOT EXISTS (SELECT 1 FROM refunds)
 BEGIN
     DECLARE @oid3 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
@@ -9980,23 +9344,24 @@ BEGIN
     INSERT INTO refunds (order_id, return_id, payment_id, amount, refund_method, status, processed_at)
     VALUES (@oid3, @rid2, @pid3, 150000, 'BANK_TRANSFER', 'COMPLETED', GETDATE());
 END
-GO
 
+GO
 IF NOT EXISTS (SELECT 1 FROM audit_logs)
 BEGIN
     INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value, ip_address) VALUES
         (1, 'UPDATE_PRICE', 'products', '1', N'350000', N'370000', '127.0.0.1'),
         (2, 'APPROVE_VOUCHER', 'vouchers', '1', N'0', N'1', '127.0.0.1');
 END
-GO
 
+GO
 IF NOT EXISTS (SELECT 1 FROM daily_sales_summaries)
 BEGIN
     INSERT INTO daily_sales_summaries (summary_date, store_id, channel, total_orders, total_revenue, total_cost, total_discount, total_refund) VALUES
         (CAST(DATEADD(DAY, -1, GETDATE()) AS DATE), 1, 'POS', 18, 12500000, 7400000, 450000, 0),
         (CAST(GETDATE() AS DATE), 1, 'POS', 12, 8600000, 5100000, 200000, 150000);
 END
-GO
 
+GO
 SELECT COUNT(*) AS TotalBaseTables FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'sysdiagrams';
+
 GO

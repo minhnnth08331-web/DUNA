@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><c:out value="${product.product_name}"/> — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
@@ -20,7 +20,7 @@
             <span style="color:var(--sf-ink); font-weight:600;"><c:out value="${product.product_name}"/></span>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:40px; align-items:start; margin-bottom:48px;">
+        <div class="sf-detail-grid">
             <!-- COT TRAI: ANH SAN PHAM & THONG SO -->
             <div>
                 <c:set var="initHex" value="${not empty product.colors ? product.colors[0].hex_code : '#0F1E36'}" />
@@ -159,6 +159,7 @@
         ];
         var activeColorId = ${not empty product.colors ? product.colors[0].color_id : 0};
         var activeVariantId = 0;
+        var activeVariantAvail = 1;
 
         function selectDetailColor(colorId, colorName, hex, btnEl) {
             activeColorId = colorId;
@@ -205,17 +206,26 @@
             }
             if (!chosen) return;
             activeVariantId = chosen.id;
+            activeVariantAvail = Math.max(1, Number(chosen.avail || 0));
             document.getElementById('selectedVariantId').value = String(chosen.id);
             var activeBtn = document.getElementById('szBtn-' + chosen.id);
             if (activeBtn) activeBtn.classList.add('active');
             document.getElementById('selectedSizeName').textContent = chosen.size;
             document.getElementById('detailPriceDisplay').textContent = Number(chosen.price).toLocaleString('vi-VN') + ' đ';
             document.getElementById('detailStockHint').textContent = 'Còn ' + chosen.avail + ' sản phẩm sẵn sàng giao.';
+            var qtyEl = document.getElementById('detailQty');
+            if (qtyEl) {
+                qtyEl.max = activeVariantAvail;
+                var curQ = Number(qtyEl.value || 1);
+                if (curQ > activeVariantAvail) qtyEl.value = activeVariantAvail;
+                if (curQ < 1) qtyEl.value = 1;
+            }
         }
 
         function stepDetailQty(delta) {
             var q = document.getElementById('detailQty');
-            var next = Math.max(1, Math.min(50, Number(q.value || 1) + delta));
+            var maxQ = Math.max(1, activeVariantAvail);
+            var next = Math.max(1, Math.min(maxQ, Number(q.value || 1) + delta));
             q.value = next;
         }
 
@@ -224,7 +234,13 @@
                 alert('Vui lòng chọn kích thước còn hàng trước khi mua.');
                 return;
             }
-            var qty = Math.max(1, Number(document.getElementById('detailQty').value || 1));
+            var qtyEl = document.getElementById('detailQty');
+            var qty = Math.max(1, Number(qtyEl.value || 1));
+            if (qty > activeVariantAvail) {
+                alert('Kho chỉ còn ' + activeVariantAvail + ' sản phẩm sẵn sàng giao.');
+                qtyEl.value = activeVariantAvail;
+                return;
+            }
             if (isBuyNow) {
                 document.getElementById('detailActionInput').value = 'buyNow';
                 document.getElementById('detailOrderForm').submit();

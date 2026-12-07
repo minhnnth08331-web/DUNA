@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Giỏ hàng — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
@@ -26,7 +26,7 @@
                 </div>
             </c:when>
             <c:otherwise>
-                <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:28px; align-items:start;">
+                <div class="sf-cart-grid">
                     <!-- DANH SACH SAN PHAM -->
                     <div style="border:1px solid var(--sf-border); border-radius:16px; overflow:hidden; background:#ffffff;">
                         <c:forEach items="${cartItems}" var="it">

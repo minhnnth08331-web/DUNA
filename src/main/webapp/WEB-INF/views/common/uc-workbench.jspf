@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- Bang kiem thu 250 UC chi hien thi khi mo tu Ban do 250 UC voi tham so ?showUc=1, khong lam roi giao dien van hanh --%>
+<%-- Bang kiem thu UC chi hien thi khi mo tu Ban do 168 UC voi tham so ?showUc=1, khong lam roi giao dien van hanh --%>
 <c:if test="${param.showUc eq '1' and not empty moduleUcs}">
     <style>
         .duna-uc-workbench { margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 20px 24px; box-shadow: var(--shadow-subtle); }
@@ -32,7 +32,7 @@
             <div style="display:flex;gap:8px;align-items:center;">
                 <input type="text" id="ucWbFilter" class="form-control" style="max-width:240px;height:34px;font-size:13px;"
                        placeholder="Lọc nhanh mã UC hoặc tên..." oninput="filterModuleUcs(this.value)">
-                <a href="${pageContext.request.contextPath}/uc-hub" class="btn btn-outline btn-sm">Bản đồ 250 UC</a>
+                <a href="${pageContext.request.contextPath}/uc-hub" class="btn btn-outline btn-sm">Bản đồ 168 UC</a>
             </div>
         </div>
 
@@ -98,7 +98,7 @@
                                 </c:choose>
                             </div>
                         </c:forEach>
-                        <c:if test="${m.code eq 'UC127' or m.code eq 'UC130' or m.code eq 'UC131' or m.code eq 'UC132' or m.code eq 'UC136' or m.code eq 'UC140' or m.code eq 'UC150' or m.code eq 'UC151' or m.code eq 'UC152' or m.code eq 'UC153' or m.code eq 'UC154' or m.code eq 'UC155' or m.code eq 'UC161' or m.code eq 'UC162' or m.code eq 'UC167' or m.code eq 'UC168' or m.code eq 'UC169' or m.code eq 'UC170' or m.code eq 'UC173' or m.code eq 'UC176' or m.code eq 'UC177' or m.code eq 'UC178' or m.code eq 'UC179' or m.code eq 'UC181' or m.code eq 'UC188'}">
+                        <c:if test="${m.code eq 'UC127' or m.code eq 'UC130' or m.code eq 'UC132' or m.code eq 'UC136' or m.code eq 'UC140' or m.code eq 'UC150' or m.code eq 'UC151' or m.code eq 'UC152' or m.code eq 'UC153' or m.code eq 'UC154' or m.code eq 'UC155'}">
                             <button type="submit" name="preview" value="1" formnovalidate class="btn btn-outline btn-sm" style="height:30px;">Xem trước</button>
                         </c:if>
                         <button type="submit" class="btn ${m.mode eq 'READ' ? 'btn-outline' : 'btn-primary'} btn-sm" style="height:30px;">

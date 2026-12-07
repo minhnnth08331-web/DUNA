@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DUNA Men's Wear — Thời trang nam thanh lịch &amp; hiện đại</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
@@ -157,7 +157,8 @@
                     <input type="hidden" name="color" value="${f_color}">
                     <input type="hidden" name="price" value="${f_price}">
                     <select name="sort" onchange="this.form.submit()" style="height:36px; border:1px solid var(--sf-border); border-radius:8px; padding:0 10px; font-size:13px; font-weight:600; background:#fff;">
-                        <option value="featured" ${f_sort == 'featured' ? 'selected' : ''}>Nổi bật &amp; Mới nhất</option>
+                        <option value="newest" ${empty f_sort || f_sort == 'newest' ? 'selected' : ''}>Mới nhất</option>
+                        <option value="featured" ${f_sort == 'featured' ? 'selected' : ''}>Nổi bật</option>
                         <option value="best" ${f_sort == 'best' ? 'selected' : ''}>Bán chạy nhất</option>
                         <option value="price_asc" ${f_sort == 'price_asc' ? 'selected' : ''}>Giá: Thấp đến Cao</option>
                         <option value="price_desc" ${f_sort == 'price_desc' ? 'selected' : ''}>Giá: Cao đến Thấp</option>
@@ -275,7 +276,7 @@
                                                                     data-color="${v.color_id}"
                                                                     style="${v.color_id == defaultColorId ? '' : 'display:none;'}"
                                                                     ${v.available_qty <= 0 ? 'disabled' : ''}
-                                                                    onclick="addToCartQuick(${v.variant_id}, 1)"
+                                                                    onclick="event.stopPropagation(); addToCartQuick(${v.variant_id}, 1)"
                                                                     title="${v.color_name} - Size ${v.size_code} (Còn ${v.available_qty})">
                                                                 ${v.size_code}
                                                             </button>
@@ -310,6 +311,14 @@
                                             <span class="sf-card-price"><fmt:formatNumber value="${p.base_price}" type="number" maxFractionDigits="0"/> đ</span>
                                             <span style="font-size:11.5px; color:var(--sf-muted);">Đã bán ${p.sold_count}</span>
                                         </div>
+                                        <c:choose>
+                                            <c:when test="${p.total_stock > 0}">
+                                                <a href="${ctx}/chi-tiet-san-pham?id=${p.product_id}" class="sf-btn sf-btn-outline" style="height:34px; font-size:12.5px; border-radius:8px; width:100%;">Chọn mua</a>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <button type="button" class="sf-btn sf-btn-outline" disabled style="height:34px; font-size:12.5px; border-radius:8px; width:100%; opacity:0.5; cursor:not-allowed;">Tạm hết hàng</button>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </article>
                                 </c:forEach>
                             </div>

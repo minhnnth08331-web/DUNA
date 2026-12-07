@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thanh toán đơn hàng — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
@@ -41,12 +41,12 @@
             <c:otherwise>
                 <form action="${ctx}/shop" method="post" id="checkoutForm" onsubmit="return validateCheckout()">
                     <input type="hidden" name="action" value="placeOrder">
-                    <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:28px; align-items:start;">
+                    <div class="sf-checkout-grid">
                         <!-- COT TRAI: THONG TIN NHAN HANG & PTTT -->
                         <div style="display:flex; flex-direction:column; gap:20px;">
                             <section style="border:1px solid var(--sf-border); border-radius:16px; padding:24px; background:#fff;">
                                 <h2 style="margin:0 0 16px; font-size:17px; font-weight:800;">1. Thông tin người nhận</h2>
-                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:14px;">
+                                <div class="sf-form-row-2">
                                     <div>
                                         <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Họ tên người nhận <span style="color:var(--sf-danger);">*</span></label>
                                         <input type="text" name="receiverName" required value="<c:out value='${customerProfile.full_name}'/>"
@@ -186,6 +186,7 @@
         var CK_VOUCHER_DISC = 0;
 
         function recalcCheckoutTotals() {
+            if (!document.getElementById('ckFinalTotalEl')) return 0;
             var vipDisc = Math.round(CK_SUBTOTAL * (CK_VIP_PCT / 100));
             var totalDisc = Math.min(CK_SUBTOTAL, vipDisc + CK_VOUCHER_DISC);
             var net = CK_SUBTOTAL - totalDisc;

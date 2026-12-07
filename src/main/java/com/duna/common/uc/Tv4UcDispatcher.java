@@ -15,7 +15,7 @@ import java.util.Map;
 import static com.duna.common.uc.UcDispatchSupport.*;
 
 /**
- * Dispatcher cho Thanh vien 4 (Nguyen Kieu An - TH08490): UC189 - UC250.
+ * Dispatcher cho Thanh vien 4 (Nguyen Kieu An - TH08490).
  */
 public final class Tv4UcDispatcher {
 
@@ -31,16 +31,12 @@ public final class Tv4UcDispatcher {
         switch (code) {
             case "UC203":
                 return handleUc203SizeAdvice(req);
-            case "UC207":
-                return handleUc207AdjustSizeRule(req);
             case "UC210":
                 return handleUc210AutoTier(req);
             case "UC212":
                 return handleUc212RedeemVoucher(req);
             case "UC214":
                 return handleUc214AdjustPoints(req);
-            case "UC244":
-                return handleUc244AuditLog(req);
             default:
                 return executeUcSql(meta, req);
         }
@@ -110,126 +106,6 @@ public final class Tv4UcDispatcher {
             return rows.isEmpty() ? wrapScalar("UC203", "EMPTY", "Chưa có quy tắc tư vấn size phù hợp") : rows;
         } catch (Exception e) {
             throw new RuntimeException("Lỗi UC203: " + e.getMessage(), e);
-        }
-    }
-
-    private static List<Map<String, Object>> handleUc207AdjustSizeRule(HttpServletRequest req) {
-        int productId = numInt(req, "productId", 1);
-        double hCm = numDouble(req, "hCm", 172.0);
-        double wKg = numDouble(req, "wKg", 65.0);
-        int oldSizeId = numInt(req, "oldSizeId", 3);
-        String fitFeedback = str(req, "fitFeedback", "SLIGHTLY_TIGHT");
-        double wMax = numDouble(req, "wMax", 0);
-
-        if (hCm < 120 || hCm > 230 || wKg < 30 || wKg > 200) {
-            return wrapScalar("UC207", "INVALID", "Thông số chiều cao / cân nặng không hợp lệ");
-        }
-        try (Connection conn = DBConnection.getConnection()) {
-            String productName = "Sản phẩm DUNA";
-            int categoryId = 1;
-            try (PreparedStatement ps = conn.prepareStatement("SELECT product_name, category_id FROM products WHERE product_id = ?")) {
-                ps.setInt(1, productId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        productName = rs.getString("product_name");
-                        categoryId = rs.getInt("category_id");
-                    }
-                }
-            }
-
-            List<Integer> sizeIds = new ArrayList<>();
-            List<String> sizeCodes = new ArrayList<>();
-            try (PreparedStatement ps = conn.prepareStatement("SELECT size_id, size_code FROM sizes ORDER BY sort_order ASC, size_id ASC");
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    sizeIds.add(rs.getInt("size_id"));
-                    sizeCodes.add(rs.getString("size_code"));
-                }
-            }
-            if (sizeIds.isEmpty()) {
-                return wrapScalar("UC207", "EMPTY", "Chưa có dữ liệu bảng Size");
-            }
-
-            Integer ruleId = null;
-            int machineSizeId = oldSizeId;
-            String findRule = "SELECT TOP 1 rule_id, recommended_size_id FROM size_recommendation_rules "
-                    + "WHERE category_id = ? AND ? BETWEEN height_min AND height_max AND ? BETWEEN weight_min AND weight_max "
-                    + "ORDER BY rule_id ASC";
-            try (PreparedStatement ps = conn.prepareStatement(findRule)) {
-                ps.setInt(1, categoryId);
-                ps.setDouble(2, hCm);
-                ps.setDouble(3, wKg);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        ruleId = rs.getInt("rule_id");
-                        machineSizeId = rs.getInt("recommended_size_id");
-                    }
-                }
-            }
-            if (ruleId == null) {
-                try (PreparedStatement ps = conn.prepareStatement("SELECT TOP 1 rule_id, recommended_size_id FROM size_recommendation_rules ORDER BY rule_id ASC");
-                     ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        ruleId = rs.getInt("rule_id");
-                        machineSizeId = rs.getInt("recommended_size_id");
-                    }
-                }
-            }
-
-            int step = "SLIGHTLY_TIGHT".equalsIgnoreCase(fitFeedback) ? 1
-                    : ("SLIGHTLY_LOOSE".equalsIgnoreCase(fitFeedback) ? -1 : 0);
-
-            int baseIdx = sizeIds.indexOf(machineSizeId);
-            if (baseIdx < 0) baseIdx = sizeIds.indexOf(oldSizeId);
-            if (baseIdx < 0) baseIdx = 0;
-
-            int newIdx = baseIdx;
-            if (step != 0 && (machineSizeId == oldSizeId || step != 0)) {
-                newIdx = Math.max(0, Math.min(sizeIds.size() - 1, baseIdx + step));
-            }
-            int adjustedSizeId = sizeIds.get(newIdx);
-            String oldSizeCode = sizeIds.contains(oldSizeId) ? sizeCodes.get(sizeIds.indexOf(oldSizeId)) : String.valueOf(oldSizeId);
-            String machineCode = sizeIds.contains(machineSizeId) ? sizeCodes.get(sizeIds.indexOf(machineSizeId)) : oldSizeCode;
-            String adjustedCode = sizeCodes.get(newIdx);
-
-            int updated = 0;
-            if (ruleId != null) {
-                if (wMax > 0) {
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "UPDATE size_recommendation_rules SET recommended_size_id = ?, weight_max = ? WHERE rule_id = ?")) {
-                        ps.setInt(1, adjustedSizeId);
-                        ps.setDouble(2, wMax);
-                        ps.setInt(3, ruleId);
-                        updated = ps.executeUpdate();
-                    }
-                } else {
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "UPDATE size_recommendation_rules SET recommended_size_id = ? WHERE rule_id = ?")) {
-                        ps.setInt(1, adjustedSizeId);
-                        ps.setInt(2, ruleId);
-                        updated = ps.executeUpdate();
-                    }
-                }
-            }
-
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("maUC", "UC207");
-            out.put("rule_id", ruleId != null ? ruleId : 0);
-            out.put("product_name", productName);
-            out.put("input_height_cm", hCm);
-            out.put("input_weight_kg", wKg);
-            out.put("old_size", oldSizeCode);
-            out.put("machine_suggested_size", machineCode);
-            out.put("fit_result", fitFeedback);
-            out.put("adjusted_size", adjustedCode);
-            out.put("status", updated > 0 ? "COMPLETED" : "SKIPPED");
-            out.put("ghiChu", "Đã hiệu chỉnh theo tỷ lệ cơ thể (" + (step > 0 ? "+1 size" : (step < 0 ? "-1 size" : "giữ nguyên"))
-                    + "): " + oldSizeCode + " -> " + adjustedCode);
-            List<Map<String, Object>> list = new ArrayList<>();
-            list.add(out);
-            return list;
-        } catch (Exception e) {
-            throw new RuntimeException("Lỗi UC207: " + e.getMessage(), e);
         }
     }
 
@@ -388,38 +264,6 @@ public final class Tv4UcDispatcher {
             return out;
         } catch (Exception e) {
             throw new RuntimeException("Lỗi UC214: " + e.getMessage(), e);
-        }
-    }
-
-    private static List<Map<String, Object>> handleUc244AuditLog(HttpServletRequest req) {
-        int userId = numInt(req, "userId", sessionUser(req));
-        String actionCode = str(req, "actionCode", "UPDATE_PRICE");
-        String entityName = str(req, "entityName", "products");
-        String newVal = str(req, "newVal", "370000");
-        if (actionCode.isEmpty() || entityName.isEmpty()) {
-            return wrapScalar("UC244", "INVALID", "Vui lòng nhập hành động và đối tượng tác động");
-        }
-        try (Connection conn = DBConnection.getConnection()) {
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value) VALUES (?, ?, ?, '1', N'350000', ?)")) {
-                ps.setInt(1, userId);
-                ps.setString(2, actionCode);
-                ps.setString(3, entityName);
-                ps.setNString(4, newVal);
-                ps.executeUpdate();
-            }
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("user_id", userId);
-            m.put("action", actionCode);
-            m.put("entity_name", entityName);
-            m.put("new_value", newVal);
-            m.put("status", "COMPLETED");
-            m.put("ghiChu", "Đã ghi nhật ký thao tác nhân viên");
-            List<Map<String, Object>> out = new ArrayList<>();
-            out.add(m);
-            return out;
-        } catch (Exception e) {
-            throw new RuntimeException("Lỗi UC244: " + e.getMessage(), e);
         }
     }
 }

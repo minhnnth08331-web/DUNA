@@ -102,7 +102,6 @@
                         <th>SKU / Màu / Size</th>
                         <th style="width:88px; text-align:right;">Tồn thực</th>
                         <th style="width:86px; text-align:right;">Giữ chỗ</th>
-                        <th style="width:150px;">Lô hàng (FIFO)</th>
                         <th style="width:88px; text-align:right;">Khả dụng</th>
                         <th style="width:82px; text-align:right;">Ngưỡng</th>
                         <th style="width:196px; text-align:center;">Thao tác kho</th>
@@ -122,9 +121,6 @@
                             </td>
                             <td class="text-right tabular font-bold" style="color:${r.stock_quantity <= r.low_stock_threshold ? 'var(--negative)' : 'var(--text-primary)'};">${r.stock_quantity}</td>
                             <td class="text-right tabular" style="color:var(--warning);">${r.reserved_quantity}</td>
-                            <td>
-                                <span class="font-mono" style="font-size:11.5px; color:var(--text-secondary);"><c:out value="${not empty r.active_lots ? r.active_lots : (not empty r.lot_code ? r.lot_code : '-')}"/></span>
-                            </td>
                             <td class="text-right tabular font-bold">${r.stock_quantity - r.reserved_quantity}</td>
                             <td class="text-right tabular" style="color:var(--muted);">${r.low_stock_threshold}</td>
                             <td class="text-center">
@@ -169,7 +165,7 @@
                         </tr>
                     </c:forEach>
                     <c:if test="${empty rows}">
-                        <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:28px;">Không có bản ghi tồn kho nào phù hợp.</td></tr>
+                        <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;">Không có bản ghi tồn kho nào phù hợp.</td></tr>
                     </c:if>
                     </tbody>
                 </table>
@@ -207,7 +203,6 @@
                             </td>
                             <td>
                                 <div style="font-size:12.5px;">
-                                    <c:if test="${not empty r.lot_code}"><span class="badge badge-info font-mono" style="margin-right:4px;">Lô: <c:out value="${r.lot_code}"/></span></c:if>
                                     <c:out value="${r.reason}"/>
                                 </div>
                                 <div style="font-size:11.5px; color:var(--muted);">Bởi: <c:out value="${r.full_name}"/></div>
@@ -312,10 +307,6 @@
                             <option value="DAMAGE">Thanh lý hàng lỗi / hư hỏng (DAMAGE)</option>
                             <option value="TRANSFER_OUT">Xuất hàng mẫu / điều chuyển (TRANSFER_OUT)</option>
                         </select>
-                    </div>
-                    <div class="full" id="iaLotWrap">
-                        <label>Mã lô hàng nhập (Lot Code)</label>
-                        <input type="text" name="lotCode" id="iaLotCode" class="form-control font-mono" placeholder="Để trống = hệ thống tự sinh (VD: LOT-261204-...)">
                     </div>
                     <div class="full">
                         <label>Lý do / Ghi chú nhật ký</label>
@@ -473,10 +464,6 @@ function openInvActionModal(mode, btn) {
     document.getElementById('iaQtyWrap').style.display = mode === 'adjustStock' ? 'none' : 'block';
     document.getElementById('iaNewQtyWrap').style.display = mode === 'adjustStock' ? 'block' : 'none';
     document.getElementById('iaTypeWrap').style.display = mode === 'exportDamage' ? 'block' : 'none';
-    var lotWrap = document.getElementById('iaLotWrap');
-    if (lotWrap) lotWrap.style.display = mode === 'restock' ? 'block' : 'none';
-    var lotInp = document.getElementById('iaLotCode');
-    if (lotInp) lotInp.value = '';
     if (mode === 'restock') {
         document.getElementById('iaTitle').textContent = 'Nhập kho bổ sung biến thể';
         document.getElementById('iaQtyLabel').textContent = 'Số lượng nhập thêm';

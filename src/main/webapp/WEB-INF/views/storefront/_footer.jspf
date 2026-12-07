@@ -129,8 +129,11 @@
     }
 
     function refreshCartDrawer() {
-        fetch(DUNA_CTX + '/shop?action=cartState', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(function(r) { return r.json(); })
+        fetch(DUNA_CTX + '/shop?action=cartState', { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) {
+                if (!r.ok && r.status >= 500) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
             .then(renderCartDrawerState)
             .catch(function() {});
     }
@@ -192,32 +195,45 @@
     function addToCartQuick(variantId, qty) {
         var params = new URLSearchParams();
         params.set('action', 'addToCart');
+        params.set('ajax', '1');
         params.set('variantId', String(variantId));
         params.set('qty', String(qty || 1));
         fetch(DUNA_CTX + '/shop', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: params.toString()
-        }).then(function(r) { return r.json(); }).then(function(data) {
+        }).then(function(r) {
+            if (!r.ok && r.status >= 500) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function(data) {
             if (data.ok === false) {
                 alert(data.message || 'Không thể thêm vào giỏ hàng.');
                 return;
             }
             renderCartDrawerState(data);
             openCartDrawer();
+        }).catch(function() {
+            alert('Không thể cập nhật giỏ hàng. Vui lòng thử lại.');
         });
     }
 
     function updateCartQtyDrawer(variantId, nextQty) {
         var params = new URLSearchParams();
         params.set('action', 'updateCartQty');
+        params.set('ajax', '1');
         params.set('variantId', String(variantId));
         params.set('qty', String(nextQty));
         fetch(DUNA_CTX + '/shop', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: params.toString()
-        }).then(function(r) { return r.json(); }).then(renderCartDrawerState);
+        }).then(function(r) {
+            if (!r.ok && r.status >= 500) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(renderCartDrawerState)
+          .catch(function() {
+              alert('Không thể cập nhật giỏ hàng. Vui lòng thử lại.');
+          });
     }
 
     document.addEventListener('DOMContentLoaded', renderAllGarmentPlaceholders);

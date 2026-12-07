@@ -10,8 +10,8 @@
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
     <div class="page-header">
         <div>
-            <h1 class="page-title">Khởi Tạo Đơn Hàng Đa Kênh, Thuế VAT 8% &amp; Trừ Kho</h1>
-            <p class="page-subtitle">Tính tạm tính + VAT 8%, tạo đơn kèm chi tiết biến thể Size/Màu, trừ tồn kho tự động, áp Voucher &amp; theo dõi nhật ký trạng thái</p>
+            <h1 class="page-title">Khởi Tạo Đơn Hàng Đa Kênh &amp; Trừ Kho</h1>
+            <p class="page-subtitle">Tạo đơn kèm chi tiết biến thể Size/Màu, trừ tồn kho tự động, áp Voucher &amp; theo dõi nhật ký trạng thái</p>
         </div>
         <div class="action-buttons">
             <a href="${pageContext.request.contextPath}/OrderServlet?view=sell" class="btn btn-primary btn-sm">Mở Quầy POS</a>
@@ -28,7 +28,7 @@
 
     <c:if test="${activeUc != 'UC113'}">
         <div class="duna-card">
-            <h3 class="duna-card-title">Tạo Đơn Hàng Đa Kênh Kèm Biến Thể Size/Màu, VAT 8% &amp; Voucher</h3>
+            <h3 class="duna-card-title">Tạo Đơn Hàng Đa Kênh Kèm Biến Thể Size/Màu &amp; Voucher</h3>
             <form method="post" action="${pageContext.request.contextPath}/orders" class="duna-form-grid">
                 <input type="hidden" name="action" value="createFullOrder">
                 <div class="duna-field">
@@ -98,8 +98,7 @@ function recalcOrderVatPreview() {
     var price = Number(sel.options[sel.selectedIndex].getAttribute('data-price') || 0);
     var qty = Math.max(1, Number(qtyEl.value || 1));
     var sub = price * qty;
-    var vat = Math.round(sub * 0.08);
-    pv.textContent = 'Tạm tính: ' + sub.toLocaleString('vi-VN') + 'đ + VAT 8%: ' + vat.toLocaleString('vi-VN') + 'đ = ' + (sub + vat).toLocaleString('vi-VN') + 'đ';
+    pv.textContent = 'Tổng tiền dự kiến: ' + sub.toLocaleString('vi-VN') + 'đ';
 }
 document.addEventListener('DOMContentLoaded', recalcOrderVatPreview);
 </script>

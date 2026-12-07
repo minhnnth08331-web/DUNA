@@ -12,101 +12,42 @@
     <c:if test="${param.msg == 'pw_mismatch'}"><div class="alert alert-danger">Mật khẩu xác nhận không khớp!</div></c:if>
     <c:if test="${param.msg == 'weak_password'}"><div class="alert alert-danger">Mật khẩu mới phải từ 6 ký tự và gồm cả chữ cái lẫn chữ số!</div></c:if>
     <c:if test="${param.msg == 'wrong_old_pw'}"><div class="alert alert-danger">Mật khẩu hiện tại không đúng!</div></c:if>
-    <c:if test="${param.msg == 'otp_sent'}">
-        <div class="alert alert-success">Đã tạo &amp; gửi mã OTP xác thực. Mã OTP kiểm thử hiện tại: <code style="font-size:15px;font-weight:700;"><c:out value="${param.otpDemo}"/></code> (hiệu lực 10 phút).</div>
-    </c:if>
-    <c:if test="${param.msg == 'otp_verified' || param.msg == 'phone_verified'}"><div class="alert alert-success">Xác thực OTP &amp; số điện thoại chính chủ thành công!</div></c:if>
-    <c:if test="${param.msg == 'otp_invalid'}"><div class="alert alert-danger">Mã OTP không hợp lệ hoặc đã hết hạn!</div></c:if>
     <c:if test="${param.msg == 'invalid_phone'}"><div class="alert alert-danger">Số điện thoại không hợp lệ (10 chữ số, bắt đầu bằng 03/05/07/08/09).</div></c:if>
     <c:if test="${param.msg == 'addr_added' || param.msg == 'addr_updated'}"><div class="alert alert-success">Đã lưu thông tin địa chỉ nhận hàng.</div></c:if>
 
     <div class="page-header">
         <div>
             <h1 class="page-title">Hồ sơ &amp; Bảo mật Tài khoản</h1>
-            <p class="page-subtitle">Cập nhật thông tin cá nhân, ảnh đại diện, đổi mật khẩu, xác thực OTP &amp; SĐT và sổ địa chỉ nhận hàng</p>
+            <p class="page-subtitle">Cập nhật thông tin cá nhân, ảnh đại diện, đổi mật khẩu và sổ địa chỉ nhận hàng</p>
         </div>
     </div>
 
     <div class="duna-tabs">
         <a href="${pageContext.request.contextPath}/account?tab=profile" class="duna-tab ${activeTab == 'profile' ? 'active' : ''}">1. Hồ sơ &amp; Avatar</a>
-        <a href="${pageContext.request.contextPath}/account?tab=security" class="duna-tab ${activeTab == 'security' ? 'active' : ''}">2. Đổi mật khẩu &amp; OTP / SĐT</a>
+        <a href="${pageContext.request.contextPath}/account?tab=security" class="duna-tab ${activeTab == 'security' ? 'active' : ''}">2. Đổi mật khẩu</a>
         <a href="${pageContext.request.contextPath}/account?tab=addresses" class="duna-tab ${activeTab == 'addresses' ? 'active' : ''}">3. Sổ địa chỉ nhận hàng</a>
     </div>
 
     <c:choose>
         <c:when test="${activeTab == 'security'}">
-            <div class="duna-section-grid">
-                <div class="duna-card">
-                    <h3 class="duna-card-title">Đổi mật khẩu tài khoản</h3>
-                    <form method="post" action="${pageContext.request.contextPath}/account">
-                        <input type="hidden" name="action" value="changePassword">
-                        <div class="form-group">
-                            <label class="form-label">Mật khẩu hiện tại *</label>
-                            <input type="password" name="oldPassword" class="form-control" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Mật khẩu mới (>= 6 ký tự gồm chữ và số) *</label>
-                            <input type="password" name="newPassword" class="form-control" required minlength="6">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Nhập lại mật khẩu mới *</label>
-                            <input type="password" name="confirmPassword" class="form-control" required minlength="6">
-                        </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Cập nhật mật khẩu</button>
-                    </form>
-                </div>
-
-                <div class="duna-card">
-                    <h3 class="duna-card-title">
-                        <span>Xác thực OTP &amp; Số điện thoại</span>
-                        <c:set var="_profPhoneVerified">${profile.is_phone_verified}</c:set>
-                        <c:choose>
-                            <c:when test="${_profPhoneVerified == 'true' || _profPhoneVerified == '1'}">
-                                <span class="badge badge-success">SĐT đã xác thực</span>
-                            </c:when>
-                            <c:otherwise>
-                                <span class="badge badge-warning">SĐT chưa xác thực</span>
-                            </c:otherwise>
-                        </c:choose>
-                    </h3>
-                    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
-                        SĐT hiện tại: <strong class="font-mono"><c:out value="${not empty profile.phone ? profile.phone : 'Chưa cập nhật'}"/></strong>
-                        &bull; Email: <strong><c:out value="${profile.email}"/></strong>
-                    </p>
-                    <form method="post" action="${pageContext.request.contextPath}/account" class="duna-inline-row" style="margin-bottom:16px;">
-                        <input type="hidden" name="action" value="sendOtp">
-                        <select name="otpChannel" class="form-control" style="min-width:170px;">
-                            <option value="PHONE">SMS Số điện thoại</option>
-                            <option value="EMAIL">Email tài khoản</option>
-                        </select>
-                        <button type="submit" class="btn btn-secondary btn-sm">Gửi mã OTP</button>
-                    </form>
-
-                    <c:if test="${not empty latestOtp}">
-                        <c:set var="_otpVerified">${latestOtp.is_verified}</c:set>
-                        <div style="padding:10px 12px;background:var(--raised);border:1px solid var(--border);border-radius:8px;font-size:12.5px;margin-bottom:14px;">
-                            OTP gần nhất (${latestOtp.type}): <code style="font-weight:700;">${latestOtp.code}</code>
-                            &bull; Trạng thái: <strong>${_otpVerified == 'true' || _otpVerified == '1' ? 'Đã xác minh' : 'Chờ nhập'}</strong>
-                            &bull; Hết hạn: ${latestOtp.expires_at}
-                        </div>
-                    </c:if>
-
-                    <form method="post" action="${pageContext.request.contextPath}/account" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
-                        <input type="hidden" name="action" value="verifyOtp">
-                        <div style="flex:1;min-width:160px;">
-                            <label class="form-label">Nhập mã OTP 6 số</label>
-                            <input type="text" name="otpCode" class="form-control font-mono" maxlength="6" placeholder="VD: 482910" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Xác minh OTP &amp; SĐT</button>
-                    </form>
-
-                    <c:if test="${_profPhoneVerified != 'true' && _profPhoneVerified != '1'}">
-                        <form method="post" action="${pageContext.request.contextPath}/account" style="margin-top:12px;">
-                            <input type="hidden" name="action" value="markPhoneVerified">
-                            <button type="submit" class="btn btn-outline btn-sm">Đánh dấu đã xác thực SĐT</button>
-                        </form>
-                    </c:if>
-                </div>
+            <div class="duna-card" style="max-width:540px;">
+                <h3 class="duna-card-title">Đổi mật khẩu tài khoản</h3>
+                <form method="post" action="${pageContext.request.contextPath}/account">
+                    <input type="hidden" name="action" value="changePassword">
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu hiện tại *</label>
+                        <input type="password" name="oldPassword" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu mới (&gt;= 6 ký tự gồm chữ và số) *</label>
+                        <input type="password" name="newPassword" class="form-control" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nhập lại mật khẩu mới *</label>
+                        <input type="password" name="confirmPassword" class="form-control" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Cập nhật mật khẩu</button>
+                </form>
             </div>
         </c:when>
 

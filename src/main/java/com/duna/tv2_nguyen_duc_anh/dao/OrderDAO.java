@@ -171,8 +171,8 @@ public class OrderDAO extends BaseDAO {
             }
         }
         double afterDisc = Math.max(0, subtotal - discount);
-        double tax = Math.round(afterDisc * 0.08);
-        double total = afterDisc + tax;
+        double tax = 0;
+        double total = afterDisc;
         String orderCode = uc109_generateNextOrderCode();
         long orderId = executeInsertGetId(
                 "INSERT INTO orders (order_code, customer_id, user_id, handled_by, channel, receiver_name, receiver_phone, "
@@ -239,37 +239,43 @@ public class OrderDAO extends BaseDAO {
 
     // UC115: Hoan tat don hang, tru ton thuc te va cong chi tieu + nang hang + tich diem cho khach
     public int uc115_completeOrder(long orderId) {
-        int updated = executeUpdate("UPDATE orders SET status = 'COMPLETED', updated_at = GETDATE() WHERE order_id = ? AND status = 'DELIVERED'", orderId);
-        if (updated > 0) {
-            Map<String, Object> ord = queryFirstRow("SELECT customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
-            if (ord != null && ord.get("customer_id") != null) {
-                syncCustomerSpendTierAndLoyalty(orderId, ((Number) ord.get("customer_id")).intValue(),
-                        ((Number) ord.get("total_amount")).doubleValue(), String.valueOf(ord.get("order_code")));
+        synchronized (POS_STOCK_LOCK) {
+            int updated = executeUpdate("UPDATE orders SET status = 'COMPLETED', updated_at = GETDATE() WHERE order_id = ? AND status = 'DELIVERED'", orderId);
+            if (updated > 0) {
+                Map<String, Object> ord = queryFirstRow("SELECT customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
+                if (ord != null && ord.get("customer_id") != null) {
+                    syncCustomerSpendTierAndLoyalty(orderId, ((Number) ord.get("customer_id")).intValue(),
+                            ((Number) ord.get("total_amount")).doubleValue(), String.valueOf(ord.get("order_code")));
+                }
+                List<Map<String, Object>> items = queryRows(
+                        "SELECT oi.variant_id, pv.product_id, oi.quantity, "
+                                + "ISNULL((SELECT -SUM(l.quantity_changed) FROM inventory_logs l WHERE l.reference_type = 'ORDER' AND l.reference_id = oi.order_id AND l.variant_id = oi.variant_id), 0) AS deducted "
+                                + "FROM order_items oi JOIN product_variants pv ON oi.variant_id = pv.variant_id WHERE oi.order_id = ?",
+                        orderId);
+                for (Map<String, Object> it : items) {
+                    int vid = ((Number) it.get("variant_id")).intValue();
+                    int pid = ((Number) it.get("product_id")).intValue();
+                    int qty = ((Number) it.get("quantity")).intValue();
+                    int deducted = Math.max(0, ((Number) it.get("deducted")).intValue());
+                    if (qty > deducted) {
+                        deductVariantStockAcrossWarehouses(vid, qty - deducted, "SALE", orderId);
+                    }
+                    executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, pid);
+                }
+                Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+                if (whId != null) {
+                    executeUpdate(
+                            "UPDATE inv SET "
+                                    + "reserved_quantity = CASE WHEN inv.reserved_quantity >= agg.qty THEN inv.reserved_quantity - agg.qty ELSE 0 END, "
+                                    + "updated_at = GETDATE() "
+                                    + "FROM inventories inv "
+                                    + "JOIN (SELECT variant_id, SUM(quantity) AS qty FROM order_items WHERE order_id = ? GROUP BY variant_id) agg "
+                                    + "ON inv.variant_id = agg.variant_id WHERE inv.warehouse_id = ?",
+                            orderId, whId);
+                }
             }
-            // Tru ton kho thuc te & giai phong giu cho theo dung so luong order_items
-            Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
-            if (whId != null) {
-                executeUpdate(
-                        "UPDATE inv SET "
-                                + "stock_quantity = CASE WHEN inv.stock_quantity >= agg.qty THEN inv.stock_quantity - agg.qty ELSE 0 END, "
-                                + "reserved_quantity = CASE WHEN inv.reserved_quantity >= agg.qty THEN inv.reserved_quantity - agg.qty ELSE 0 END, "
-                                + "updated_at = GETDATE() "
-                                + "FROM inventories inv "
-                                + "JOIN (SELECT variant_id, SUM(quantity) AS qty FROM order_items WHERE order_id = ? GROUP BY variant_id) agg "
-                                + "ON inv.variant_id = agg.variant_id WHERE inv.warehouse_id = ?",
-                        orderId, whId);
-            }
-            // Cong dung tong so luong da ban theo tung san pham
-            executeUpdate(
-                    "UPDATE p SET p.sold_count = p.sold_count + agg.qty "
-                            + "FROM products p "
-                            + "JOIN (SELECT pv.product_id, SUM(oi.quantity) AS qty FROM order_items oi "
-                            + "      JOIN product_variants pv ON oi.variant_id = pv.variant_id "
-                            + "      WHERE oi.order_id = ? GROUP BY pv.product_id) agg "
-                            + "ON p.product_id = agg.product_id",
-                    orderId);
+            return updated;
         }
-        return updated;
     }
 
     private void syncCustomerSpendTierAndLoyalty(long orderId, int customerId, double orderAmount, String orderCode) {
@@ -328,23 +334,9 @@ public class OrderDAO extends BaseDAO {
                                 + "UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ? "
                                 + "ELSE INSERT INTO inventories (variant_id, warehouse_id, stock_quantity) VALUES (?, ?, ?)",
                         variantId, whId, restoreQty, variantId, whId, variantId, whId, restoreQty);
-                restoreLotQty(variantId, whId, restoreQty);
                 executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
                         variantId, whId, restoreQty, orderId);
             }
-        }
-    }
-
-    private void restoreLotQty(int variantId, int whId, int restoreQty) {
-        if (restoreQty <= 0) return;
-        Integer latestLotItemId = queryOne(
-                "SELECT TOP 1 gri.receipt_item_id FROM goods_receipt_items gri "
-                        + "JOIN goods_receipts gr ON gri.receipt_id = gr.receipt_id "
-                        + "WHERE gri.variant_id = ? AND gr.warehouse_id = ? ORDER BY gri.receipt_item_id DESC",
-                rs -> rs.getInt(1), variantId, whId);
-        if (latestLotItemId != null) {
-            executeUpdate("UPDATE goods_receipt_items SET remaining_qty = ISNULL(remaining_qty, 0) + ? WHERE receipt_item_id = ?",
-                    restoreQty, latestLotItemId);
         }
     }
 
@@ -499,9 +491,7 @@ public class OrderDAO extends BaseDAO {
     }
 
     public int updateVatRate(double newVat) {
-        double safeVat = Math.max(0, Math.min(100, newVat));
-        String valStr = String.valueOf(Math.round(safeVat));
-        return executeUpdate("UPDATE system_settings SET setting_value = ?, updated_at = GETDATE() WHERE setting_key = 'VAT_RATE'", valStr);
+        return executeUpdate("UPDATE system_settings SET setting_value = '0', updated_at = GETDATE() WHERE setting_key = 'VAT_RATE'");
     }
 
     public Map<String, Object> getHoldOrderInfo(long orderId) {
@@ -706,17 +696,6 @@ public class OrderDAO extends BaseDAO {
         Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
         // Tinh luong da tru kho truoc do (neu la don cho POS) de tranh tru trung hoac hoan chenh lech
         Map<Integer, Integer> alreadyDeductedMap = new LinkedHashMap<>();
-        if (isPaid && validVoucherId != null) {
-            synchronized (POS_STOCK_LOCK) {
-                int vUpd = executeUpdate(
-                        "UPDATE vouchers SET used_count = used_count + 1 WHERE voucher_id = ? AND is_active = 1 "
-                                + "AND GETDATE() BETWEEN start_date AND end_date AND (usage_limit IS NULL OR used_count < usage_limit)",
-                        validVoucherId);
-                if (vUpd <= 0) {
-                    return -3L;
-                }
-            }
-        }
 
         if (holdId > 0) {
             List<Map<String, Object>> netMoves = queryRows(
@@ -737,29 +716,21 @@ public class OrderDAO extends BaseDAO {
             int qty = itemQtys.get(i);
             double price = itemPrices.get(i);
             nextVariantSet.add(variantId);
-            String usedLots = "";
             if (isPaid && whId != null) {
                 int already = alreadyDeductedMap.getOrDefault(variantId, 0);
                 int diff = qty - already;
                 if (diff > 0) {
-                    usedLots = deductVariantStockAcrossWarehouses(variantId, diff, "SALE", holdId);
+                    deductVariantStockAcrossWarehouses(variantId, diff, "SALE", holdId);
                 } else if (diff < 0) {
                     executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ?",
                             -diff, variantId, whId);
-                    restoreLotQty(variantId, whId, -diff);
                     executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
                             variantId, whId, -diff, holdId);
                 }
                 executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, itemVars.get(i)[0]);
             }
-            if (usedLots.isEmpty()) {
-                String fallbackLot = queryOne(
-                        "SELECT TOP 1 ISNULL(gri.lot_code, '') FROM goods_receipt_items gri WHERE gri.variant_id = ? ORDER BY gri.receipt_item_id DESC",
-                        rs -> rs.getString(1), variantId);
-                usedLots = fallbackLot != null ? fallbackLot : "";
-            }
-            executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total, lot_code) VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''))",
-                    holdId, variantId, itemMeta.get(i)[0], itemMeta.get(i)[1], qty, price, qty * price, usedLots);
+            executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    holdId, variantId, itemMeta.get(i)[0], itemMeta.get(i)[1], qty, price, qty * price);
         }
         // Hoan tra neu co san pham da tru kho trong don cho nhung khong con trong gio cuoi
         if (whId != null) {
@@ -902,7 +873,7 @@ public class OrderDAO extends BaseDAO {
             row.put("khachDua", khachDua);
             row.put("tienThua", tienThua);
             List<Map<String, Object>> itemRows = queryRows(
-                    "SELECT ISNULL(pv.sku, oi.sku) AS sku, ISNULL(oi.lot_code, '') AS lotCode, "
+                    "SELECT ISNULL(pv.sku, oi.sku) AS sku, "
                             + "ISNULL(c.color_name, N'Tiêu chuẩn') AS mauSac, ISNULL(s.size_code, 'L') AS size, "
                             + "CASE WHEN oi.product_name LIKE '%(%' THEN oi.product_name "
                             + "ELSE oi.product_name + N' (' + ISNULL(c.color_name, N'Tiêu chuẩn') + N' / ' + ISNULL(s.size_code, 'L') + N')' END AS tenSP, "
@@ -1110,7 +1081,6 @@ public class OrderDAO extends BaseDAO {
                 "SELECT inventory_id, warehouse_id, stock_quantity FROM inventories WHERE variant_id = ? AND stock_quantity > 0 ORDER BY stock_quantity DESC",
                 variantId);
         int remaining = qtyToDeduct;
-        List<String> lotTags = new ArrayList<>();
         for (Map<String, Object> wr : whRows) {
             if (remaining <= 0) break;
             int invId = ((Number) wr.get("inventory_id")).intValue();
@@ -1120,40 +1090,12 @@ public class OrderDAO extends BaseDAO {
             if (take > 0) {
                 executeUpdate("UPDATE inventories SET stock_quantity = stock_quantity - ?, updated_at = GETDATE() WHERE inventory_id = ? AND stock_quantity >= ?",
                         take, invId, take);
-                List<Map<String, Object>> lots = queryRows(
-                        "SELECT gri.receipt_item_id, ISNULL(gri.lot_code, '') AS lot_code, ISNULL(gri.remaining_qty, 0) AS rem "
-                                + "FROM goods_receipt_items gri JOIN goods_receipts gr ON gri.receipt_id = gr.receipt_id "
-                                + "WHERE gri.variant_id = ? AND gr.warehouse_id = ? AND ISNULL(gri.remaining_qty, 0) > 0 "
-                                + "ORDER BY gri.receipt_item_id ASC",
-                        variantId, whId);
-                int needLot = take;
-                StringBuilder lotStr = new StringBuilder();
-                for (Map<String, Object> lt : lots) {
-                    if (needLot <= 0) break;
-                    int rItemId = ((Number) lt.get("receipt_item_id")).intValue();
-                    int lotRem = ((Number) lt.get("rem")).intValue();
-                    String lCode = String.valueOf(lt.get("lot_code"));
-                    int lotTake = Math.min(needLot, lotRem);
-                    if (lotTake > 0) {
-                        executeUpdate("UPDATE goods_receipt_items SET remaining_qty = remaining_qty - ? WHERE receipt_item_id = ? AND remaining_qty >= ?",
-                                lotTake, rItemId, lotTake);
-                        if (!lCode.isEmpty()) {
-                            String tag = lCode + " (" + lotTake + ")";
-                            lotTags.add(tag);
-                            if (lotStr.length() > 0) lotStr.append(", ");
-                            lotStr.append(lCode);
-                        }
-                        needLot -= lotTake;
-                    }
-                }
-                String logLot = lotStr.length() > 0 ? lotStr.toString() : null;
-                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id, lot_code) VALUES (?, ?, ?, ?, 'ORDER', ?, ?)",
-                        variantId, whId, changeType, -take, orderId, logLot);
+                executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, ?, ?, 'ORDER', ?)",
+                        variantId, whId, changeType, -take, orderId);
                 remaining -= take;
             }
         }
-        String joined = String.join(", ", lotTags);
-        return joined.length() > 120 ? joined.substring(0, 120) : joined;
+        return "";
     }
 
     public List<Map<String, Object>> listClassicOrderSummaries(String search, String trangThai, String payMethod,
@@ -1245,7 +1187,7 @@ public class OrderDAO extends BaseDAO {
         if (row == null) return null;
         List<Map<String, Object>> items = queryRows(
                 "SELECT oi.order_item_id AS idChiTiet, ISNULL(pv.product_id, 0) AS idSP, oi.variant_id AS variantId, "
-                        + "ISNULL(pv.sku, oi.sku) AS sku, ISNULL(oi.lot_code, '') AS lotCode, oi.product_name AS tenSP, "
+                        + "ISNULL(pv.sku, oi.sku) AS sku, oi.product_name AS tenSP, "
                         + "ISNULL(col.color_name, N'Tiêu chuẩn') AS mauSac, ISNULL(sz.size_code, 'L') AS size, "
                         + "oi.quantity AS soLuong, CAST(oi.unit_price AS BIGINT) AS donGia, CAST(oi.line_total AS BIGINT) AS thanhTien "
                         + "FROM order_items oi "
@@ -1393,16 +1335,14 @@ public class OrderDAO extends BaseDAO {
                 return err;
             }
             Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
-            String usedLots = "";
             if (diff > 0) {
-                usedLots = deductVariantStockAcrossWarehouses(variantId, diff, "SALE", orderId);
+                deductVariantStockAcrossWarehouses(variantId, diff, "SALE", orderId);
             } else if (diff < 0 && whId != null) {
                 int restore = -diff;
                 executeUpdate("IF EXISTS (SELECT 1 FROM inventories WHERE variant_id = ? AND warehouse_id = ?) "
                                 + "UPDATE inventories SET stock_quantity = stock_quantity + ?, updated_at = GETDATE() WHERE variant_id = ? AND warehouse_id = ? "
                                 + "ELSE INSERT INTO inventories (variant_id, warehouse_id, stock_quantity) VALUES (?, ?, ?)",
                         variantId, whId, restore, variantId, whId, variantId, whId, restore);
-                restoreLotQty(variantId, whId, restore);
                 executeUpdate("INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reference_type, reference_id) VALUES (?, ?, 'RESTOCK', ?, 'ORDER', ?)",
                         variantId, whId, restore, orderId);
             }
@@ -1414,11 +1354,11 @@ public class OrderDAO extends BaseDAO {
                     executeUpdate("DELETE FROM order_items WHERE order_id = ? AND variant_id = ?", orderId, variantId);
                 }
             } else if (existingItem != null) {
-                executeUpdate("UPDATE order_items SET quantity = ?, line_total = ? * CAST(unit_price AS DECIMAL(18,2)), lot_code = CASE WHEN ? <> '' THEN ? ELSE lot_code END WHERE order_id = ? AND variant_id = ?",
-                        targetQty, targetQty, usedLots, usedLots, orderId, variantId);
+                executeUpdate("UPDATE order_items SET quantity = ?, line_total = ? * CAST(unit_price AS DECIMAL(18,2)) WHERE order_id = ? AND variant_id = ?",
+                        targetQty, targetQty, orderId, variantId);
             } else {
-                executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total, lot_code) VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''))",
-                        orderId, variantId, label, sku, targetQty, unitPrice, targetQty * unitPrice, usedLots);
+                executeUpdate("INSERT INTO order_items (order_id, variant_id, product_name, sku, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        orderId, variantId, label, sku, targetQty, unitPrice, targetQty * unitPrice);
             }
             double subtotal = queryDouble("SELECT ISNULL(SUM(line_total), 0) FROM order_items WHERE order_id = ?", orderId);
             double vatPct = getVatRate();
@@ -1448,7 +1388,7 @@ public class OrderDAO extends BaseDAO {
                     "UPDATE orders SET status = 'COMPLETED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ? AND status = 'PENDING'",
                     orderId);
             if (updated > 0) {
-                // Neu don nay chua duoc tru kho (vd don online/cu), tru not cho du
+                // Neu don nay chua duoc tru kho (vd don online/cu), tru not cho du va giai phong giu cho
                 List<Map<String, Object>> items = queryRows(
                         "SELECT oi.variant_id, pv.product_id, oi.quantity, "
                                 + "ISNULL((SELECT -SUM(l.quantity_changed) FROM inventory_logs l WHERE l.reference_type = 'ORDER' AND l.reference_id = oi.order_id AND l.variant_id = oi.variant_id), 0) AS deducted "
@@ -1464,12 +1404,23 @@ public class OrderDAO extends BaseDAO {
                     }
                     executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, pid);
                 }
+                Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+                if (whId != null) {
+                    executeUpdate(
+                            "UPDATE inv SET reserved_quantity = CASE WHEN inv.reserved_quantity >= agg.qty THEN inv.reserved_quantity - agg.qty ELSE 0 END, "
+                                    + "updated_at = GETDATE() "
+                                    + "FROM inventories inv "
+                                    + "JOIN (SELECT variant_id, SUM(quantity) AS qty FROM order_items WHERE order_id = ? GROUP BY variant_id) agg "
+                                    + "ON inv.variant_id = agg.variant_id WHERE inv.warehouse_id = ?",
+                            orderId, whId);
+                }
                 double totalAmount = ((Number) o.get("total_amount")).doubleValue();
                 if (o.get("customer_id") != null) {
                     int cid = ((Number) o.get("customer_id")).intValue();
                     syncCustomerSpendTierAndLoyalty(orderId, cid, totalAmount, String.valueOf(o.get("order_code")));
                 }
                 String methodCode = (payMethod != null && payMethod.toLowerCase().contains("chuyển")) ? "VNPAY" : "COD";
+                executeUpdate("UPDATE payments SET status = 'SUCCESS', paid_at = GETDATE() WHERE order_id = ? AND status = 'PENDING'", orderId);
                 executeUpdate("IF NOT EXISTS (SELECT 1 FROM payments WHERE order_id = ? AND status = 'SUCCESS') "
                                 + "INSERT INTO payments (order_id, method_id, amount, status, paid_at) "
                                 + "SELECT ?, method_id, ?, 'SUCCESS', GETDATE() FROM payment_methods WHERE method_code = ?",
@@ -1580,20 +1531,53 @@ public class OrderDAO extends BaseDAO {
     // UC120: Xac nhan hoan tat giao hang (COMPLETED) tu trang thai SHIPPING / DELIVERED / CONFIRMED / PACKING
     public int completeShippedOrder(long orderId, int staffUserId) {
         if (orderId <= 0) return 0;
-        Map<String, Object> cur = queryFirstRow("SELECT status FROM orders WHERE order_id = ?", orderId);
-        if (cur == null) return 0;
-        String oldSt = String.valueOf(cur.get("status"));
-        if (!"SHIPPING".equalsIgnoreCase(oldSt) && !"DELIVERED".equalsIgnoreCase(oldSt)
-                && !"CONFIRMED".equalsIgnoreCase(oldSt) && !"PACKING".equalsIgnoreCase(oldSt)) {
-            return 0;
+        synchronized (POS_STOCK_LOCK) {
+            Map<String, Object> cur = queryFirstRow("SELECT status, customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
+            if (cur == null) return 0;
+            String oldSt = String.valueOf(cur.get("status"));
+            if (!"SHIPPING".equalsIgnoreCase(oldSt) && !"DELIVERED".equalsIgnoreCase(oldSt)
+                    && !"CONFIRMED".equalsIgnoreCase(oldSt) && !"PACKING".equalsIgnoreCase(oldSt)) {
+                return 0;
+            }
+            int updated = executeUpdate(
+                    "UPDATE orders SET status = 'COMPLETED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ?",
+                    orderId);
+            if (updated > 0) {
+                List<Map<String, Object>> items = queryRows(
+                        "SELECT oi.variant_id, pv.product_id, oi.quantity, "
+                                + "ISNULL((SELECT -SUM(l.quantity_changed) FROM inventory_logs l WHERE l.reference_type = 'ORDER' AND l.reference_id = oi.order_id AND l.variant_id = oi.variant_id), 0) AS deducted "
+                                + "FROM order_items oi JOIN product_variants pv ON oi.variant_id = pv.variant_id WHERE oi.order_id = ?",
+                        orderId);
+                for (Map<String, Object> it : items) {
+                    int vid = ((Number) it.get("variant_id")).intValue();
+                    int pid = ((Number) it.get("product_id")).intValue();
+                    int qty = ((Number) it.get("quantity")).intValue();
+                    int deducted = Math.max(0, ((Number) it.get("deducted")).intValue());
+                    if (qty > deducted) {
+                        deductVariantStockAcrossWarehouses(vid, qty - deducted, "SALE", orderId);
+                    }
+                    executeUpdate("UPDATE products SET sold_count = sold_count + ? WHERE product_id = ?", qty, pid);
+                }
+                Integer whId = queryOne("SELECT TOP 1 warehouse_id FROM warehouses ORDER BY warehouse_id", rs -> rs.getInt(1));
+                if (whId != null) {
+                    executeUpdate(
+                            "UPDATE inv SET reserved_quantity = CASE WHEN inv.reserved_quantity >= agg.qty THEN inv.reserved_quantity - agg.qty ELSE 0 END, "
+                                    + "updated_at = GETDATE() "
+                                    + "FROM inventories inv "
+                                    + "JOIN (SELECT variant_id, SUM(quantity) AS qty FROM order_items WHERE order_id = ? GROUP BY variant_id) agg "
+                                    + "ON inv.variant_id = agg.variant_id WHERE inv.warehouse_id = ?",
+                            orderId, whId);
+                }
+                executeUpdate("UPDATE payments SET status = 'SUCCESS', paid_at = GETDATE() WHERE order_id = ? AND status = 'PENDING'", orderId);
+                if (cur.get("customer_id") != null) {
+                    int cid = ((Number) cur.get("customer_id")).intValue();
+                    double totalAmount = cur.get("total_amount") instanceof Number ? ((Number) cur.get("total_amount")).doubleValue() : 0.0;
+                    syncCustomerSpendTierAndLoyalty(orderId, cid, totalAmount, String.valueOf(cur.get("order_code")));
+                }
+                executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'COMPLETED', ?, N'Xác nhận giao thành công & hoàn tất đơn')",
+                        orderId, oldSt, staffUserId);
+            }
+            return updated;
         }
-        int updated = executeUpdate(
-                "UPDATE orders SET status = 'COMPLETED', payment_status = 'PAID', updated_at = GETDATE() WHERE order_id = ?",
-                orderId);
-        if (updated > 0) {
-            executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'COMPLETED', ?, N'Xác nhận giao thành công & hoàn tất đơn')",
-                    orderId, oldSt, staffUserId);
-        }
-        return updated;
     }
 }

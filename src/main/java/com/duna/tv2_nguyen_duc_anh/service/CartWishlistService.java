@@ -47,16 +47,4 @@ public class CartWishlistService {
     public List<Map<String, Object>> listAbandonedCarts(double minVal) {
         return cartWishlistDAO.uc100_listAbandonedCarts(minVal);
     }
-
-    public List<Map<String, Object>> listWishlist(int userId, String kw) {
-        return cartWishlistDAO.uc101_listWishlist(userId, kw);
-    }
-
-    public int addToWishlist(int userId, int productId) {
-        return cartWishlistDAO.uc102_addToWishlist(userId, productId);
-    }
-
-    public int removeFromWishlist(int userId, int productId) {
-        return cartWishlistDAO.uc103_removeFromWishlist(userId, productId);
-    }
 }

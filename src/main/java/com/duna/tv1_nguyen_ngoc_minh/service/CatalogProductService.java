@@ -107,28 +107,6 @@ public class CatalogProductService {
         return catalogDAO.helper_deleteSizeIfUnused(sizeId);
     }
 
-    public List<Map<String, Object>> getSizeChart(int categoryId) {
-        return catalogDAO.uc050_getSizeChart(categoryId);
-    }
-
-    public int createSizeChart(int categoryId, int sizeId, double minH, double maxH, double minW, double maxW,
-                               double minChest, double maxChest, double minWaist, double maxWaist) {
-        return catalogDAO.createSizeChartDetail(categoryId, sizeId, minH, maxH, minW, maxW, minChest, maxChest, minWaist, maxWaist);
-    }
-
-    public int updateSizeChart(int chartId, double minH, double maxH, double minChest, double maxChest) {
-        return catalogDAO.helper_updateSizeChart(chartId, minH, maxH, minChest, maxChest);
-    }
-
-    public int updateSizeChartFull(int chartId, int categoryId, int sizeId, double minH, double maxH,
-                                   double minW, double maxW, double minChest, double maxChest, double minWaist, double maxWaist) {
-        return catalogDAO.updateSizeChartDetailFull(chartId, categoryId, sizeId, minH, maxH, minW, maxW, minChest, maxChest, minWaist, maxWaist);
-    }
-
-    public int deleteSizeChart(int chartId) {
-        return catalogDAO.deleteSizeChartDetail(chartId);
-    }
-
     public List<Map<String, Object>> listSizeRules(int categoryId, String formFit) {
         return catalogDAO.listSizeRules(categoryId, formFit);
     }

@@ -102,24 +102,4 @@ public class CartWishlistDAO extends BaseDAO {
                 + "GROUP BY u.email, u.full_name, ct.cart_id HAVING SUM(ci.quantity * ci.unit_price) > ?";
         return queryRows(sql, minValue);
     }
-
-    // UC101: Xem danh sach san pham yeu thich cua khach hang
-    public List<Map<String, Object>> uc101_listWishlist(int userId, String keyword) {
-        String sql = "SELECT w.wishlist_id, p.product_id, p.product_code, p.product_name, p.base_price, w.created_at "
-                + "FROM wishlists w JOIN products p ON w.product_id = p.product_id "
-                + "WHERE w.user_id = ? AND p.product_name LIKE ? ORDER BY w.created_at DESC";
-        return queryRows(sql, userId, likePattern(keyword));
-    }
-
-    // UC102: Them san pham vao danh sach yeu thich
-    public int uc102_addToWishlist(int userId, int productId) {
-        String sql = "IF NOT EXISTS (SELECT 1 FROM wishlists WHERE user_id = ? AND product_id = ?) "
-                + "INSERT INTO wishlists (user_id, product_id) VALUES (?, ?)";
-        return executeUpdate(sql, userId, productId, userId, productId);
-    }
-
-    // UC103: Bo san pham khoi danh sach yeu thich
-    public int uc103_removeFromWishlist(int userId, int productId) {
-        return executeUpdate("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?", userId, productId);
-    }
 }

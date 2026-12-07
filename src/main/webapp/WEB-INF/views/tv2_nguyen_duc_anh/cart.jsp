@@ -17,7 +17,6 @@
     <div class="duna-tabs">
         <a href="${pageContext.request.contextPath}/cart?uc=UC094" class="duna-tab ${activeUc == 'UC094' ? 'active' : ''}">Giỏ hàng đang hoạt động</a>
         <a href="${pageContext.request.contextPath}/cart?uc=UC100" class="duna-tab ${activeUc == 'UC100' ? 'active' : ''}">Giỏ hàng bỏ quên</a>
-        <a href="${pageContext.request.contextPath}/cart?uc=UC101" class="duna-tab ${activeUc == 'UC101' ? 'active' : ''}">Sản phẩm yêu thích</a>
     </div>
 
     <%@ include file="/WEB-INF/views/common/result-table.jspf" %>

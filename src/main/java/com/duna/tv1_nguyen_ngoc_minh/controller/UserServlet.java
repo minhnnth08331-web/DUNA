@@ -141,9 +141,6 @@ public class UserServlet extends BaseServlet {
                 int pwRes = authService.adminResetPassword(uid, newPw.trim(), actorId);
                 if (pwRes < 0) extra = "&msg=weak_password";
             }
-        } else if ("verifyPhone".equals(action)) {
-            int uid = RequestUtil.getInt(req, "userId", 0);
-            affected = authService.markPhoneVerified(uid);
         } else if ("updateRole".equals(action)) {
             int uid = RequestUtil.getInt(req, "userId", 0);
             int roleId = RequestUtil.getInt(req, "roleId", 0);
@@ -163,12 +160,6 @@ public class UserServlet extends BaseServlet {
             int res = authService.adminResetPassword(uid, RequestUtil.getString(req, "newPassword", ""), actorId);
             affected = res > 0 ? 1 : 0;
             if (res < 0) extra = "&msg=weak_password";
-        } else if ("createResetToken".equals(action)) {
-            String tok = authService.createResetToken(RequestUtil.getString(req, "email", ""));
-            affected = tok != null ? 1 : 0;
-            if (tok != null) {
-                extra = "&msg=token&token=" + URLEncoder.encode(tok, "UTF-8");
-            }
         } else if ("toggleStatus".equals(action)) {
             int targetId = RequestUtil.getInt(req, "userId", 0);
             if (targetId == actorId) {

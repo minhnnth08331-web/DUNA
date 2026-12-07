@@ -27,10 +27,10 @@ public class AuthFilter implements Filter {
     private static final Set<String> ADMIN_ONLY_PATHS = new HashSet<>(Arrays.asList(
             "/roles", "/users", "/hr", "/EmployeeManagementServlet", "/AddEmployeeServlet",
             "/UpdateEmployeeServlet", "/ToggleEmployeeStatusServlet", "/ChangeCredentialsServlet",
-            "/finance", "/system", "/marketing", "/notifications", "/procurement", "/categories",
+            "/finance", "/system", "/notifications", "/procurement", "/categories",
             "/promotions", "/vouchers", "/VoucherServlet", "/uc-hub", "/uc-run",
-            "/order-export", "/loyalty", "/payments", "/refunds", "/returns", "/reviews",
-            "/support", "/shipping",
+            "/order-export", "/loyalty", "/payments", "/refunds", "/returns",
+            "/shipping",
             "/bao-cao-thong-ke.jsp", "/add-employee.jsp", "/employee-detail.jsp",
             "/employee-management.jsp", "/quan-ly-voucher.jsp", "/them-voucher.jsp", "/quan-ly-san-pham.jsp",
             "/quan-ly-khach-hang.jsp", "/quan-ly-hoa-don.jsp", "/ban-hang.jsp"

@@ -24,8 +24,8 @@
                 <a href="${ctx}/OrderServlet?view=report" title="Thống kê doanh thu" class="duna-sb-link ${activeNav == 'finance' ? 'active' : ''}">
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Thống kê doanh thu</span>
                 </a>
-                <a href="${ctx}/finance" title="Báo cáo tài chính &amp; Kiểm toán" class="duna-sb-link ${activeNav == 'finance-uc' ? 'active' : ''}">
-                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span>Tài chính &amp; Kiểm toán</span>
+                <a href="${ctx}/finance" title="Báo cáo tài chính" class="duna-sb-link ${activeNav == 'finance-uc' ? 'active' : ''}">
+                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span>Báo cáo tài chính</span>
                 </a>
                 <a href="${ctx}/OrderServlet?view=sell" title="Bán hàng tại quầy (POS)" class="duna-sb-link ${activeNav == 'pos' ? 'active' : ''}">
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9"/><path d="M5 13v8h14v-8"/></svg></span><span>Bán hàng tại quầy (POS)</span>
@@ -39,9 +39,10 @@
                         <span class="duna-sb-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
                     </button>
                     <div class="duna-sb-sub">
-                        <a href="${ctx}/orders" class="${activeNav == 'orders-uc' ? 'active' : ''}">Đơn đặt hàng &amp; VAT</a>
+                        <a href="${ctx}/orders" class="${activeNav == 'orders-uc' ? 'active' : ''}">Đơn đặt hàng đa kênh</a>
                         <a href="${ctx}/payments" class="${activeNav == 'payments' ? 'active' : ''}">Thanh toán &amp; Đối soát</a>
                         <a href="${ctx}/returns" class="${activeNav == 'returns' ? 'active' : ''}">Đổi trả &amp; Hoàn tiền</a>
+                        <a href="${ctx}/cart" class="${activeNav == 'cart' ? 'active' : ''}">Giỏ hàng Online</a>
                         <a href="${ctx}/shipping" class="${activeNav == 'shipping' ? 'active' : ''}">Vận chuyển &amp; Địa lý</a>
                     </div>
                 </div>
@@ -60,7 +61,6 @@
                         <a href="${ctx}/categories?tab=collections" class="${activeNav == 'categories' && activeCatTab == 'collections' ? 'active' : ''}">Bộ sưu tập theo mùa</a>
                         <a href="${ctx}/categories?tab=colors" class="${activeNav == 'categories' && activeCatTab == 'colors' ? 'active' : ''}">Màu sắc &amp; Mã Hex</a>
                         <a href="${ctx}/categories?tab=sizes" class="${activeNav == 'categories' && activeCatTab == 'sizes' ? 'active' : ''}">Kích cỡ (Size)</a>
-                        <a href="${ctx}/categories?tab=sizechart" class="${activeNav == 'categories' && activeCatTab == 'sizechart' ? 'active' : ''}">Thông số Size Chart</a>
                         <a href="${ctx}/categories?tab=sizerules" class="${activeNav == 'categories' && activeCatTab == 'sizerules' ? 'active' : ''}">Quy tắc tư vấn Size</a>
                     </div>
                 </div>
@@ -81,33 +81,15 @@
                     </div>
                 </div>
 
-                <div class="duna-sb-section-label">Phối đồ, Khách hàng &amp; VIP</div>
-                <div class="duna-sb-group" data-group="styling">
-                    <button type="button" class="duna-sb-group-btn" title="Phối đồ Outfits &amp; CMS" onclick="toggleSbGroup('styling')">
-                        <span class="duna-sb-btn-left"><span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/></svg></span><span>Phối đồ Outfits &amp; CMS</span></span>
-                        <span class="duna-sb-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
-                    </button>
-                    <div class="duna-sb-sub">
-                        <a href="${ctx}/marketing?uc=UC163">Bộ phối đồ Outfits</a>
-                        <a href="${ctx}/marketing?uc=UC159">Hoàn cảnh diện đồ</a>
-                        <a href="${ctx}/marketing?uc=UC174">Vóc dáng &amp; Phối màu</a>
-                        <a href="${ctx}/marketing?uc=UC179">Engine gợi ý &amp; Tủ đồ</a>
-                        <a href="${ctx}/cart" class="${activeNav == 'cart' ? 'active' : ''}">Giỏ hàng Online</a>
-                        <a href="${ctx}/marketing?uc=UC240">Bài viết Blog &amp; Banner</a>
-                    </div>
-                </div>
+                <div class="duna-sb-section-label">Khách hàng &amp; Ưu đãi</div>
                 <div class="duna-sb-group" data-group="crm">
-                    <button type="button" class="duna-sb-group-btn" title="Khách hàng &amp; Số đo" onclick="toggleSbGroup('crm')">
-                        <span class="duna-sb-btn-left"><span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Khách hàng &amp; Số đo</span></span>
+                    <button type="button" class="duna-sb-group-btn" title="Khách hàng &amp; VIP" onclick="toggleSbGroup('crm')">
+                        <span class="duna-sb-btn-left"><span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Khách hàng &amp; VIP</span></span>
                         <span class="duna-sb-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
                     </button>
                     <div class="duna-sb-sub">
                         <a href="${ctx}/CustomerServlet">Danh sách Khách hàng VIP</a>
-                        <a href="${ctx}/customers?tab=body">Số đo &amp; Cân nặng</a>
-                        <a href="${ctx}/customers?tab=style">Phong cách &amp; Wishlist</a>
-                        <a href="${ctx}/customers?tab=size">Size ưa thích &amp; Tư vấn</a>
                         <a href="${ctx}/customers?tab=loyalty">Ví điểm &amp; Đổi quà CRM</a>
-                        <a href="${ctx}/reviews" class="${activeNav == 'reviews' ? 'active' : ''}">Đánh giá SP &amp; Độ vừa</a>
                     </div>
                 </div>
                 <div class="duna-sb-group" data-group="promo">
@@ -121,9 +103,6 @@
                         <a href="${ctx}/loyalty" class="${activeNav == 'loyalty' ? 'active' : ''}">Hạng VIP &amp; Tích điểm</a>
                     </div>
                 </div>
-                <a href="${ctx}/support" title="Hỗ trợ Ticket &amp; FAQ" class="duna-sb-link ${activeNav == 'support' ? 'active' : ''}">
-                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span>Hỗ trợ Ticket &amp; FAQ</span>
-                </a>
 
                 <div class="duna-sb-section-label">Tài khoản, RBAC &amp; Hệ thống</div>
                 <div class="duna-sb-group" data-group="accounts">
@@ -136,7 +115,7 @@
                         <a href="${ctx}/users?uc=UC064">Xác thực, Khóa &amp; Cookie</a>
                         <a href="${ctx}/users" class="${activeNav == 'users' ? 'active' : ''}">Tài khoản &amp; Địa chỉ</a>
                         <a href="${ctx}/roles" class="${activeNav == 'roles' ? 'active' : ''}">Vai trò &amp; Phân quyền</a>
-                        <a href="${ctx}/account" class="${activeNav == 'account' ? 'active' : ''}">Hồ sơ, Đổi MK &amp; OTP</a>
+                        <a href="${ctx}/account" class="${activeNav == 'account' ? 'active' : ''}">Hồ sơ &amp; Đổi mật khẩu</a>
                         <a href="${ctx}/pos" class="${activeNav == 'store-pos' ? 'active' : ''}">Cửa hàng &amp; Ca POS</a>
                         <a href="${ctx}/hr" class="${activeNav == 'hr-shift' ? 'active' : ''}">Ca làm việc &amp; Chấm công</a>
                     </div>
@@ -145,8 +124,8 @@
                 <a href="${ctx}/system" title="Cấu hình hệ thống" class="duna-sb-link ${activeNav == 'system' ? 'active' : ''}">
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Cấu hình hệ thống</span>
                 </a>
-                <a href="${ctx}/uc-hub" title="Tổng quan (250 UC)" class="duna-sb-link ${activeNav == 'uchub' ? 'active' : ''}">
-                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span>Tổng quan (250 UC)</span>
+                <a href="${ctx}/uc-hub" title="Tổng quan (168 UC)" class="duna-sb-link ${activeNav == 'uchub' ? 'active' : ''}">
+                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span>Tổng quan (168 UC)</span>
                 </a>
             </c:when>
 
@@ -186,9 +165,6 @@
                 </a>
                 <a href="${ctx}/loyalty" class="duna-sb-link ${activeNav == 'loyalty' ? 'active' : ''}">
                     <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span>Điểm thưởng</span>
-                </a>
-                <a href="${ctx}/support" class="duna-sb-link ${activeNav == 'support' ? 'active' : ''}">
-                    <span class="duna-sb-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span>Hỗ trợ</span>
                 </a>
             </c:otherwise>
         </c:choose>

@@ -16,8 +16,7 @@ import java.util.Map;
 
 /**
  * Controller Ho so & Bao mat Tai khoan ca nhan (/account):
- * Gom UC068 (Doi MK), UC069 (Gui OTP), UC070 (Xac minh OTP), UC071 (Xac thuc SDT),
- * UC081 (Sua dia chi), UC082/UC083 (Mac dinh / Xoa dia chi), UC088 (Cap nhat Avatar & thong tin ca nhan).
+ * Gom UC068 (Doi MK), UC081 (Sua dia chi), UC082/UC083 (Mac dinh / Xoa dia chi), UC088 (Cap nhat Avatar & thong tin ca nhan).
  */
 @WebServlet(name = "AccountProfileServlet", urlPatterns = {"/account"})
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)
@@ -39,7 +38,7 @@ public class AccountProfileServlet extends BaseServlet {
         int uid = resolveActiveUserId(req);
         String tab = RequestUtil.getString(req, "tab", "profile");
         String uc = RequestUtil.getString(req, "uc", "").toUpperCase();
-        if ("UC068".equals(uc) || "UC069".equals(uc) || "UC070".equals(uc) || "UC071".equals(uc)) {
+        if ("UC068".equals(uc)) {
             tab = "security";
         } else if ("UC081".equals(uc) || "UC082".equals(uc) || "UC083".equals(uc)) {
             tab = "addresses";
@@ -51,7 +50,6 @@ public class AccountProfileServlet extends BaseServlet {
         req.setAttribute("addresses", authService.listAddresses(uid));
         req.setAttribute("provinces", authService.listProvinces());
         req.setAttribute("wards", authService.listWardsByProvince(1));
-        req.setAttribute("latestOtp", authService.getLatestOtp(uid));
 
         if (wantsJson(req)) {
             writeOkJson(resp, uc.isEmpty() ? "UC088" : uc, "Thanh cong", profile);
@@ -103,20 +101,6 @@ public class AccountProfileServlet extends BaseServlet {
                 else if (res <= 0) msg = "wrong_old_pw";
                 else msg = "pw_changed";
             }
-            tab = "security";
-        } else if ("sendOtp".equals(action)) {
-            String channel = RequestUtil.getString(req, "otpChannel", "PHONE");
-            String code = authService.generateAndStoreOtp(uid, channel);
-            msg = code != null ? "otp_sent&otpDemo=" + code : "skip";
-            tab = "security";
-        } else if ("verifyOtp".equals(action)) {
-            String code = RequestUtil.getString(req, "otpCode", "");
-            boolean ok = authService.verifyOtp(uid, code);
-            msg = ok ? "otp_verified" : "otp_invalid";
-            tab = "security";
-        } else if ("markPhoneVerified".equals(action)) {
-            int res = authService.markPhoneVerified(uid);
-            msg = res > 0 ? "phone_verified" : "skip";
             tab = "security";
         } else if ("addAddress".equals(action)) {
             int provId = RequestUtil.getInt(req, "provinceId", 0);

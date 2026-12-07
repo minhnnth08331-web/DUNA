@@ -162,32 +162,6 @@ public class UserDAO extends BaseDAO {
         return executeUpdate(sql, newHash, userId, oldHash);
     }
 
-    // UC018: Yeu cau quen mat khau va tao token dat lai
-    public int uc018_createPasswordResetToken(String email, String tokenHash) {
-        Map<String, Object> user = queryFirstRow("SELECT user_id FROM users WHERE email = ?", email);
-        if (user == null) {
-            return 0;
-        }
-        int userId = ((Number) user.get("user_id")).intValue();
-        String sql = "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) "
-                + "VALUES (?, ?, DATEADD(MINUTE, 30, GETDATE()))";
-        return executeUpdate(sql, userId, tokenHash);
-    }
-
-    // UC019: Dat lai mat khau bang token con han su dung
-    public boolean uc019_resetPasswordByToken(String tokenHash, String newHash) {
-        Map<String, Object> tok = queryFirstRow(
-                "SELECT token_id, user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > GETDATE()",
-                tokenHash);
-        if (tok == null) {
-            return false;
-        }
-        int userId = ((Number) tok.get("user_id")).intValue();
-        executeUpdate("UPDATE users SET password_hash = ?, updated_at = GETDATE() WHERE user_id = ?", newHash, userId);
-        executeUpdate("UPDATE password_reset_tokens SET used_at = GETDATE() WHERE token_hash = ?", tokenHash);
-        return true;
-    }
-
     // UC020: Khoa hoac mo khoa tai khoan nguoi dung (dong bo sang customers & employees)
     public int uc020_toggleUserStatus(int userId) {
         String sql = "UPDATE users SET status = CASE WHEN status = 'ACTIVE' THEN 'LOCKED' ELSE 'ACTIVE' END, "
@@ -258,7 +232,6 @@ public class UserDAO extends BaseDAO {
         executeUpdate("DELETE FROM customers WHERE user_id = ?", userId);
         executeUpdate("DELETE FROM user_addresses WHERE user_id = ?", userId);
         executeUpdate("DELETE FROM login_histories WHERE user_id = ?", userId);
-        executeUpdate("DELETE FROM password_reset_tokens WHERE user_id = ?", userId);
         executeUpdate("UPDATE audit_logs SET user_id = NULL WHERE user_id = ?", userId);
         return executeUpdate("DELETE FROM users WHERE user_id = ?", userId);
     }
@@ -344,48 +317,10 @@ public class UserDAO extends BaseDAO {
                 userId);
     }
 
-    // UC076/UC077: Gan hoac thu hoi vai tro cho tai khoan nguoi dung
+    // UC076: Gan vai tro cho tai khoan nguoi dung
     public int updateUserRole(int userId, int roleId) {
         if (userId <= 0 || roleId <= 0) return 0;
         return executeUpdate("UPDATE users SET role_id = ?, updated_at = GETDATE() WHERE user_id = ?", roleId, userId);
-    }
-
-    // UC071: Danh dau xac thuc so dien thoai chinh chu
-    public int markPhoneVerified(int userId) {
-        if (userId <= 0) return 0;
-        return executeUpdate("UPDATE users SET is_phone_verified = 1, updated_at = GETDATE() WHERE user_id = ?", userId);
-    }
-
-    // UC069: Tao ma OTP xac thuc (Email / Phone)
-    public int createOtpVerification(int userId, String otpType, String code) {
-        if (userId <= 0 || code == null || code.trim().isEmpty()) return 0;
-        String ch = "PHONE".equalsIgnoreCase(otpType) ? "PHONE" : "EMAIL";
-        return executeUpdate(
-                "INSERT INTO user_verifications (user_id, type, code, expires_at, is_verified) "
-                        + "VALUES (?, ?, ?, DATEADD(MINUTE, 10, GETDATE()), 0)",
-                userId, ch, code.trim());
-    }
-
-    // UC070: Xac minh ma OTP
-    public boolean verifyOtpCode(int userId, String code) {
-        if (userId <= 0 || code == null || code.trim().isEmpty()) return false;
-        Map<String, Object> row = queryFirstRow(
-                "SELECT TOP 1 verification_id, type FROM user_verifications "
-                        + "WHERE user_id = ? AND code = ? AND is_verified = 0 AND expires_at > GETDATE() "
-                        + "ORDER BY verification_id DESC",
-                userId, code.trim());
-        if (row == null) return false;
-        int vid = ((Number) row.get("verification_id")).intValue();
-        executeUpdate("UPDATE user_verifications SET is_verified = 1 WHERE verification_id = ?", vid);
-        executeUpdate("UPDATE users SET is_phone_verified = 1, updated_at = GETDATE() WHERE user_id = ?", userId);
-        return true;
-    }
-
-    public Map<String, Object> getLatestOtp(int userId) {
-        return queryFirstRow(
-                "SELECT TOP 1 verification_id, type, code, is_verified, CONVERT(VARCHAR(19), expires_at, 120) AS expires_at "
-                        + "FROM user_verifications WHERE user_id = ? ORDER BY verification_id DESC",
-                userId);
     }
 
     // UC081: Cap nhat thong tin dia chi nhan hang (ten nguoi nhan, SDT, dia chi)

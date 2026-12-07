@@ -25,9 +25,6 @@
                 <c:when test="${activeCatTab == 'sizes'}">
                     <button type="button" class="btn btn-primary btn-sm" onclick="openSizeModal()">+ Thêm kích cỡ</button>
                 </c:when>
-                <c:when test="${activeCatTab == 'sizechart'}">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openSizeChartModal()">+ Thêm thông số đo</button>
-                </c:when>
                 <c:when test="${activeCatTab == 'sizerules'}">
                     <button type="button" class="btn btn-primary btn-sm" onclick="openSizeRuleModal()">+ Thêm quy tắc tư vấn</button>
                 </c:when>
@@ -43,7 +40,6 @@
         <a href="${pageContext.request.contextPath}/categories?tab=collections" class="duna-tab ${activeCatTab == 'collections' ? 'active' : ''}">Bộ sưu tập theo mùa</a>
         <a href="${pageContext.request.contextPath}/categories?tab=colors" class="duna-tab ${activeCatTab == 'colors' ? 'active' : ''}">Bảng màu sắc</a>
         <a href="${pageContext.request.contextPath}/categories?tab=sizes" class="duna-tab ${activeCatTab == 'sizes' ? 'active' : ''}">Bảng kích cỡ</a>
-        <a href="${pageContext.request.contextPath}/categories?tab=sizechart" class="duna-tab ${activeCatTab == 'sizechart' ? 'active' : ''}">Size Chart chuẩn</a>
         <a href="${pageContext.request.contextPath}/categories?tab=sizerules" class="duna-tab ${activeCatTab == 'sizerules' ? 'active' : ''}">Quy tắc tư vấn Size</a>
     </div>
 
@@ -52,7 +48,7 @@
         <form method="get" action="${pageContext.request.contextPath}/categories" class="filter-form" style="width:100%;">
             <input type="hidden" name="tab" value="${activeCatTab}">
             <c:choose>
-                <c:when test="${activeCatTab == 'sizechart' || activeCatTab == 'sizerules'}">
+                <c:when test="${activeCatTab == 'sizerules'}">
                     <select name="categoryId" class="form-control" style="max-width:240px;">
                         <option value="0">Tất cả danh mục</option>
                         <c:forEach items="${categories}" var="cat">
@@ -366,61 +362,7 @@
                 </table>
             </c:when>
 
-            <%-- TAB 5: SIZE CHART CHUẨN (UC018 - UC021) --%>
-            <c:when test="${activeCatTab == 'sizechart'}">
-                <table class="styled-table duna-datatable">
-                    <thead>
-                    <tr>
-                        <th style="width:48px; text-align:center;">STT</th>
-                        <th>Danh mục</th>
-                        <th style="width:70px; text-align:center;">Size</th>
-                        <th style="text-align:center;">Chiều cao (cm)</th>
-                        <th style="text-align:center;">Cân nặng (kg)</th>
-                        <th style="text-align:center;">Vòng ngực (cm)</th>
-                        <th style="text-align:center;">Vòng eo (cm)</th>
-                        <th style="width:100px; text-align:center;">Thao tác</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <c:forEach items="${rows}" var="r" varStatus="st">
-                        <tr>
-                            <td class="text-center tabular" style="color:var(--muted);">${st.index + 1}</td>
-                            <td><strong><c:out value="${r.category_name}"/></strong></td>
-                            <td class="text-center"><span class="badge badge-neutral font-mono"><c:out value="${r.size_code}"/></span></td>
-                            <td class="text-center tabular">${r.min_height_cm} – ${r.max_height_cm}</td>
-                            <td class="text-center tabular">${r.min_weight_kg} – ${r.max_weight_kg}</td>
-                            <td class="text-center tabular">${r.min_chest_cm} – ${r.max_chest_cm}</td>
-                            <td class="text-center tabular">${r.min_waist_cm} – ${r.max_waist_cm}</td>
-                            <td class="text-center">
-                                <div style="display:inline-flex; gap:4px;">
-                                    <button type="button" class="btn-icon-sm" title="Sửa thông số đo"
-                                            data-id="${r.chart_detail_id}" data-cat="${r.category_id}" data-size="${r.size_id}"
-                                            data-minh="${r.min_height_cm}" data-maxh="${r.max_height_cm}"
-                                            data-minw="${r.min_weight_kg}" data-maxw="${r.max_weight_kg}"
-                                            data-minc="${r.min_chest_cm}" data-maxc="${r.max_chest_cm}"
-                                            data-minwa="${r.min_waist_cm}" data-maxwa="${r.max_waist_cm}"
-                                            onclick="openSizeChartEdit(this)">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                                    </button>
-                                    <form method="post" action="${pageContext.request.contextPath}/categories" style="display:inline;margin:0;" onsubmit="return confirm('Xóa dòng thông số Size Chart này?');">
-                                        <input type="hidden" name="action" value="deleteSizeChart">
-                                        <input type="hidden" name="chartDetailId" value="${r.chart_detail_id}">
-                                        <button type="submit" class="btn-icon-sm btn-icon-danger" title="Xóa thông số">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    </c:forEach>
-                    <c:if test="${empty rows}">
-                        <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;">Chưa có bảng thông số Size Chart cho bộ lọc này.</td></tr>
-                    </c:if>
-                    </tbody>
-                </table>
-            </c:when>
-
-            <%-- TAB 6: QUY TẮC TƯ VẤN SIZE (UC022 - UC025) --%>
+            <%-- TAB 5: QUY TẮC TƯ VẤN SIZE (UC022 - UC025) --%>
             <c:when test="${activeCatTab == 'sizerules'}">
                 <table class="styled-table duna-datatable">
                     <thead>
@@ -666,51 +608,7 @@
     </div>
 </div>
 
-<%-- MODAL 5: THÊM / SỬA SIZE CHART (UC019, UC020) --%>
-<div class="modal-bg" id="modalSizeChart">
-    <div class="modal-box">
-        <button type="button" class="close-btn" onclick="closeCatModal('modalSizeChart')">&times;</button>
-        <div class="modal-header"><h3 class="modal-title" id="scModalTitle">Thêm thông số Size Chart</h3></div>
-        <form method="post" action="${pageContext.request.contextPath}/categories">
-            <input type="hidden" name="action" id="scAction" value="createSizeChart">
-            <input type="hidden" name="chartDetailId" id="scId">
-            <div class="modal-body">
-                <div class="form-grid">
-                    <div>
-                        <label>Danh mục</label>
-                        <select name="categoryId" id="scCat" class="form-control">
-                            <c:forEach items="${categories}" var="cat">
-                                <option value="${cat.category_id}">${cat.category_name}</option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Kích cỡ (Size)</label>
-                        <select name="sizeId" id="scSize" class="form-control">
-                            <c:forEach items="${sizes}" var="sz">
-                                <option value="${sz.size_id}">${sz.size_code} (${sz.category_type})</option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                    <div><label>Cao tối thiểu (cm)</label><input type="number" step="0.5" name="minHeightCm" id="scMinH" class="form-control" value="165" required></div>
-                    <div><label>Cao tối đa (cm)</label><input type="number" step="0.5" name="maxHeightCm" id="scMaxH" class="form-control" value="172" required></div>
-                    <div><label>Nặng tối thiểu (kg)</label><input type="number" step="0.5" name="minWeightKg" id="scMinW" class="form-control" value="58" required></div>
-                    <div><label>Nặng tối đa (kg)</label><input type="number" step="0.5" name="maxWeightKg" id="scMaxW" class="form-control" value="65" required></div>
-                    <div><label>Ngực tối thiểu (cm)</label><input type="number" step="0.5" name="minChestCm" id="scMinC" class="form-control" value="88"></div>
-                    <div><label>Ngực tối đa (cm)</label><input type="number" step="0.5" name="maxChestCm" id="scMaxC" class="form-control" value="94"></div>
-                    <div><label>Eo tối thiểu (cm)</label><input type="number" step="0.5" name="minWaistCm" id="scMinWa" class="form-control" value="74"></div>
-                    <div><label>Eo tối đa (cm)</label><input type="number" step="0.5" name="maxWaistCm" id="scMaxWa" class="form-control" value="80"></div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="closeCatModal('modalSizeChart')">Hủy</button>
-                <button type="submit" class="btn btn-primary">Lưu thông số</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<%-- MODAL 6: THÊM / SỬA QUY TẮC TƯ VẤN SIZE (UC023, UC024) --%>
+<%-- MODAL 5: THÊM / SỬA QUY TẮC TƯ VẤN SIZE (UC023, UC024) --%>
 <div class="modal-bg" id="modalSizeRule">
     <div class="modal-box">
         <button type="button" class="close-btn" onclick="closeCatModal('modalSizeRule')">&times;</button>
@@ -864,30 +762,6 @@ function openSizeEdit(btn) {
     openCatModal('modalSize');
 }
 
-function openSizeChartModal() {
-    document.getElementById('scModalTitle').textContent = 'Thêm thông số Size Chart';
-    document.getElementById('scAction').value = 'createSizeChart';
-    document.getElementById('scId').value = '';
-    openCatModal('modalSizeChart');
-}
-function openSizeChartEdit(btn) {
-    var d = btn.dataset;
-    document.getElementById('scModalTitle').textContent = 'Cập nhật số đo Size Chart';
-    document.getElementById('scAction').value = 'updateSizeChart';
-    document.getElementById('scId').value = d.id;
-    document.getElementById('scCat').value = d.cat;
-    document.getElementById('scSize').value = d.size;
-    document.getElementById('scMinH').value = d.minh;
-    document.getElementById('scMaxH').value = d.maxh;
-    document.getElementById('scMinW').value = d.minw;
-    document.getElementById('scMaxW').value = d.maxw;
-    document.getElementById('scMinC').value = d.minc;
-    document.getElementById('scMaxC').value = d.maxc;
-    document.getElementById('scMinWa').value = d.minwa;
-    document.getElementById('scMaxWa').value = d.maxwa;
-    openCatModal('modalSizeChart');
-}
-
 function openSizeRuleModal() {
     document.getElementById('srModalTitle').textContent = 'Thêm quy tắc tư vấn Size';
     document.getElementById('srAction').value = 'createSizeRule';
@@ -940,7 +814,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (tab === 'collections') openCollectionModal();
             else if (tab === 'colors') openColorModal();
             else if (tab === 'sizes') openSizeModal();
-            else if (tab === 'sizechart') openSizeChartModal();
             else if (tab === 'sizerules') openSizeRuleModal();
             else openCategoryModal();
             if (window.history && window.history.replaceState) {

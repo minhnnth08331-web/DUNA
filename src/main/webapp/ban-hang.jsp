@@ -63,7 +63,7 @@
         <input type="hidden" name="holdId" id="holdIdPost" value="${not empty holdId ? holdId : '0'}">
         <input type="hidden" name="discountAmount" id="discountAmountPost" value="0">
         <input type="hidden" name="vatAmount" id="vatAmountPost" value="0">
-        <input type="hidden" name="vatPct" id="vatPctPost" value="${not empty currentVat ? currentVat : 8}">
+        <input type="hidden" name="vatPct" id="vatPctPost" value="0">
         <input type="hidden" name="customerPaid" id="customerPaidPost" value="0">
         <input type="hidden" name="thanhToan" id="thanhToanPost" value="Tiền mặt">
         <input type="hidden" name="ghiChu" id="orderNotePost" value="Bán hàng tại quầy">
@@ -658,9 +658,7 @@
             • <b>Size XL:</b> 73 - 80kg | 1m75 - 1m80 (Quần: 33)<br>
             • <b>Size XXL:</b> Trên 80kg | Trên 1m80 (Quần: 34-36)
         </div>
-        <div id="scSaveStatus" style="font-size: 12.5px; margin-bottom: 8px; min-height: 18px;"></div>
         <div class="modal-footer" style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
-            <button type="button" class="btn btn-outline" onclick="savePosSizeConsultLog()">Lưu nhật ký tư vấn</button>
             <button type="button" class="btn btn-primary" onclick="closeModal('modalSizeConsult')">Đã hiểu</button>
         </div>
     </div>
@@ -3028,53 +3026,6 @@ function calcSizeConsult() {
     window._lastConsultShirtSize = shirtSize;
     shirtEl.textContent = 'Size ' + shirtSize;
     pantsEl.textContent = 'Size ' + pantsSize;
-}
-
-function savePosSizeConsultLog() {
-    var h = parseFloat(document.getElementById('scHeight').value) || 0;
-    var w = parseFloat(document.getElementById('scWeight').value) || 0;
-    var statusEl = document.getElementById('scSaveStatus');
-    if (h < 100 || h > 230 || w < 30 || w > 200) {
-        statusEl.style.color = 'var(--negative)';
-        statusEl.textContent = 'Vui lòng nhập chiều cao (100–230 cm) và cân nặng (30–200 kg) hợp lệ trước khi lưu.';
-        return;
-    }
-    calcSizeConsult();
-    var cid = parseInt((document.getElementById('idKHPost') && document.getElementById('idKHPost').value) || '0', 10) || 0;
-    var sizeCode = window._lastConsultShirtSize || 'L';
-    var firstPid = (cart && cart.length > 0 && cart[0].id) ? cart[0].id : 0;
-    var params = new URLSearchParams();
-    params.set('action', 'addSizeConsultation');
-    params.set('customerId', String(cid));
-    params.set('productId', String(firstPid));
-    params.set('heightCm', String(h));
-    params.set('weightKg', String(w));
-    params.set('sizeCode', sizeCode);
-
-    statusEl.style.color = 'var(--muted)';
-    statusEl.textContent = 'Đang lưu nhật ký tư vấn Size...';
-    fetch('${pageContext.request.contextPath}/customers', {
-        method: 'POST',
-        headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
-        },
-        body: params.toString()
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-        if (data && (data.ok || data.success)) {
-            statusEl.style.color = 'var(--positive)';
-            statusEl.textContent = (data.message || 'Đã lưu nhật ký tư vấn Size') + ' (Size ' + sizeCode + ').';
-        } else {
-            statusEl.style.color = 'var(--negative)';
-            statusEl.textContent = (data && data.message) ? data.message : 'Không thể lưu nhật ký tư vấn Size.';
-        }
-    })
-    .catch(function() {
-        statusEl.style.color = 'var(--negative)';
-        statusEl.textContent = 'Lỗi kết nối khi lưu nhật ký tư vấn Size.';
-    });
 }
 </script>
 </body>

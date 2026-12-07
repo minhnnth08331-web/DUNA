@@ -124,8 +124,6 @@ public class ProductServlet extends BaseServlet {
                 row.put("Hướng Dẫn Giặt Ủi", sp.get("huongDanGiatUi"));
                 row.put("Giá Vốn (VNĐ)", sp.get("giaNhap"));
                 row.put("Giá Bán Niêm Yết (VNĐ)", sp.get("giaBan"));
-                double giaBanVal = sp.get("giaBan") instanceof Number ? ((Number) sp.get("giaBan")).doubleValue() : 0;
-                row.put("Giá Sau VAT 8% (VNĐ)", Math.round(giaBanVal * 1.08));
                 row.put("Lợi Nhuận Gộp (VNĐ)", sp.get("loiNhuanGop"));
                 row.put("Biên Lợi Nhuận (%)", sp.get("bienLoiNhuan"));
                 row.put("Tồn Kho", sp.get("soLuong"));

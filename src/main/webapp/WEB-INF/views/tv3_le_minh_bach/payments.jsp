@@ -15,12 +15,12 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Thanh Toán &amp; Đối Soát COD</h1>
-            <p class="page-subtitle">Thu tiền tại quầy (Tiền mặt, VietQR, Quẹt thẻ), quản lý phương thức thanh toán, lịch sử giao dịch và đối soát ca cuối ngày</p>
+            <p class="page-subtitle">Thu tiền tại quầy (Tiền mặt, VietQR), quản lý phương thức thanh toán, lịch sử giao dịch và đối soát ca cuối ngày</p>
         </div>
     </div>
 
     <div class="duna-tabs">
-        <a href="${pageContext.request.contextPath}/payments?uc=UC127" class="duna-tab ${activeUc == 'UC127' || activeUc == 'UC128' || activeUc == 'UC129' || activeUc == 'UC131' ? 'active' : ''}">1. Thu tiền &amp; VietQR</a>
+        <a href="${pageContext.request.contextPath}/payments?uc=UC127" class="duna-tab ${activeUc == 'UC127' || activeUc == 'UC128' || activeUc == 'UC129' ? 'active' : ''}">1. Thu tiền &amp; VietQR</a>
         <a href="${pageContext.request.contextPath}/payments?uc=UC133" class="duna-tab ${activeUc == 'UC133' || activeUc == 'UC134' || activeUc == 'UC135' || activeUc == 'UC136' || activeUc == 'UC138' || activeUc == 'UC140' ? 'active' : ''}">2. Lịch sử &amp; Tra soát giao dịch</a>
         <a href="${pageContext.request.contextPath}/payments?uc=UC139" class="duna-tab ${activeUc == 'UC139' || activeUc == 'UC137' ? 'active' : ''}">3. Doanh thu ngày &amp; Đối soát ca</a>
         <a href="${pageContext.request.contextPath}/payments?uc=UC141" class="duna-tab ${activeUc == 'UC141' ? 'active' : ''}">4. Giao dịch Hoàn tiền</a>
@@ -28,7 +28,7 @@
     </div>
 
     <c:choose>
-        <c:when test="${activeUc == 'UC127' || activeUc == 'UC128' || activeUc == 'UC129' || activeUc == 'UC131'}">
+        <c:when test="${activeUc == 'UC127' || activeUc == 'UC128' || activeUc == 'UC129'}">
             <div class="duna-card">
                 <h3 class="duna-card-title">Thu tiền đơn hàng tại quầy (Chống thanh toán trùng &amp; đối chiếu số tiền)</h3>
                 <form method="post" action="${pageContext.request.contextPath}/payments" class="duna-form-grid">
@@ -48,7 +48,6 @@
                         <select name="methodCode" id="payMethodSel" class="form-control" onchange="toggleTxRefField()">
                             <option value="CASH">Tiền mặt tại quầy (CASH)</option>
                             <option value="VIETQR">Chuyển khoản VietQR Napas 247</option>
-                            <option value="CREDIT_CARD">Quẹt thẻ POS (CREDIT_CARD)</option>
                         </select>
                     </div>
                     <div class="duna-field">
@@ -82,7 +81,6 @@
                         <option value="CASH" ${methodCode == 'CASH' ? 'selected' : ''}>Tiền mặt (CASH)</option>
                         <option value="VIETQR" ${methodCode == 'VIETQR' ? 'selected' : ''}>VietQR Napas 247</option>
                         <option value="VNPAY" ${methodCode == 'VNPAY' ? 'selected' : ''}>VNPay</option>
-                        <option value="CREDIT_CARD" ${methodCode == 'CREDIT_CARD' ? 'selected' : ''}>Thẻ POS</option>
                     </select>
                     <select name="payStatus" class="form-control" style="min-width:170px;">
                         <option value="">-- Mọi trạng thái --</option>
@@ -276,10 +274,8 @@ function calcChangeDuePreview() {
     }
 }
 function toggleTxRefField() {
-    var m = document.getElementById('payMethodSel');
     var inp = document.getElementById('payTxRefInput');
-    if (!m || !inp) return;
-    inp.required = (m.value === 'CREDIT_CARD');
+    if (inp) inp.required = false;
 }
 function previewVietQrForOrder() {
     var sel = document.getElementById('payOrderSel');

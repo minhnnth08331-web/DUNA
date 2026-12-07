@@ -264,7 +264,7 @@ public class OrderServlet extends BaseServlet {
             req.setAttribute("variantsList", orderService.listVariantsForExchange());
             req.setAttribute("customersList", customerService.listCustomerDropdown());
             req.setAttribute("vouchersList", promotionService.listVouchers(""));
-            setResultRows(req, uc, meta != null ? uc + " — " + meta.getTitle() : "Nghiệp vụ Đơn hàng & Hóa đơn VAT M06", rows);
+            setResultRows(req, uc, meta != null ? uc + " — " + meta.getTitle() : "Nghiệp vụ Đơn hàng & Hóa đơn M06", rows);
             forwardView(req, resp, "/WEB-INF/views/tv2_nguyen_duc_anh/orders.jsp");
             return;
         }
@@ -306,19 +306,11 @@ public class OrderServlet extends BaseServlet {
         int userId = getSessionUserId(req, 1);
 
         if ("updateVAT".equalsIgnoreCase(action)) {
-            double vatPct = RequestUtil.getDouble(req, "vatPct", 8.0);
-            if (vatPct < 0 || vatPct > 100) {
-                Map<String, Object> err = new LinkedHashMap<>();
-                err.put("success", Boolean.FALSE);
-                err.put("message", "Thuế VAT phải nằm trong khoảng 0% đến 100%");
-                writeJson(resp, 400, err);
-                return;
-            }
-            orderDAO.updateVatRate(vatPct);
+            orderDAO.updateVatRate(0);
             Map<String, Object> res = new LinkedHashMap<>();
             res.put("success", Boolean.TRUE);
-            res.put("newVat", Math.round(vatPct));
-            res.put("message", "Đã lưu mức thuế VAT " + Math.round(vatPct) + "% vào hệ thống thành công!");
+            res.put("newVat", 0);
+            res.put("message", "Hệ thống hiện không áp dụng thuế VAT (mặc định 0%).");
             writeJson(resp, 200, res);
             return;
         }
