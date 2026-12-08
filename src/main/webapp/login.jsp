@@ -58,25 +58,6 @@
                     <a href="${pageContext.request.contextPath}/shop" style="color: var(--text-primary); font-weight: 500; text-decoration: none;">&larr; Xem Cửa hàng Online</a>
                     <a href="${pageContext.request.contextPath}/shop?view=auth&tab=register" style="color: var(--brand-accent); font-weight: 600; text-decoration: none;">Đăng ký khách hàng</a>
                 </div>
-
-                <div style="margin-top: 20px; padding: 12px 16px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 12.5px; color: var(--muted); text-align: left; line-height: 1.65;">
-                    <div style="font-weight: 500; color: var(--text-primary); margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted); flex-shrink: 0;"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
-                        <span>Tài khoản nội bộ mẫu (DUNA_MensWear)</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; gap: 8px;">
-                        <span>Admin</span>
-                        <span class="font-mono" style="color: var(--text-primary);">admin@duna.vn / Admin123</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; gap: 8px;">
-                        <span>Quản lý</span>
-                        <span class="font-mono" style="color: var(--text-primary);">manager@duna.vn / Manager123</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; gap: 8px;">
-                        <span>Thu ngân</span>
-                        <span class="font-mono" style="color: var(--text-primary);">staff@duna.vn / Staff123</span>
-                    </div>
-                </div>
             </form>
         </div>
     </div>

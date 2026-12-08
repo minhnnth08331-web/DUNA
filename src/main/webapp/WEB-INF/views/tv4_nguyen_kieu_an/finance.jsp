@@ -85,7 +85,7 @@
                         <input type="text" name="keyword" class="search-box" placeholder="Tìm mã SP hoặc tên sản phẩm..." value="${keyword}">
                     </div>
                     <select name="sort" class="form-control" style="width:auto; min-width:210px;" onchange="this.form.submit()">
-                        <option value="code_asc" ${sort == 'code_asc' || empty sort ? 'selected' : ''}>Sắp xếp: Mã SP (SP001 &rarr; SP100)</option>
+                        <option value="code_asc" ${sort == 'code_asc' || empty sort ? 'selected' : ''}>Sắp xếp: Mã SP (tăng dần)</option>
                         <option value="profit_desc" ${sort == 'profit_desc' ? 'selected' : ''}>Sắp xếp: Lợi nhuận gộp cao &rarr; thấp</option>
                         <option value="revenue_desc" ${sort == 'revenue_desc' ? 'selected' : ''}>Sắp xếp: Doanh thu cao &rarr; thấp</option>
                         <option value="name_asc" ${sort == 'name_asc' ? 'selected' : ''}>Sắp xếp: Tên sản phẩm A &rarr; Z</option>

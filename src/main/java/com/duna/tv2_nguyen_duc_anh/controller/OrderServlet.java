@@ -487,6 +487,13 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
+        if ("confirmOrder".equalsIgnoreCase(action)) {
+            long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
+            int affected = orderService.confirmOrder(orderId, userId, "Nhân viên xác nhận đơn hàng");
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=detail&id=" + orderId + (affected > 0 ? "&success=updated" : "&error=status_update_failed"));
+            return;
+        }
+
         if ("shipOrder".equalsIgnoreCase(action)) {
             long orderId = RequestUtil.getLong(req, "id", RequestUtil.getLong(req, "orderId", 0L));
             String tracking = RequestUtil.getString(req, "trackingCode", RequestUtil.getString(req, "note", ""));

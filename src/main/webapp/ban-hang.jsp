@@ -1967,7 +1967,7 @@ function selectPayMethod(method) {
 var bankInfo = {
     VCB:   {name:'Vietcombank', account:'1234567890', owner:'DUNA MEN WEAR', guide:'STK: <b>1234567890</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>Vietcombank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
     TCB:   {name:'Techcombank', account:'19031234567890', owner:'DUNA MEN WEAR', guide:'STK: <b>19031234567890</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>Techcombank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    MB:    {name:'MB Bank', account:'0987654321001', owner:'DUNA MEN WEAR', guide:'STK: <b>0987654321001</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>MB Bank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
+    MB:    {name:'MB Bank', account:'0865006150', owner:'DUNA MENS WEAR', guide:'STK: <b>0865006150</b><br>Chủ TK: <b>DUNA MENS WEAR</b><br>Ngân hàng: <b>MB Bank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
     BIDV:  {name:'BIDV', account:'31410001234567', owner:'DUNA MEN WEAR', guide:'STK: <b>31410001234567</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>BIDV</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
     VTB:   {name:'VietinBank', account:'102000123456789', owner:'DUNA MEN WEAR', guide:'STK: <b>102000123456789</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>VietinBank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
     ACB:   {name:'ACB', account:'333999888777', owner:'DUNA MEN WEAR', guide:'STK: <b>333999888777</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>ACB</b><br>Nội dung: <b>DUNA - Tên KH</b>'},

@@ -9,7 +9,7 @@
         <div style="font-size:16px; font-weight:800; color:var(--sf-navy);">
             Giỏ hàng của bạn (<span id="sfDrawerCount">0</span>)
         </div>
-        <button type="button" onclick="closeCartDrawer()" style="border:none; background:none; font-size:22px; cursor:pointer; color:var(--sf-muted);">&times;</button>
+        <button type="button" class="sf-drawer-close" aria-label="Đóng giỏ hàng" onclick="closeCartDrawer()">&times;</button>
     </div>
     <div id="sfDrawerFreeshipBar" style="padding:10px 20px; background:#eff6ff; color:#1e40af; font-size:12px; font-weight:600;">
         Mua từ 499.000 đ để được miễn phí vận chuyển toàn quốc.
@@ -58,7 +58,16 @@
                     <li><a href="${ctx}/don-mua">Đơn hàng của tôi</a></li>
                     <li><a href="${ctx}/gio-hang">Giỏ hàng</a></li>
                     <li><a href="${ctx}/thanh-toan">Thanh toán &amp; VietQR</a></li>
-                    <li><a href="${ctx}/shop?view=auth">Đăng nhập / Đăng ký</a></li>
+                    <li>
+                        <c:choose>
+                            <c:when test="${not empty sessionScope.shopUserId}">
+                                <a href="${ctx}/don-mua">Tài khoản &amp; Đơn hàng</a>
+                            </c:when>
+                            <c:otherwise>
+                                <a href="${ctx}/shop?view=auth">Đăng nhập / Đăng ký</a>
+                            </c:otherwise>
+                        </c:choose>
+                    </li>
                 </ul>
             </div>
             <div>
@@ -76,6 +85,8 @@
         </div>
     </div>
 </footer>
+
+<div id="sfToast" class="sf-toast" role="status" aria-live="polite"></div>
 
 <script>
     var DUNA_CTX = '${ctx}';
@@ -96,9 +107,6 @@
         } else if (cid === 6) {
             // Ao Khoac / Blazer
             pathHtml = '<path d="M68 24 L100 36 L132 24 L172 48 L184 128 L156 134 L148 78 L148 206 H52 V78 L44 134 L16 128 L28 48 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><line x1="100" y1="36" x2="100" y2="206" stroke="' + detail + '" stroke-width="2"/><path d="M84 30 L100 68 L116 30" fill="none" stroke="' + detail + '" stroke-width="2.2"/>';
-        } else if (cid === 10) {
-            // Phu kien
-            pathHtml = '<rect x="34" y="64" width="132" height="92" rx="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M34 94 H166" stroke="' + detail + '" stroke-width="2.5"/><rect x="86" y="86" width="28" height="18" rx="4" fill="#ffffff" stroke="' + stroke + '" stroke-width="2"/>';
         } else if (cid === 4 || cid === 9) {
             // Ao Thun / The thao
             pathHtml = '<path d="M72 28 Q100 48 128 28 L174 52 L160 102 L144 96 L144 206 H56 V96 L40 102 L26 52 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5"/><path d="M72 28 Q100 48 128 28" fill="none" stroke="' + detail + '" stroke-width="2.5"/>';
@@ -182,14 +190,26 @@
                 + '<div style="font-size:11.5px; color:var(--sf-muted); margin:3px 0 6px;">' + it.color_name + ' / Size ' + it.size_code + '</div>'
                 + '<div style="display:flex; justify-content:space-between; align-items:center;">'
                 + '<div style="display:inline-flex; align-items:center; border:1px solid var(--sf-border); border-radius:8px; overflow:hidden;">'
-                + '<button type="button" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity - 1) + ')" style="width:26px; height:26px; border:none; background:#fff; cursor:pointer;">-</button>'
+                + '<button type="button" class="sf-qty-btn" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity - 1) + ')" style="width:32px; height:32px;">-</button>'
                 + '<span style="padding:0 8px; font-size:12px; font-weight:700;">' + it.quantity + '</span>'
-                + '<button type="button" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity + 1) + ')" style="width:26px; height:26px; border:none; background:#fff; cursor:pointer;">+</button>'
+                + '<button type="button" class="sf-qty-btn" onclick="updateCartQtyDrawer(' + it.variant_id + ',' + (it.quantity + 1) + ')" style="width:32px; height:32px;">+</button>'
                 + '</div>'
                 + '<span style="font-family:var(--sf-mono); font-size:13px; font-weight:700; color:var(--sf-navy);">' + Number(it.line_total || 0).toLocaleString('vi-VN') + ' đ</span>'
                 + '</div></div></div>';
         }
         bodyEl.innerHTML = html;
+    }
+
+    var sfToastTimer = null;
+    function showShopToast(msg, isErr) {
+        var el = document.getElementById('sfToast');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.className = 'sf-toast show' + (isErr ? ' is-error' : '');
+        if (sfToastTimer) clearTimeout(sfToastTimer);
+        sfToastTimer = setTimeout(function() {
+            el.classList.remove('show');
+        }, 2800);
     }
 
     function addToCartQuick(variantId, qty) {
@@ -207,13 +227,14 @@
             return r.json();
         }).then(function(data) {
             if (data.ok === false) {
-                alert(data.message || 'Không thể thêm vào giỏ hàng.');
+                showShopToast(data.message || 'Không thể thêm vào giỏ hàng.', true);
                 return;
             }
             renderCartDrawerState(data);
             openCartDrawer();
+            showShopToast('Đã thêm sản phẩm vào giỏ hàng!');
         }).catch(function() {
-            alert('Không thể cập nhật giỏ hàng. Vui lòng thử lại.');
+            showShopToast('Không thể cập nhật giỏ hàng. Vui lòng thử lại.', true);
         });
     }
 
@@ -232,7 +253,7 @@
             return r.json();
         }).then(renderCartDrawerState)
           .catch(function() {
-              alert('Không thể cập nhật giỏ hàng. Vui lòng thử lại.');
+              showShopToast('Không thể cập nhật giỏ hàng. Vui lòng thử lại.', true);
           });
     }
 

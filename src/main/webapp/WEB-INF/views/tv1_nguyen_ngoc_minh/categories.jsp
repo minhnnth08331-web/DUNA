@@ -75,8 +75,6 @@
                             <option value="SHIRT" ${selectedCategoryType == 'SHIRT' ? 'selected' : ''}>Áo (SHIRT)</option>
                             <option value="PANTS" ${selectedCategoryType == 'PANTS' ? 'selected' : ''}>Quần (PANTS)</option>
                             <option value="SUIT" ${selectedCategoryType == 'SUIT' ? 'selected' : ''}>Vest / Blazer (SUIT)</option>
-                            <option value="SHOES" ${selectedCategoryType == 'SHOES' ? 'selected' : ''}>Giày (SHOES)</option>
-                            <option value="ACCESSORY" ${selectedCategoryType == 'ACCESSORY' ? 'selected' : ''}>Phụ kiện (ACCESSORY)</option>
                         </select>
                     </c:if>
                 </c:otherwise>
@@ -590,8 +588,6 @@
                             <option value="SHIRT">Áo (SHIRT)</option>
                             <option value="PANTS">Quần (PANTS)</option>
                             <option value="SUIT">Vest / Blazer (SUIT)</option>
-                            <option value="SHOES">Giày (SHOES)</option>
-                            <option value="ACCESSORY">Phụ kiện (ACCESSORY)</option>
                         </select>
                     </div>
                     <div class="full">

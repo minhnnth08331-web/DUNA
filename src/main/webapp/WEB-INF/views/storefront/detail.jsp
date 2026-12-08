@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="vi_VN"/>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -8,12 +9,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><c:out value="${product.product_name}"/> — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_6">
 </head>
-<body>
+<body class="has-mobile-buybar">
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
 
-    <main class="sf-container" style="padding-top:24px;">
+    <main class="sf-container sf-page-main">
         <div style="font-size:12.5px; color:var(--sf-muted); margin-bottom:20px;">
             <a href="${ctx}/shop" style="text-decoration:none;">Trang chủ</a> &rsaquo;
             <a href="${ctx}/san-pham?cat=${product.category_id}" style="text-decoration:none;"><c:out value="${product.category_name}"/></a> &rsaquo;
@@ -77,7 +78,7 @@
 
                 <!-- Chon Size -->
                 <div style="margin-bottom:18px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                         <span style="font-size:13px; font-weight:700;">Kích thước: <span id="selectedSizeName" style="color:var(--sf-accent);">—</span></span>
                         <button type="button" onclick="toggleSizeAdvisor()" style="border:none; background:none; color:var(--sf-accent); font-size:12.5px; font-weight:600; cursor:pointer; text-decoration:underline;">
                             Tư vấn chọn size theo Chiều cao &amp; Cân nặng
@@ -102,22 +103,44 @@
                         <button type="button" class="sf-btn sf-btn-primary" style="height:34px; padding:0 14px;" onclick="runSizeAdvice()">Xem size gợi ý</button>
                     </div>
                     <div id="advResult" style="margin-top:8px; font-size:12.5px; font-weight:600; color:var(--sf-positive);"></div>
+                    <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--sf-border); font-size:11.5px; color:var(--sf-muted); display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:6px;">
+                        <div><strong>S:</strong> 160-167cm &bull; 50-58kg</div>
+                        <div><strong>M:</strong> 166-172cm &bull; 58-65kg</div>
+                        <div><strong>L:</strong> 171-177cm &bull; 65-73kg</div>
+                        <div><strong>XL:</strong> 176-182cm &bull; 73-82kg</div>
+                        <div><strong>2XL:</strong> 180-188cm &bull; 82-92kg</div>
+                    </div>
                 </div>
 
                 <!-- So luong & Nut mua -->
                 <form id="detailOrderForm" action="${ctx}/shop" method="post" style="display:flex; flex-direction:column; gap:12px;">
                     <input type="hidden" name="action" id="detailActionInput" value="addToCart">
                     <input type="hidden" name="variantId" id="selectedVariantId" value="0">
-                    <div style="display:flex; gap:12px; align-items:center;">
+                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                         <div style="display:inline-flex; align-items:center; border:1px solid var(--sf-border); border-radius:999px; height:44px; padding:0 6px;">
                             <button type="button" onclick="stepDetailQty(-1)" style="width:32px; height:32px; border:none; background:none; font-size:18px; cursor:pointer;">-</button>
                             <input type="number" name="qty" id="detailQty" value="1" min="1" max="50" style="width:42px; text-align:center; border:none; font-weight:700; font-size:14px; outline:none;">
                             <button type="button" onclick="stepDetailQty(1)" style="width:32px; height:32px; border:none; background:none; font-size:18px; cursor:pointer;">+</button>
                         </div>
-                        <button type="button" class="sf-btn sf-btn-outline" style="flex:1; height:44px;" onclick="submitDetailCart(false)">Thêm vào giỏ hàng</button>
-                        <button type="button" class="sf-btn sf-btn-primary" style="flex:1; height:44px;" onclick="submitDetailCart(true)">Mua ngay</button>
+                        <button type="button" class="sf-btn sf-btn-outline" style="flex:1 1 140px; height:44px;" onclick="submitDetailCart(false)">Thêm vào giỏ hàng</button>
+                        <button type="button" class="sf-btn sf-btn-primary" style="flex:1 1 120px; height:44px;" onclick="submitDetailCart(true)">Mua ngay</button>
                     </div>
                 </form>
+
+                <div class="sf-trust-strip">
+                    <div class="sf-trust-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sf-positive)" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Freeship đơn từ 499K</span>
+                    </div>
+                    <div class="sf-trust-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sf-positive)" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Đổi size miễn phí 30 ngày</span>
+                    </div>
+                    <div class="sf-trust-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sf-positive)" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Kiểm tra hàng trước thanh toán</span>
+                    </div>
+                </div>
 
                 <div style="margin-top:24px; border-top:1px solid var(--sf-border); padding-top:16px;">
                     <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Mô tả &amp; Hướng dẫn bảo quản</div>
@@ -148,6 +171,17 @@
             </section>
         </c:if>
     </main>
+
+    <div class="sf-mobile-buybar">
+        <div style="min-width:92px;">
+            <div style="font-size:10.5px; color:var(--sf-muted);">Giá bán</div>
+            <div id="mobileBarPrice" style="font-family:var(--sf-mono); font-size:15px; font-weight:800; color:var(--sf-navy);">
+                <fmt:formatNumber value="${product.base_price}" type="number" maxFractionDigits="0"/> đ
+            </div>
+        </div>
+        <button type="button" class="sf-btn sf-btn-outline" style="flex:1; height:40px; padding:0 10px; font-size:12.5px;" onclick="submitDetailCart(false)">Thêm giỏ</button>
+        <button type="button" class="sf-btn sf-btn-primary" style="flex:1.15; height:40px; padding:0 10px; font-size:12.5px;" onclick="submitDetailCart(true)">Mua ngay</button>
+    </div>
 
     <%@ include file="/WEB-INF/views/storefront/_footer.jspf" %>
 
@@ -211,7 +245,10 @@
             var activeBtn = document.getElementById('szBtn-' + chosen.id);
             if (activeBtn) activeBtn.classList.add('active');
             document.getElementById('selectedSizeName').textContent = chosen.size;
-            document.getElementById('detailPriceDisplay').textContent = Number(chosen.price).toLocaleString('vi-VN') + ' đ';
+            var priceStr = Number(chosen.price).toLocaleString('vi-VN') + ' đ';
+            document.getElementById('detailPriceDisplay').textContent = priceStr;
+            var mbPrice = document.getElementById('mobileBarPrice');
+            if (mbPrice) mbPrice.textContent = priceStr;
             document.getElementById('detailStockHint').textContent = 'Còn ' + chosen.avail + ' sản phẩm sẵn sàng giao.';
             var qtyEl = document.getElementById('detailQty');
             if (qtyEl) {
@@ -260,7 +297,19 @@
             fetch('${ctx}/shop?action=sizeAdvice&categoryId=${product.category_id}&formFit=${product.form_fit}&height=' + h + '&weight=' + w)
                 .then(function(r) { return r.json(); })
                 .then(function(d) {
-                    document.getElementById('advResult').textContent = d.message || ('Size gợi ý: ' + d.size);
+                    var msg = d.message || ('Size gợi ý: ' + d.size);
+                    var recSize = (d.size || '').toUpperCase();
+                    if (recSize) {
+                        for (var i = 0; i < DETAIL_VARIANTS.length; i++) {
+                            var v = DETAIL_VARIANTS[i];
+                            if (v.colorId === activeColorId && String(v.size).toUpperCase() === recSize && v.avail > 0) {
+                                selectDetailVariant(v.id);
+                                msg += ' — Đã tự động chọn size ' + v.size + ' cho bạn!';
+                                break;
+                            }
+                        }
+                    }
+                    document.getElementById('advResult').textContent = msg;
                 });
         }
 

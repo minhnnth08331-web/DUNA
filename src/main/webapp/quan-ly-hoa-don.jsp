@@ -431,7 +431,6 @@
                         <option value="Đã thanh toán" <c:if test="${p_status == 'Đã thanh toán'}">selected</c:if>>Đã thanh toán</option>
                         <option value="Chưa thanh toán" <c:if test="${p_status == 'Chưa thanh toán' or p_status == 'Đang chờ'}">selected</c:if>>Chờ thanh toán</option>
                         <option value="CONFIRMED" <c:if test="${p_status == 'CONFIRMED'}">selected</c:if>>Đã xác nhận (CONFIRMED)</option>
-                        <option value="PACKING" <c:if test="${p_status == 'PACKING'}">selected</c:if>>Đang đóng gói (PACKING)</option>
                         <option value="SHIPPING" <c:if test="${p_status == 'SHIPPING'}">selected</c:if>>Đang giao (SHIPPING)</option>
                         <option value="DELIVERED" <c:if test="${p_status == 'DELIVERED'}">selected</c:if>>Đã giao (DELIVERED)</option>
                         <option value="COMPLETED" <c:if test="${p_status == 'COMPLETED'}">selected</c:if>>Hoàn tất (COMPLETED)</option>
@@ -491,7 +490,7 @@
                 <c:forEach items="${listDH}" var="dh" varStatus="loop">
                     <c:set var="pillClass" value="pill-neutral"/>
                     <c:if test="${dh.trangThai == 'Đã thanh toán' or dh.trangThai == 'Hoàn thành' or dh.trangThai == 'Thanh toán'}"><c:set var="pillClass" value="pill-success"/></c:if>
-                    <c:if test="${dh.trangThai == 'Chưa thanh toán'}"><c:set var="pillClass" value="pill-warning"/></c:if>
+                    <c:if test="${dh.trangThai == 'Chưa thanh toán' or dh.trangThai == 'Chờ xác nhận'}"><c:set var="pillClass" value="pill-warning"/></c:if>
                     <c:if test="${dh.trangThai == 'Đã hủy'}"><c:set var="pillClass" value="pill-danger"/></c:if>
                     <tr>
                         <td style="text-align: center; color: var(--muted); font-variant-numeric: tabular-nums;">${loop.index + 1}</td>

@@ -7,12 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập &amp; Đăng ký Khách hàng — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_6">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
 
-    <main class="sf-container" style="padding: 40px 24px 56px; max-width: 960px;">
+    <main class="sf-container sf-page-main" style="max-width: 960px;">
         <c:if test="${param.error == 'invalid_credentials'}">
             <div style="padding:12px 16px; border-radius:10px; background:#fee2e2; color:#991b1b; margin-bottom:20px; font-weight:600;">
                 Email / Số điện thoại hoặc mật khẩu không đúng, hoặc tài khoản đang bị khóa.
@@ -36,7 +36,7 @@
 
         <div class="sf-auth-grid">
             <!-- DANG NHAP -->
-            <section style="border:1px solid var(--sf-border); border-radius:16px; padding:28px; background:#ffffff;">
+            <section class="sf-section-pad" style="border:1px solid var(--sf-border); border-radius:16px; background:#ffffff;">
                 <h2 style="margin:0 0 6px; font-size:20px; font-weight:800;">Đăng nhập Thành viên DUNA</h2>
                 <p style="font-size:13px; color:var(--sf-muted); margin:0 0 20px;">Đặt hàng nhanh, áp dụng hạng VIP &amp; theo dõi đơn hàng.</p>
                 <form action="${ctx}/auth" method="post" style="display:flex; flex-direction:column; gap:14px;">
@@ -45,7 +45,7 @@
                     <input type="hidden" name="next" value="<c:out value='${not empty nextUrl ? nextUrl : "/shop"}'/>">
                     <div>
                         <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Email hoặc Số điện thoại</label>
-                        <input type="text" name="username" required placeholder="khach0600@duna-member.vn" style="width:100%; height:40px; border:1px solid var(--sf-border); border-radius:10px; padding:0 12px;">
+                        <input type="text" name="username" required placeholder="email@example.com hoặc 09xxxxxxxx" style="width:100%; height:40px; border:1px solid var(--sf-border); border-radius:10px; padding:0 12px;">
                     </div>
                     <div>
                         <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Mật khẩu</label>
@@ -59,7 +59,7 @@
             </section>
 
             <!-- DANG KY -->
-            <section style="border:1px solid var(--sf-border); border-radius:16px; padding:28px; background:var(--sf-muted-bg);">
+            <section class="sf-section-pad" style="border:1px solid var(--sf-border); border-radius:16px; background:var(--sf-muted-bg);">
                 <h2 style="margin:0 0 6px; font-size:20px; font-weight:800;">Đăng ký Khách hàng mới</h2>
                 <p style="font-size:13px; color:var(--sf-muted); margin:0 0 20px;">Nhận mã ưu đãi thành viên và tự động tích điểm mỗi đơn hàng.</p>
                 <form action="${ctx}/auth" method="post" style="display:flex; flex-direction:column; gap:14px;">
@@ -81,7 +81,7 @@
                         </div>
                     </div>
                     <div>
-                        <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Mật khẩu (&ge; 6 ký tự, gồm chữ và số)</label>
+                        <label style="font-size:12.5px; font-weight:600; display:block; margin-bottom:6px;">Mật khẩu (&ge; 6 ký tự, gồm chữ và số) <span style="color:var(--sf-danger);">*</span></label>
                         <input type="password" name="password" required placeholder="VD: Khach123" style="width:100%; height:40px; border:1px solid var(--sf-border); border-radius:10px; padding:0 12px; background:#fff;">
                     </div>
                     <button type="submit" class="sf-btn sf-btn-outline" style="width:100%; border-color:var(--sf-navy); margin-top:4px;">Tạo tài khoản DUNA</button>

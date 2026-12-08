@@ -348,8 +348,18 @@ public class ShopDAO extends BaseDAO {
             Map<String, Object> vRes = promoDAO.validateVoucherDetailed(
                     voucherCode.trim().toUpperCase(), subtotal, userId > 0 ? userId : null);
             if (Boolean.TRUE.equals(vRes.get("valid"))) {
-                voucherId = ((Number) vRes.get("voucherId")).intValue();
-                voucherDiscount = ((Number) vRes.get("discountAmount")).longValue();
+                Object vidObj = vRes.get("voucherId");
+                if (vidObj instanceof Number) {
+                    voucherId = ((Number) vidObj).intValue();
+                }
+                Object discObj = vRes.get("discountAmount");
+                if (!(discObj instanceof Number)) {
+                    discObj = vRes.get("discountVoucher");
+                }
+                if (!(discObj instanceof Number)) {
+                    discObj = vRes.get("amount");
+                }
+                voucherDiscount = discObj instanceof Number ? Math.max(0L, ((Number) discObj).longValue()) : 0L;
             } else {
                 result.put("ok", Boolean.FALSE);
                 result.put("message", String.valueOf(vRes.get("message")));
@@ -411,7 +421,7 @@ public class ShopDAO extends BaseDAO {
                     voucherId, userId > 0 ? userId : null, orderId, voucherDiscount);
         }
 
-        String methodCode = isQr ? "VNPAY" : "COD";
+        String methodCode = isQr ? "VIETQR" : "COD";
         if (isPaid) {
             executeUpdate("INSERT INTO payments (order_id, method_id, amount, status, transaction_ref, paid_at) "
                             + "SELECT ?, method_id, ?, 'SUCCESS', ?, GETDATE() FROM payment_methods WHERE method_code = ?",
@@ -429,13 +439,15 @@ public class ShopDAO extends BaseDAO {
         result.put("orderId", orderId);
         result.put("orderCode", orderCode);
         result.put("totalAmount", totalAmount);
+        result.put("paid", Boolean.valueOf(isPaid));
+        result.put("payMethod", methodCode);
         result.put("message", "Đặt hàng thành công!");
         return result;
     }
 
     public List<Map<String, Object>> listGuestOrders(List<Long> sessionIds, String lookupCode, String lookupPhone) {
         String code = lookupCode == null ? "" : lookupCode.trim().toUpperCase();
-        String phone = lookupPhone == null ? "" : lookupPhone.trim();
+        String phone = lookupPhone == null ? "" : lookupPhone.replaceAll("\\s+", "").trim();
         List<Map<String, Object>> orders = new ArrayList<>();
         if (!code.isEmpty() && !phone.isEmpty()) {
             orders = queryRows(
@@ -443,10 +455,26 @@ public class ShopDAO extends BaseDAO {
                             + "o.channel, o.status, o.payment_status, o.receiver_name, o.receiver_phone, o.shipping_address, "
                             + "CAST(o.subtotal AS BIGINT) AS subtotal, CAST(o.discount_amount AS BIGINT) AS discount_amount, "
                             + "CAST(o.shipping_fee AS BIGINT) AS shipping_fee, CAST(o.total_amount AS BIGINT) AS total_amount, "
-                            + "ISNULL(o.note, '') AS note "
+                            + "ISNULL(o.note, '') AS note, "
+                            + "ISNULL((SELECT TOP 1 pm.method_name FROM payments p JOIN payment_methods pm ON p.method_id = pm.method_id WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), N'Thanh toán khi nhận hàng (COD)') AS payment_method_name, "
+                            + "ISNULL((SELECT TOP 1 p.transaction_ref FROM payments p WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), '') AS transaction_ref, "
+                            + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.payment_id DESC), '') AS paid_at_str "
                             + "FROM orders o WHERE UPPER(o.order_code) = ? AND REPLACE(ISNULL(o.receiver_phone, ''), ' ', '') = ? "
                             + "ORDER BY o.order_id DESC",
                     code, phone);
+        } else if (!phone.isEmpty()) {
+            orders = queryRows(
+                    "SELECT o.order_id, o.order_code, CONVERT(VARCHAR(16), o.ordered_at, 120) AS ordered_at_str, "
+                            + "o.channel, o.status, o.payment_status, o.receiver_name, o.receiver_phone, o.shipping_address, "
+                            + "CAST(o.subtotal AS BIGINT) AS subtotal, CAST(o.discount_amount AS BIGINT) AS discount_amount, "
+                            + "CAST(o.shipping_fee AS BIGINT) AS shipping_fee, CAST(o.total_amount AS BIGINT) AS total_amount, "
+                            + "ISNULL(o.note, '') AS note, "
+                            + "ISNULL((SELECT TOP 1 pm.method_name FROM payments p JOIN payment_methods pm ON p.method_id = pm.method_id WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), N'Thanh toán khi nhận hàng (COD)') AS payment_method_name, "
+                            + "ISNULL((SELECT TOP 1 p.transaction_ref FROM payments p WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), '') AS transaction_ref, "
+                            + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.payment_id DESC), '') AS paid_at_str "
+                            + "FROM orders o WHERE REPLACE(ISNULL(o.receiver_phone, ''), ' ', '') = ? "
+                            + "ORDER BY o.order_id DESC",
+                    phone);
         } else if (sessionIds != null && !sessionIds.isEmpty()) {
             StringBuilder csv = new StringBuilder();
             for (int i = 0; i < sessionIds.size(); i++) {
@@ -458,7 +486,10 @@ public class ShopDAO extends BaseDAO {
                             + "o.channel, o.status, o.payment_status, o.receiver_name, o.receiver_phone, o.shipping_address, "
                             + "CAST(o.subtotal AS BIGINT) AS subtotal, CAST(o.discount_amount AS BIGINT) AS discount_amount, "
                             + "CAST(o.shipping_fee AS BIGINT) AS shipping_fee, CAST(o.total_amount AS BIGINT) AS total_amount, "
-                            + "ISNULL(o.note, '') AS note "
+                            + "ISNULL(o.note, '') AS note, "
+                            + "ISNULL((SELECT TOP 1 pm.method_name FROM payments p JOIN payment_methods pm ON p.method_id = pm.method_id WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), N'Thanh toán khi nhận hàng (COD)') AS payment_method_name, "
+                            + "ISNULL((SELECT TOP 1 p.transaction_ref FROM payments p WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), '') AS transaction_ref, "
+                            + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.payment_id DESC), '') AS paid_at_str "
                             + "FROM orders o WHERE o.order_id IN (" + csv + ") ORDER BY o.order_id DESC");
         }
         attachOrderItems(orders);
@@ -476,6 +507,25 @@ public class ShopDAO extends BaseDAO {
                             + "WHERE oi.order_id = ?", oid);
             ord.put("items", items);
         }
+    }
+
+    public int cancelGuestPendingOrderByLookup(long orderId, String lookupCode, String lookupPhone) {
+        String phone = lookupPhone == null ? "" : lookupPhone.replaceAll("\\s+", "").trim();
+        String code = lookupCode == null ? "" : lookupCode.trim().toUpperCase();
+        if (phone.isEmpty()) {
+            return 0;
+        }
+        Map<String, Object> row = code.isEmpty()
+                ? queryFirstRow(
+                        "SELECT order_id FROM orders WHERE order_id = ? AND status = 'PENDING' AND REPLACE(ISNULL(receiver_phone, ''), ' ', '') = ?",
+                        orderId, phone)
+                : queryFirstRow(
+                        "SELECT order_id FROM orders WHERE order_id = ? AND status = 'PENDING' AND UPPER(order_code) = ? AND REPLACE(ISNULL(receiver_phone, ''), ' ', '') = ?",
+                        orderId, code, phone);
+        if (row == null) {
+            return 0;
+        }
+        return cancelGuestPendingOrder(orderId);
     }
 
     public int cancelGuestPendingOrder(long orderId) {
@@ -498,7 +548,10 @@ public class ShopDAO extends BaseDAO {
                 + "o.channel, o.status, o.payment_status, o.receiver_name, o.receiver_phone, o.shipping_address, "
                 + "CAST(o.subtotal AS BIGINT) AS subtotal, CAST(o.discount_amount AS BIGINT) AS discount_amount, "
                 + "CAST(o.shipping_fee AS BIGINT) AS shipping_fee, CAST(o.total_amount AS BIGINT) AS total_amount, "
-                + "ISNULL(o.note, '') AS note "
+                + "ISNULL(o.note, '') AS note, "
+                + "ISNULL((SELECT TOP 1 pm.method_name FROM payments p JOIN payment_methods pm ON p.method_id = pm.method_id WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), N'Thanh toán khi nhận hàng (COD)') AS payment_method_name, "
+                + "ISNULL((SELECT TOP 1 p.transaction_ref FROM payments p WHERE p.order_id = o.order_id ORDER BY p.payment_id DESC), '') AS transaction_ref, "
+                + "ISNULL((SELECT TOP 1 CONVERT(VARCHAR(16), p.paid_at, 120) FROM payments p WHERE p.order_id = o.order_id AND p.status = 'SUCCESS' ORDER BY p.payment_id DESC), '') AS paid_at_str "
                 + "FROM orders o "
                 + "WHERE (o.user_id = ?" + (customerId != null && customerId > 0 ? " OR o.customer_id = ?" : "") + ") "
                 + "ORDER BY o.order_id DESC";

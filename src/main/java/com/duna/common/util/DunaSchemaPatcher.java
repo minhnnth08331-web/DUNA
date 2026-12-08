@@ -75,6 +75,52 @@ public final class DunaSchemaPatcher {
                         + "DECLARE @mid INT = ISNULL((SELECT TOP 1 method_id FROM dbo.payment_methods WHERE method_code = 'VIETQR'), (SELECT TOP 1 method_id FROM dbo.payment_methods ORDER BY method_id ASC)); "
                         + "IF @mid IS NOT NULL INSERT INTO dbo.payments (order_id, method_id, transaction_ref, amount, status, paid_at) VALUES (@oid, @mid, 'QR-WAIT-001', 700000, 'PENDING', NULL); "
                         + "END END");
+
+            } catch (Exception ignored) {
+            }
+
+            try (Statement st2 = conn.createStatement()) {
+                // 8. Chuan hoa trang thai PACKING -> CONFIRMED & xoa toan bo Phu kien (DUNA chi ban quan ao)
+                st2.execute("SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON;");
+                st2.execute("IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL "
+                        + "UPDATE dbo.orders SET status = 'CONFIRMED', updated_at = GETDATE() WHERE status = 'PACKING'");
+
+                st2.execute("IF EXISTS (SELECT 1 FROM dbo.categories WHERE slug = 'phu-kien-nam' OR category_name LIKE N'%Phụ Kiện%' OR category_id = 10) "
+                        + "OR EXISTS (SELECT 1 FROM dbo.products WHERE product_code IN ('SP035','SP096','SP097','SP098','SP099','SP100') OR category_id = 10) "
+                        + "OR EXISTS (SELECT 1 FROM dbo.sizes WHERE category_type IN ('ACCESSORY','SHOES') OR size_code = 'FREE') "
+                        + "BEGIN "
+                        + "DECLARE @accCats TABLE (category_id INT PRIMARY KEY); "
+                        + "INSERT INTO @accCats SELECT category_id FROM dbo.categories WHERE slug = 'phu-kien-nam' OR category_name LIKE N'%Phụ Kiện%' OR category_id = 10; "
+                        + "DECLARE @accProds TABLE (product_id INT PRIMARY KEY); "
+                        + "INSERT INTO @accProds SELECT product_id FROM dbo.products WHERE category_id IN (SELECT category_id FROM @accCats) OR product_code IN ('SP035','SP096','SP097','SP098','SP099','SP100'); "
+                        + "DECLARE @accSizes TABLE (size_id INT PRIMARY KEY); "
+                        + "INSERT INTO @accSizes SELECT size_id FROM dbo.sizes WHERE category_type IN ('ACCESSORY','SHOES') OR size_code = 'FREE'; "
+                        + "DECLARE @accVars TABLE (variant_id INT PRIMARY KEY); "
+                        + "INSERT INTO @accVars SELECT variant_id FROM dbo.product_variants WHERE product_id IN (SELECT product_id FROM @accProds) OR size_id IN (SELECT size_id FROM @accSizes); "
+                        + "DECLARE @fbVid INT = NULL, @fbName NVARCHAR(200) = NULL, @fbSku VARCHAR(100) = NULL; "
+                        + "SELECT TOP 1 @fbVid = pv.variant_id, @fbName = p.product_name, @fbSku = pv.sku "
+                        + "FROM dbo.product_variants pv JOIN dbo.products p ON pv.product_id = p.product_id "
+                        + "WHERE pv.variant_id NOT IN (SELECT variant_id FROM @accVars) AND p.product_id NOT IN (SELECT product_id FROM @accProds) AND pv.is_active = 1 AND p.is_active = 1 ORDER BY pv.variant_id ASC; "
+                        + "IF @fbVid IS NOT NULL AND OBJECT_ID('dbo.order_items', 'U') IS NOT NULL UPDATE dbo.order_items SET variant_id = @fbVid, product_name = @fbName, sku = @fbSku WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.return_request_items', 'U') IS NOT NULL UPDATE dbo.return_request_items SET exchange_variant_id = NULL WHERE exchange_variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.cart_items', 'U') IS NOT NULL DELETE FROM dbo.cart_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.flash_sale_items', 'U') IS NOT NULL DELETE FROM dbo.flash_sale_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.goods_receipt_items', 'U') IS NOT NULL DELETE FROM dbo.goods_receipt_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.inventory_logs', 'U') IS NOT NULL DELETE FROM dbo.inventory_logs WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.inventories', 'U') IS NOT NULL DELETE FROM dbo.inventories WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.purchase_order_items', 'U') IS NOT NULL DELETE FROM dbo.purchase_order_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.stock_transfer_items', 'U') IS NOT NULL DELETE FROM dbo.stock_transfer_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.stocktake_items', 'U') IS NOT NULL DELETE FROM dbo.stocktake_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.product_variants', 'U') IS NOT NULL DELETE FROM dbo.product_variants WHERE variant_id IN (SELECT variant_id FROM @accVars); "
+                        + "IF OBJECT_ID('dbo.price_histories', 'U') IS NOT NULL DELETE FROM dbo.price_histories WHERE product_id IN (SELECT product_id FROM @accProds); "
+                        + "IF OBJECT_ID('dbo.product_media', 'U') IS NOT NULL DELETE FROM dbo.product_media WHERE product_id IN (SELECT product_id FROM @accProds); "
+                        + "IF OBJECT_ID('dbo.product_tag_map', 'U') IS NOT NULL DELETE FROM dbo.product_tag_map WHERE product_id IN (SELECT product_id FROM @accProds); "
+                        + "IF OBJECT_ID('dbo.promotion_products', 'U') IS NOT NULL DELETE FROM dbo.promotion_products WHERE product_id IN (SELECT product_id FROM @accProds); "
+                        + "IF OBJECT_ID('dbo.products', 'U') IS NOT NULL DELETE FROM dbo.products WHERE product_id IN (SELECT product_id FROM @accProds); "
+                        + "IF OBJECT_ID('dbo.size_recommendation_rules', 'U') IS NOT NULL DELETE FROM dbo.size_recommendation_rules WHERE category_id IN (SELECT category_id FROM @accCats) OR recommended_size_id IN (SELECT size_id FROM @accSizes); "
+                        + "IF OBJECT_ID('dbo.categories', 'U') IS NOT NULL DELETE FROM dbo.categories WHERE category_id IN (SELECT category_id FROM @accCats); "
+                        + "IF OBJECT_ID('dbo.sizes', 'U') IS NOT NULL DELETE FROM dbo.sizes WHERE size_id IN (SELECT size_id FROM @accSizes); "
+                        + "END");
             } catch (Exception ignored) {
             }
         }

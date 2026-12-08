@@ -142,10 +142,10 @@ public class DunaArchitectureAndUcTest extends TestCase {
         assertNotNull(hrDao.getClassicEmployeeDetail(1));
 
         // Verify variant barcode & order print chiTiet keys + 1:1 customer-user linkage
-        List<Map<String, Object>> prods = pdao.listClassicProducts("SP099", "", "", 0, 5);
+        List<Map<String, Object>> prods = pdao.listClassicProducts("SP002", "", "", 0, 5);
         assertFalse(prods.isEmpty());
-        int sp099Id = ((Number) prods.get(0).get("id")).intValue();
-        List<Map<String, Object>> vars = pdao.listClassicVariants(sp099Id);
+        int sp002Id = ((Number) prods.get(0).get("id")).intValue();
+        List<Map<String, Object>> vars = pdao.listClassicVariants(sp002Id);
         assertTrue(vars.size() >= 2);
         assertNotNull(vars.get(0).get("barcode"));
 

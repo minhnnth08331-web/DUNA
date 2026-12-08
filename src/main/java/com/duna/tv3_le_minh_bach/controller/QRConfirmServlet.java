@@ -37,7 +37,7 @@ public class QRConfirmServlet extends BaseServlet {
             if (amountRaw.isEmpty()) amountRaw = "0";
             String orderRef = "DUNA" + newToken.substring(0, 6);
             String bin = resolveBankBin(bank);
-            String vietQrUrl = "https://img.vietqr.io/image/" + bin + "-0378885173-compact2.png?amount="
+            String vietQrUrl = "https://img.vietqr.io/image/" + bin + "-0865006150-compact2.png?amount="
                     + amountRaw + "&addInfo=" + orderRef + "&accountName=DUNA%20MENS%20WEAR";
 
             Map<String, Object> entry = new LinkedHashMap<>();

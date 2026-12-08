@@ -58,6 +58,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Vui lòng nhập mã voucher!");
             return res;
         }
@@ -73,6 +74,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Mã voucher \"" + code + "\" không tồn tại trong hệ thống!");
             return res;
         }
@@ -96,6 +98,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Mã voucher \"" + actualCode + "\" đang bị khóa / tạm dừng!");
             return res;
         }
@@ -103,6 +106,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Mã voucher \"" + actualCode + "\" chưa đến thời gian áp dụng!");
             return res;
         }
@@ -110,6 +114,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Mã voucher \"" + actualCode + "\" đã hết hạn sử dụng!");
             return res;
         }
@@ -117,6 +122,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("message", "Mã voucher \"" + actualCode + "\" đã hết lượt sử dụng (" + usedCount + "/" + usageLimit + ")!");
             return res;
         }
@@ -124,6 +130,7 @@ public class PromotionVoucherDAO extends BaseDAO {
             res.put("valid", Boolean.FALSE);
             res.put("amount", 0L);
             res.put("discountVoucher", 0L);
+            res.put("discountAmount", 0L);
             res.put("minOrder", Math.round(minOrder));
             res.put("message", "Đơn hàng chưa đạt giá trị tối thiểu " + formatVnd(minOrder) + " đ để áp dụng mã \"" + actualCode + "\"!");
             return res;
@@ -134,6 +141,7 @@ public class PromotionVoucherDAO extends BaseDAO {
                 res.put("valid", Boolean.FALSE);
                 res.put("amount", 0L);
                 res.put("discountVoucher", 0L);
+                res.put("discountAmount", 0L);
                 res.put("message", "Khách hàng này đã dùng hết lượt mã \"" + actualCode + "\" (tối đa " + perUserLimit + " lượt/khách)!");
                 return res;
             }
@@ -158,6 +166,7 @@ public class PromotionVoucherDAO extends BaseDAO {
         res.put("minOrder", Math.round(minOrder));
         res.put("amount", finalDiscount);
         res.put("discountVoucher", finalDiscount);
+        res.put("discountAmount", finalDiscount);
         res.put("message", "Áp dụng thành công mã " + actualCode + " (Giảm " + formatVnd(finalDiscount) + " đ)");
         return res;
     }

@@ -101,16 +101,29 @@ public class ShopServlet extends BaseServlet {
 
         if ("/don-mua".equals(servletPath) || "orders".equalsIgnoreCase(view)) {
             Integer userId = getLoggedUserId(req);
+            List<Map<String, Object>> orders;
             if (userId != null) {
                 Integer custId = getLoggedCustomerId(req);
                 req.setAttribute("customerProfile", shopDAO.getCustomerProfile(userId));
-                req.setAttribute("orders", shopDAO.listCustomerOrders(userId, custId));
+                orders = shopDAO.listCustomerOrders(userId, custId);
             } else {
                 String lookupCode = RequestUtil.getString(req, "lookupCode", "");
                 String lookupPhone = RequestUtil.normalizePhone(RequestUtil.getString(req, "lookupPhone", ""));
                 req.setAttribute("lookupCode", lookupCode);
                 req.setAttribute("lookupPhone", lookupPhone);
-                req.setAttribute("orders", shopDAO.listGuestOrders(getGuestOrderIds(req, false), lookupCode, lookupPhone));
+                orders = shopDAO.listGuestOrders(getGuestOrderIds(req, false), lookupCode, lookupPhone);
+            }
+            req.setAttribute("orders", orders);
+            if ("1".equals(req.getParameter("success")) && orders != null) {
+                String sucCode = RequestUtil.getString(req, "code", "").trim();
+                if (!sucCode.isEmpty()) {
+                    for (Map<String, Object> ord : orders) {
+                        if (sucCode.equalsIgnoreCase(String.valueOf(ord.get("order_code")))) {
+                            req.setAttribute("successOrder", ord);
+                            break;
+                        }
+                    }
+                }
             }
             forwardView(req, resp, "/WEB-INF/views/storefront/orders.jsp");
             return;
@@ -271,8 +284,9 @@ public class ShopServlet extends BaseServlet {
                 if (userId == null && placed.get("orderId") instanceof Number) {
                     getGuestOrderIds(req, true).add(((Number) placed.get("orderId")).longValue());
                 }
-                resp.sendRedirect(req.getContextPath() + "/don-mua?success=1&code="
-                        + URLEncoder.encode(String.valueOf(placed.get("orderCode")), "UTF-8"));
+                resp.sendRedirect(req.getContextPath() + "/don-mua?success=1"
+                        + (Boolean.TRUE.equals(placed.get("paid")) ? "&paid=1" : "")
+                        + "&code=" + URLEncoder.encode(String.valueOf(placed.get("orderCode")), "UTF-8"));
             } else {
                 resp.sendRedirect(req.getContextPath() + "/thanh-toan?error="
                         + URLEncoder.encode(String.valueOf(placed.get("message")), "UTF-8"));
@@ -283,6 +297,8 @@ public class ShopServlet extends BaseServlet {
         if ("cancelOrder".equalsIgnoreCase(action)) {
             Integer userId = getLoggedUserId(req);
             long orderId = RequestUtil.getLong(req, "orderId", 0L);
+            String lookupCode = RequestUtil.getString(req, "lookupCode", "").trim().toUpperCase();
+            String lookupPhone = RequestUtil.normalizePhone(RequestUtil.getString(req, "lookupPhone", ""));
             int affected = 0;
             if (userId != null) {
                 affected = shopDAO.cancelOwnPendingOrder(orderId, userId, getLoggedCustomerId(req));
@@ -290,9 +306,19 @@ public class ShopServlet extends BaseServlet {
                 List<Long> guestIds = getGuestOrderIds(req, false);
                 if (guestIds != null && guestIds.contains(orderId)) {
                     affected = shopDAO.cancelGuestPendingOrder(orderId);
+                } else if (!lookupPhone.isEmpty()) {
+                    affected = shopDAO.cancelGuestPendingOrderByLookup(orderId, lookupCode, lookupPhone);
                 }
             }
-            resp.sendRedirect(req.getContextPath() + "/don-mua?cancelled=" + (affected > 0 ? "1" : "0"));
+            StringBuilder redir = new StringBuilder(req.getContextPath())
+                    .append("/don-mua?cancelled=").append(affected > 0 ? "1" : "0");
+            if (!lookupPhone.isEmpty()) {
+                redir.append("&lookupPhone=").append(URLEncoder.encode(lookupPhone, "UTF-8"));
+                if (!lookupCode.isEmpty()) {
+                    redir.append("&lookupCode=").append(URLEncoder.encode(lookupCode, "UTF-8"));
+                }
+            }
+            resp.sendRedirect(redir.toString());
             return;
         }
 

@@ -19,6 +19,7 @@ AGENTS.md
 pm.md
 videos/
 *.mp4
+*.trec
 
 # Node / Env / OS
 node_modules/

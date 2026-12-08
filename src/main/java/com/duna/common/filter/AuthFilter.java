@@ -28,7 +28,7 @@ public class AuthFilter implements Filter {
             "/roles", "/users", "/hr", "/EmployeeManagementServlet", "/AddEmployeeServlet",
             "/UpdateEmployeeServlet", "/ToggleEmployeeStatusServlet", "/ChangeCredentialsServlet",
             "/finance", "/system", "/notifications", "/procurement", "/categories",
-            "/promotions", "/vouchers", "/VoucherServlet", "/uc-hub", "/uc-run",
+            "/promotions", "/vouchers", "/VoucherServlet", "/uc-run",
             "/order-export", "/loyalty", "/payments", "/refunds", "/returns",
             "/shipping",
             "/bao-cao-thong-ke.jsp", "/add-employee.jsp", "/employee-detail.jsp",

@@ -61,7 +61,7 @@ public class OrderReturnService {
     }
 
     public int shipOrder(long orderId, int staffId) {
-        return orderDAO.uc112_113_transitionOrderStatus(orderId, "PACKING", "SHIPPING", staffId, "Da giao DVVC");
+        return orderDAO.uc112_113_transitionOrderStatus(orderId, "CONFIRMED", "SHIPPING", staffId, "Da giao DVVC");
     }
 
     public int deliverOrder(long orderId, int staffId) {

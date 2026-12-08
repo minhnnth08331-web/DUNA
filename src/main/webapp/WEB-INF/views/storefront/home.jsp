@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="vi_VN"/>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <!DOCTYPE html>
 <html lang="vi">
@@ -9,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DUNA Men's Wear — Thời trang nam thanh lịch &amp; hiện đại</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_6">
 </head>
 <body>
     <%@ include file="/WEB-INF/views/storefront/_header.jspf" %>
@@ -167,6 +168,11 @@
             </div>
 
             <div class="sf-catalog-layout">
+                <!-- NUT MO BO LOC TREN DIEN THOAI -->
+                <button type="button" class="sf-filter-toggle" onclick="document.querySelector('.sf-filter-sidebar').classList.toggle('open')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span>Bộ lọc sản phẩm</span>
+                </button>
                 <!-- SIDEBAR BO LOC -->
                 <aside class="sf-filter-sidebar">
                     <div class="sf-filter-group">
@@ -235,6 +241,44 @@
 
                 <!-- PRODUCT GRID -->
                 <div>
+                    <c:if test="${not empty f_q || f_cat > 0 || not empty f_form || not empty f_size || f_color > 0 || not empty f_price}">
+                        <div class="sf-active-filters">
+                            <span style="font-size:12px; font-weight:700; color:var(--sf-muted);">Đang lọc:</span>
+                            <c:if test="${not empty f_q}">
+                                <a href="${ctx}/san-pham?cat=${f_cat}&form=${f_form}&size=${f_size}&color=${f_color}&price=${f_price}&sort=${f_sort}" class="sf-active-chip">Từ khóa: "<c:out value="${f_q}"/>" &times;</a>
+                            </c:if>
+                            <c:if test="${f_cat > 0}">
+                                <c:set var="activeCatName" value="Danh mục #${f_cat}" />
+                                <c:forEach items="${storeCategories}" var="sc">
+                                    <c:if test="${sc.category_id == f_cat}">
+                                        <c:set var="activeCatName" value="${sc.category_name}" />
+                                    </c:if>
+                                </c:forEach>
+                                <a href="${ctx}/san-pham?q=${f_q}&form=${f_form}&size=${f_size}&color=${f_color}&price=${f_price}&sort=${f_sort}" class="sf-active-chip"><c:out value="${activeCatName}"/> &times;</a>
+                            </c:if>
+                            <c:if test="${not empty f_form}">
+                                <c:set var="activeFormName" value="${f_form == 'SLIM_FIT' ? 'Dáng ôm' : (f_form == 'OVERSIZE' ? 'Form rộng' : (f_form == 'REGULAR_FIT' ? 'Dáng suông' : f_form))}" />
+                                <a href="${ctx}/san-pham?cat=${f_cat}&q=${f_q}&size=${f_size}&color=${f_color}&price=${f_price}&sort=${f_sort}" class="sf-active-chip">${activeFormName} &times;</a>
+                            </c:if>
+                            <c:if test="${not empty f_size}">
+                                <a href="${ctx}/san-pham?cat=${f_cat}&q=${f_q}&form=${f_form}&color=${f_color}&price=${f_price}&sort=${f_sort}" class="sf-active-chip">Size: ${f_size} &times;</a>
+                            </c:if>
+                            <c:if test="${f_color > 0}">
+                                <c:set var="activeColorName" value="Màu sắc" />
+                                <c:forEach items="${storeColors}" var="scl">
+                                    <c:if test="${scl.color_id == f_color}">
+                                        <c:set var="activeColorName" value="Màu: ${scl.color_name}" />
+                                    </c:if>
+                                </c:forEach>
+                                <a href="${ctx}/san-pham?cat=${f_cat}&q=${f_q}&form=${f_form}&size=${f_size}&price=${f_price}&sort=${f_sort}" class="sf-active-chip"><c:out value="${activeColorName}"/> &times;</a>
+                            </c:if>
+                            <c:if test="${not empty f_price}">
+                                <c:set var="activePriceName" value="${f_price == 'under300' ? 'Dưới 300K' : (f_price == '300to500' ? '300K–500K' : (f_price == '500to800' ? '500K–800K' : (f_price == 'above800' ? 'Trên 800K' : f_price)))}" />
+                                <a href="${ctx}/san-pham?cat=${f_cat}&q=${f_q}&form=${f_form}&size=${f_size}&color=${f_color}&sort=${f_sort}" class="sf-active-chip">${activePriceName} &times;</a>
+                            </c:if>
+                            <a href="${ctx}/san-pham" style="font-size:12px; font-weight:700; color:var(--sf-danger); margin-left:auto; text-decoration:none;">Xóa tất cả</a>
+                        </div>
+                    </c:if>
                     <c:choose>
                         <c:when test="${empty products}">
                             <div style="background:var(--sf-muted-bg); border-radius:14px; padding:48px 24px; text-align:center;">
@@ -248,6 +292,19 @@
                                 <c:forEach items="${products}" var="p">
                                     <c:set var="defaultHex" value="${not empty p.colors ? p.colors[0].hex_code : '#0F1E36'}" />
                                     <c:set var="defaultColorId" value="${not empty p.colors ? p.colors[0].color_id : 0}" />
+                                    <c:set var="defaultVariantId" value="0" />
+                                    <c:forEach items="${p.variants}" var="dv">
+                                        <c:if test="${defaultVariantId == 0 && dv.color_id == defaultColorId && dv.available_qty > 0}">
+                                            <c:set var="defaultVariantId" value="${dv.variant_id}" />
+                                        </c:if>
+                                    </c:forEach>
+                                    <c:if test="${defaultVariantId == 0}">
+                                        <c:forEach items="${p.variants}" var="dv">
+                                            <c:if test="${defaultVariantId == 0 && dv.available_qty > 0}">
+                                                <c:set var="defaultVariantId" value="${dv.variant_id}" />
+                                            </c:if>
+                                        </c:forEach>
+                                    </c:if>
                                     <article class="sf-card" id="card-${p.product_id}">
                                         <div class="sf-card-stage">
                                             <c:choose>
@@ -274,6 +331,7 @@
                                                             <button type="button"
                                                                     class="sf-qsize-btn"
                                                                     data-color="${v.color_id}"
+                                                                    data-variant="${v.variant_id}"
                                                                     style="${v.color_id == defaultColorId ? '' : 'display:none;'}"
                                                                     ${v.available_qty <= 0 ? 'disabled' : ''}
                                                                     onclick="event.stopPropagation(); addToCartQuick(${v.variant_id}, 1)"
@@ -313,7 +371,14 @@
                                         </div>
                                         <c:choose>
                                             <c:when test="${p.total_stock > 0}">
-                                                <a href="${ctx}/chi-tiet-san-pham?id=${p.product_id}" class="sf-btn sf-btn-outline" style="height:34px; font-size:12.5px; border-radius:8px; width:100%;">Chọn mua</a>
+                                                <div style="display:flex; gap:6px; width:100%;">
+                                                    <button type="button" id="addBtn-${p.product_id}" data-variant="${defaultVariantId}"
+                                                            class="sf-btn sf-btn-primary"
+                                                            style="flex:1; height:34px; font-size:12px; border-radius:8px; padding:0 10px;"
+                                                            onclick="addCardDefaultToCart(${p.product_id})">+ Thêm giỏ hàng</button>
+                                                    <a href="${ctx}/chi-tiet-san-pham?id=${p.product_id}" class="sf-btn sf-btn-outline"
+                                                       style="height:34px; font-size:12px; border-radius:8px; padding:0 10px;">Chi tiết</a>
+                                                </div>
                                             </c:when>
                                             <c:otherwise>
                                                 <button type="button" class="sf-btn sf-btn-outline" disabled style="height:34px; font-size:12.5px; border-radius:8px; width:100%; opacity:0.5; cursor:not-allowed;">Tạm hết hàng</button>
@@ -357,8 +422,27 @@
                 art.innerHTML = dunaGarmentSvg(catId, hex);
             }
             var sizes = card.querySelectorAll('.sf-qsize-btn');
+            var firstEnabledVid = 0;
             for (var j = 0; j < sizes.length; j++) {
-                sizes[j].style.display = (Number(sizes[j].getAttribute('data-color')) === Number(colorId)) ? '' : 'none';
+                var matched = Number(sizes[j].getAttribute('data-color')) === Number(colorId);
+                sizes[j].style.display = matched ? '' : 'none';
+                if (matched && !sizes[j].disabled && firstEnabledVid === 0) {
+                    firstEnabledVid = Number(sizes[j].getAttribute('data-variant') || 0);
+                }
+            }
+            var addBtn = document.getElementById('addBtn-' + prodId);
+            if (addBtn && firstEnabledVid > 0) {
+                addBtn.setAttribute('data-variant', String(firstEnabledVid));
+            }
+        }
+
+        function addCardDefaultToCart(prodId) {
+            var addBtn = document.getElementById('addBtn-' + prodId);
+            var vid = addBtn ? Number(addBtn.getAttribute('data-variant') || 0) : 0;
+            if (vid > 0) {
+                addToCartQuick(vid, 1);
+            } else {
+                window.location.href = DUNA_CTX + '/chi-tiet-san-pham?id=' + prodId;
             }
         }
     </script>

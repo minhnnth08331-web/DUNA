@@ -222,7 +222,7 @@ public class OrderDAO extends BaseDAO {
 
     // UC113: Chuyen don hang sang trang thai dang giao
     public int uc113_shipOrder(long orderId, int staffUserId) {
-        return uc112_113_transitionOrderStatus(orderId, "PACKING", "SHIPPING", staffUserId, "Bàn giao đơn vị vận chuyển");
+        return uc112_113_transitionOrderStatus(orderId, "CONFIRMED", "SHIPPING", staffUserId, "Bàn giao đơn vị vận chuyển");
     }
 
     // UC114: Xac nhan giao hang thanh cong va cap nhat thanh toan COD
@@ -1125,9 +1125,9 @@ public class OrderDAO extends BaseDAO {
                 + "CASE WHEN EXISTS (SELECT 1 FROM payments p JOIN payment_methods m ON p.method_id = m.method_id WHERE p.order_id = o.order_id AND m.is_online = 1) THEN N'Chuyển khoản' ELSE N'Tiền mặt' END AS thanhToan, "
                 + "CASE WHEN o.status = 'CANCELLED' THEN N'Đã hủy' "
                 + "     WHEN o.status = 'SHIPPING' THEN N'Đang giao' "
-                + "     WHEN o.status = 'PACKING' THEN N'Đang đóng gói' "
                 + "     WHEN o.status = 'DELIVERED' THEN N'Đã giao' "
-                + "     WHEN o.status = 'CONFIRMED' THEN N'Đã xác nhận' "
+                + "     WHEN o.status = 'CONFIRMED' OR o.status = 'PACKING' THEN N'Đã xác nhận' "
+                + "     WHEN o.status = 'PENDING' AND o.channel = 'WEB' THEN N'Chờ xác nhận' "
                 + "     WHEN o.payment_status = 'PAID' OR o.status = 'COMPLETED' THEN N'Đã thanh toán' "
                 + "     ELSE N'Chưa thanh toán' END AS trangThai, "
                 + "o.status AS rawStatus, "
@@ -1506,21 +1506,21 @@ public class OrderDAO extends BaseDAO {
         return count;
     }
 
-    // UC119: Chuyen don hang sang trang thai Dang giao (SHIPPING) kem ma van don
+    // UC119: Chuyen don hang sang trang thai Dang giao (SHIPPING) kem ma van don (chi tu CONFIRMED)
     public int markOrderShipping(long orderId, String trackingNote, int staffUserId) {
         if (orderId <= 0) return 0;
         Map<String, Object> cur = queryFirstRow("SELECT status FROM orders WHERE order_id = ?", orderId);
         if (cur == null) return 0;
         String oldSt = String.valueOf(cur.get("status"));
-        if ("CANCELLED".equalsIgnoreCase(oldSt) || "COMPLETED".equalsIgnoreCase(oldSt)) {
+        if (!"CONFIRMED".equalsIgnoreCase(oldSt) && !"PACKING".equalsIgnoreCase(oldSt)) {
             return 0;
         }
         String noteTxt = (trackingNote == null || trackingNote.trim().isEmpty())
                 ? "Bàn giao đơn vị vận chuyển"
                 : "Mã vận đơn / Ghi chú giao: " + trackingNote.trim();
         int updated = executeUpdate(
-                "UPDATE orders SET status = 'SHIPPING', updated_at = GETDATE() WHERE order_id = ?",
-                orderId);
+                "UPDATE orders SET status = 'SHIPPING', handled_by = ?, updated_at = GETDATE() WHERE order_id = ?",
+                staffUserId, orderId);
         if (updated > 0) {
             executeUpdate("INSERT INTO order_status_histories (order_id, old_status, new_status, changed_by, note) VALUES (?, ?, 'SHIPPING', ?, ?)",
                     orderId, oldSt, staffUserId, noteTxt);
@@ -1528,15 +1528,14 @@ public class OrderDAO extends BaseDAO {
         return updated;
     }
 
-    // UC120: Xac nhan hoan tat giao hang (COMPLETED) tu trang thai SHIPPING / DELIVERED / CONFIRMED / PACKING
+    // UC120: Xac nhan hoan tat giao hang (COMPLETED) tu trang thai SHIPPING / DELIVERED
     public int completeShippedOrder(long orderId, int staffUserId) {
         if (orderId <= 0) return 0;
         synchronized (POS_STOCK_LOCK) {
             Map<String, Object> cur = queryFirstRow("SELECT status, customer_id, total_amount, order_code FROM orders WHERE order_id = ?", orderId);
             if (cur == null) return 0;
             String oldSt = String.valueOf(cur.get("status"));
-            if (!"SHIPPING".equalsIgnoreCase(oldSt) && !"DELIVERED".equalsIgnoreCase(oldSt)
-                    && !"CONFIRMED".equalsIgnoreCase(oldSt) && !"PACKING".equalsIgnoreCase(oldSt)) {
+            if (!"SHIPPING".equalsIgnoreCase(oldSt) && !"DELIVERED".equalsIgnoreCase(oldSt)) {
                 return 0;
             }
             int updated = executeUpdate(

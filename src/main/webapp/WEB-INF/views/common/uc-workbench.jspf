@@ -32,7 +32,6 @@
             <div style="display:flex;gap:8px;align-items:center;">
                 <input type="text" id="ucWbFilter" class="form-control" style="max-width:240px;height:34px;font-size:13px;"
                        placeholder="Lọc nhanh mã UC hoặc tên..." oninput="filterModuleUcs(this.value)">
-                <a href="${pageContext.request.contextPath}/uc-hub" class="btn btn-outline btn-sm">Bản đồ 168 UC</a>
             </div>
         </div>
 

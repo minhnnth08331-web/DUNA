@@ -283,7 +283,7 @@ function previewVietQrForOrder() {
     var opt = sel.options[sel.selectedIndex];
     var code = opt.getAttribute('data-code') || '';
     var total = Math.round(Number(opt.getAttribute('data-total') || 0));
-    var url = 'https://img.vietqr.io/image/970422-0901234567-compact2.png?amount=' + total + '&addInfo=' + encodeURIComponent(code);
+    var url = 'https://img.vietqr.io/image/970422-0865006150-compact2.png?amount=' + total + '&addInfo=' + encodeURIComponent(code);
     if (window.dunaShowQrModal) window.dunaShowQrModal(url, code, total);
 }
 document.addEventListener('DOMContentLoaded', function() {

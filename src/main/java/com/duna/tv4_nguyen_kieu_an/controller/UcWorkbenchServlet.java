@@ -23,7 +23,7 @@ import java.util.Map;
  * Controller dieu phoi ban do 250 Use Case & thuc thi truc tiep qua /uc-run.
  * Tac gia: Nguyen Kieu An - TH08490
  */
-@WebServlet(name = "UcWorkbenchServlet", urlPatterns = {"/uc-hub", "/uc-run"})
+@WebServlet(name = "UcWorkbenchServlet", urlPatterns = {"/uc-run"})
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 15 * 1024 * 1024)
 public class UcWorkbenchServlet extends BaseServlet {
 
@@ -44,23 +44,7 @@ public class UcWorkbenchServlet extends BaseServlet {
             executeUc(req, resp);
             return;
         }
-        prepareHubAttributes(req);
-        forwardView(req, resp, "/WEB-INF/views/common/uc-hub.jsp");
-    }
-
-    private void prepareHubAttributes(HttpServletRequest req) {
-        String mod = UcDispatchSupport.str(req, "module", "");
-        String owner = UcDispatchSupport.str(req, "owner", "");
-        String kw = UcDispatchSupport.str(req, "keyword", "");
-        List<UcMeta> filtered = UcRegistry.filter(mod, owner, kw);
-        req.setAttribute("ucList", filtered);
-        req.setAttribute("selectedModule", mod.toUpperCase());
-        req.setAttribute("selectedOwner", owner.toUpperCase());
-        req.setAttribute("keyword", kw);
-        req.setAttribute("totalUcCount", UcRegistry.findAll().size());
-        if (req.getAttribute("ucLookups") == null) {
-            req.setAttribute("ucLookups", UcDispatchSupport.loadLookupOptions());
-        }
+        resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=report");
     }
 
     private void executeUc(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -74,9 +58,7 @@ public class UcWorkbenchServlet extends BaseServlet {
                 writeJson(resp, HttpServletResponse.SC_BAD_REQUEST, err);
                 return;
             }
-            req.setAttribute("flashError", "Không tìm thấy mã Use Case: " + ucCode);
-            prepareHubAttributes(req);
-            forwardView(req, resp, "/WEB-INF/views/common/uc-hub.jsp");
+            resp.sendRedirect(req.getContextPath() + "/OrderServlet?view=report&error=uc_not_found");
             return;
         }
 
@@ -129,13 +111,6 @@ public class UcWorkbenchServlet extends BaseServlet {
                 String msg = note != null ? String.valueOf(note) : meta.getTitle() + " (hiển thị " + rows.size() + " bản ghi đối chiếu)";
                 req.setAttribute("flashSuccess", meta.getCode() + " thành công: " + msg);
             }
-        }
-
-        boolean fromHub = "hub".equalsIgnoreCase(req.getParameter("from"));
-        if (fromHub) {
-            prepareHubAttributes(req);
-            forwardView(req, resp, "/WEB-INF/views/common/uc-hub.jsp");
-            return;
         }
 
         req.setAttribute("moduleUcs", UcRegistry.findByRoute(meta.getRoute()));

@@ -232,15 +232,24 @@
                     <span>In Hóa Đơn</span>
                 </button>
                 <c:if test="${order.status == 'PENDING'}">
-                    <c:if test="${order.channel == 'POS'}">
-                        <a href="${pageContext.request.contextPath}/OrderServlet?view=sell&holdId=${order.id}" class="btn btn-outline btn-sm">Mở tại quầy POS</a>
-                    </c:if>
-                    <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đã thu đủ tiền và hoàn thành hóa đơn ${order.maDH}?');">
-                        <input type="hidden" name="action" value="finalizeDetail">
-                        <input type="hidden" name="id" value="${order.id}">
-                        <input type="hidden" name="payMethod" value="${not empty order.thanhToan ? order.thanhToan : 'Tiền mặt'}">
-                        <button type="submit" class="btn btn-primary btn-sm">Hoàn thành &amp; Thanh toán</button>
-                    </form>
+                    <c:choose>
+                        <c:when test="${order.channel == 'POS'}">
+                            <a href="${pageContext.request.contextPath}/OrderServlet?view=sell&holdId=${order.id}" class="btn btn-outline btn-sm">Mở tại quầy POS</a>
+                            <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đã thu đủ tiền và hoàn thành hóa đơn ${order.maDH}?');">
+                                <input type="hidden" name="action" value="finalizeDetail">
+                                <input type="hidden" name="id" value="${order.id}">
+                                <input type="hidden" name="payMethod" value="${not empty order.thanhToan ? order.thanhToan : 'Tiền mặt'}">
+                                <button type="submit" class="btn btn-primary btn-sm">Hoàn thành &amp; Thanh toán</button>
+                            </form>
+                        </c:when>
+                        <c:otherwise>
+                            <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đơn hàng ${order.maDH} để chuẩn bị giao hàng?');">
+                                <input type="hidden" name="action" value="confirmOrder">
+                                <input type="hidden" name="id" value="${order.id}">
+                                <button type="submit" class="btn btn-primary btn-sm">Xác nhận đơn hàng</button>
+                            </form>
+                        </c:otherwise>
+                    </c:choose>
                     <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Hủy hóa đơn ${order.maDH}? Toàn bộ sản phẩm sẽ được hoàn trả tồn kho.');">
                         <input type="hidden" name="action" value="changeStatus">
                         <input type="hidden" name="id" value="${order.id}">
@@ -249,15 +258,15 @@
                         <button type="submit" class="btn btn-outline btn-sm" style="color:var(--negative); border-color:var(--negative-border);">Hủy hóa đơn</button>
                     </form>
                 </c:if>
-                <c:if test="${order.status == 'PENDING' or order.status == 'CONFIRMED' or order.status == 'PACKING'}">
+                <c:if test="${order.status == 'CONFIRMED' or order.status == 'PACKING'}">
                     <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline-flex; gap:6px; align-items:center; margin:0;">
                         <input type="hidden" name="action" value="shipOrder">
                         <input type="hidden" name="id" value="${order.id}">
                         <input type="text" name="trackingCode" class="form-control font-mono" style="height:30px;width:170px;font-size:12px;" placeholder="Mã vận đơn (VD: VNPOST-123)" required>
-                        <button type="submit" class="btn btn-outline btn-sm">Chuyển Đang giao (SHIPPING)</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Chuyển Đang giao (SHIPPING)</button>
                     </form>
                 </c:if>
-                <c:if test="${order.status == 'SHIPPING' or order.status == 'DELIVERED' or order.status == 'CONFIRMED' or order.status == 'PACKING'}">
+                <c:if test="${order.status == 'SHIPPING' or order.status == 'DELIVERED'}">
                     <form method="post" action="${pageContext.request.contextPath}/OrderServlet" style="display:inline; margin:0;" onsubmit="return confirm('Xác nhận đơn ${order.maDH} đã giao thành công &amp; hoàn tất?');">
                         <input type="hidden" name="action" value="completeShippingOrder">
                         <input type="hidden" name="id" value="${order.id}">
@@ -274,9 +283,8 @@
                     <span style="color:var(--muted); font-weight:500;">Trạng thái hiện tại:</span>
                     <c:choose>
                         <c:when test="${order.status == 'CANCELLED'}"><span class="badge badge-danger">Đã hủy</span></c:when>
-                        <c:when test="${order.status == 'PENDING'}"><span class="badge badge-warning">Đang chờ</span></c:when>
-                        <c:when test="${order.status == 'CONFIRMED'}"><span class="badge badge-info">Đã xác nhận</span></c:when>
-                        <c:when test="${order.status == 'PACKING'}"><span class="badge badge-info">Đang đóng gói</span></c:when>
+                        <c:when test="${order.status == 'PENDING'}"><span class="badge badge-warning">Chờ xác nhận</span></c:when>
+                        <c:when test="${order.status == 'CONFIRMED' or order.status == 'PACKING'}"><span class="badge badge-info">Đã xác nhận</span></c:when>
                         <c:when test="${order.status == 'SHIPPING'}"><span class="badge badge-info">Đang giao hàng</span></c:when>
                         <c:when test="${order.status == 'DELIVERED'}"><span class="badge badge-info">Đã giao hàng</span></c:when>
                         <c:otherwise><span class="badge badge-success">Đã hoàn thành</span></c:otherwise>
@@ -292,7 +300,7 @@
                     <c:when test="${order.status == 'CANCELLED'}">
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">1. Đang chờ</span>
+                            <span class="progress-label">1. Chờ xác nhận</span>
                         </div>
                         <div class="progress-node is-cancelled">
                             <span class="progress-dot">&times;</span>
@@ -302,43 +310,73 @@
                     <c:when test="${order.status == 'PENDING'}">
                         <div class="progress-node is-active">
                             <span class="progress-dot">1</span>
-                            <span class="progress-label">1. Đang chờ</span>
+                            <span class="progress-label">1. Chờ xác nhận</span>
                         </div>
                         <div class="progress-node">
                             <span class="progress-dot">2</span>
-                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
+                            <span class="progress-label">2. Đã xác nhận</span>
                         </div>
                         <div class="progress-node">
                             <span class="progress-dot">3</span>
-                            <span class="progress-label">3. Đã hoàn thành</span>
+                            <span class="progress-label">3. Đang giao hàng</span>
+                        </div>
+                        <div class="progress-node">
+                            <span class="progress-dot">4</span>
+                            <span class="progress-label">4. Đã hoàn thành</span>
                         </div>
                     </c:when>
-                    <c:when test="${order.status == 'CONFIRMED' or order.status == 'PACKING' or order.status == 'SHIPPING' or order.status == 'DELIVERED'}">
+                    <c:when test="${order.status == 'CONFIRMED' or order.status == 'PACKING'}">
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">1. Đang chờ</span>
+                            <span class="progress-label">1. Chờ xác nhận</span>
                         </div>
                         <div class="progress-node is-active">
                             <span class="progress-dot">2</span>
-                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
+                            <span class="progress-label">2. Đã xác nhận</span>
                         </div>
                         <div class="progress-node">
                             <span class="progress-dot">3</span>
-                            <span class="progress-label">3. Đã hoàn thành</span>
+                            <span class="progress-label">3. Đang giao hàng</span>
+                        </div>
+                        <div class="progress-node">
+                            <span class="progress-dot">4</span>
+                            <span class="progress-label">4. Đã hoàn thành</span>
+                        </div>
+                    </c:when>
+                    <c:when test="${order.status == 'SHIPPING' or order.status == 'DELIVERED'}">
+                        <div class="progress-node is-done">
+                            <span class="progress-dot">&#10003;</span>
+                            <span class="progress-label">1. Chờ xác nhận</span>
+                        </div>
+                        <div class="progress-node is-done">
+                            <span class="progress-dot">&#10003;</span>
+                            <span class="progress-label">2. Đã xác nhận</span>
+                        </div>
+                        <div class="progress-node is-active">
+                            <span class="progress-dot">3</span>
+                            <span class="progress-label">3. Đang giao hàng</span>
+                        </div>
+                        <div class="progress-node">
+                            <span class="progress-dot">4</span>
+                            <span class="progress-label">4. Đã hoàn thành</span>
                         </div>
                     </c:when>
                     <c:otherwise>
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">1. Đang chờ</span>
+                            <span class="progress-label">1. Chờ xác nhận</span>
                         </div>
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">2. Xác nhận / Giao hàng</span>
+                            <span class="progress-label">2. Đã xác nhận</span>
                         </div>
                         <div class="progress-node is-done">
                             <span class="progress-dot">&#10003;</span>
-                            <span class="progress-label">3. Đã hoàn thành</span>
+                            <span class="progress-label">3. Đang giao hàng</span>
+                        </div>
+                        <div class="progress-node is-done">
+                            <span class="progress-dot">&#10003;</span>
+                            <span class="progress-label">4. Đã hoàn thành</span>
                         </div>
                     </c:otherwise>
                 </c:choose>
@@ -403,7 +441,7 @@
                     </h3>
                     <c:choose>
                         <c:when test="${order.status == 'CANCELLED'}"><span class="badge badge-danger">Đã hủy</span></c:when>
-                        <c:when test="${order.status == 'PENDING' and order.paymentStatus == 'UNPAID'}"><span class="badge badge-warning">Chưa thanh toán</span></c:when>
+                        <c:when test="${order.paymentStatus == 'UNPAID' and order.status != 'COMPLETED'}"><span class="badge badge-warning">Chưa thanh toán</span></c:when>
                         <c:otherwise><span class="badge badge-success">Đã thanh toán</span></c:otherwise>
                     </c:choose>
                 </div>
