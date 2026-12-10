@@ -12,6 +12,9 @@ import java.util.Map;
 public class ProcurementDAO extends BaseDAO {
 
     // UC082: Xem danh sach nha cung cap va xuong may
+    /**
+     * Lấy danh sách xưởng may / nhà cung cấp đang hợp tác theo từ khóa tìm kiếm.
+     */
     public List<Map<String, Object>> uc082_listSuppliers(String keyword) {
         String sql = "SELECT supplier_id, supplier_code, supplier_name, contact_person, phone, email, payment_terms, is_active "
                 + "FROM suppliers WHERE supplier_name LIKE ? OR supplier_code LIKE ? ORDER BY supplier_name";
@@ -42,6 +45,9 @@ public class ProcurementDAO extends BaseDAO {
     }
 
     // UC085: Tao don dat hang nha cung cap kem chi tiet bien the
+    /**
+     * Tạo đơn đặt hàng nhập kho (PO) mới trạng thái DRAFT, thêm dòng hàng và tính tổng tiền.
+     */
     public long uc085_createPurchaseOrder(String poCode, int supplierId, int warehouseId, String expectedDate,
                                           String note, int userId, int variantId, int qty, double unitCost) {
         long poId = executeInsertGetId(
@@ -58,10 +64,25 @@ public class ProcurementDAO extends BaseDAO {
     }
 
     // UC086: Xem danh sach don dat hang nha cung cap theo trang thai
+    /**
+     * Lấy danh sách đơn đặt hàng nhập (PO) kèm tên NCC, kho nhập và thông tin biến thể đầu tiên của đơn.
+     */
     public List<Map<String, Object>> uc086_listPurchaseOrders(String status, String poKeyword) {
-        String sql = "SELECT po.po_id, po.po_code, s.supplier_name, w.warehouse_name, po.status, po.total_amount, po.expected_date "
-                + "FROM purchase_orders po JOIN suppliers s ON po.supplier_id = s.supplier_id "
+        String sql = "SELECT po.po_id, po.po_code, po.supplier_id, s.supplier_name, po.warehouse_id, w.warehouse_name, "
+                + "po.status, po.total_amount, CONVERT(VARCHAR(10), po.expected_date, 120) AS expected_date, "
+                + "ISNULL(po.note, N'') AS note, "
+                + "ISNULL(it.variant_id, 0) AS variant_id, ISNULL(it.sku, '') AS sku, "
+                + "ISNULL(it.quantity, 0) AS quantity, ISNULL(it.received_quantity, 0) AS received_quantity, "
+                + "ISNULL(it.unit_cost, 0) AS unit_cost "
+                + "FROM purchase_orders po "
+                + "JOIN suppliers s ON po.supplier_id = s.supplier_id "
                 + "JOIN warehouses w ON po.warehouse_id = w.warehouse_id "
+                + "OUTER APPLY ( "
+                + "    SELECT TOP 1 poi.variant_id, pv.sku, poi.quantity, poi.received_quantity, poi.unit_cost "
+                + "    FROM purchase_order_items poi "
+                + "    JOIN product_variants pv ON poi.variant_id = pv.variant_id "
+                + "    WHERE poi.po_id = po.po_id ORDER BY poi.po_item_id ASC "
+                + ") it "
                 + "WHERE (? = '' OR po.status = ?) AND po.po_code LIKE ? ORDER BY po.po_id DESC";
         String st = status == null ? "" : status.trim();
         return queryRows(sql, st, st, likePattern(poKeyword));
@@ -81,6 +102,9 @@ public class ProcurementDAO extends BaseDAO {
     }
 
     // UC088: Lap phieu nhap kho theo don dat hang va cong ton kho
+    /**
+     * Lập phiếu nhập kho (goods_receipts), cộng tồn kho và ghi log RESTOCK khi nhận hàng từ đơn PO.
+     */
     public long uc088_createGoodsReceiptAndRestock(String receiptCode, int poId, int warehouseId, int userId,
                                                    int variantId, int qty, double unitCost, String note) {
         long receiptId = executeInsertGetId(
@@ -151,7 +175,29 @@ public class ProcurementDAO extends BaseDAO {
         return executeUpdate("UPDATE stock_transfers SET status = 'COMPLETED', completed_at = GETDATE() WHERE transfer_id = ?", transferId);
     }
 
+    /**
+     * Lấy danh sách lịch sử các đợt kiểm kê kho (tab UC091) kèm số lượng biến thể và người lập phiếu.
+     */
+    public List<Map<String, Object>> listStocktakes(String keyword) {
+        String kw = keyword == null ? "" : keyword.trim();
+        String pat = likePattern(kw);
+        String sql = "SELECT st.stocktake_id, st.stocktake_code, st.warehouse_id, w.warehouse_name, st.status, "
+                + "ISNULL(u.full_name, N'Hệ thống') AS created_by_name, "
+                + "(SELECT COUNT(*) FROM stocktake_items si WHERE si.stocktake_id = st.stocktake_id) AS item_count, "
+                + "CONVERT(VARCHAR(19), st.started_at, 120) AS started_at, "
+                + "ISNULL(CONVERT(VARCHAR(19), st.completed_at, 120), '') AS completed_at "
+                + "FROM stocktakes st "
+                + "JOIN warehouses w ON st.warehouse_id = w.warehouse_id "
+                + "LEFT JOIN users u ON st.created_by = u.user_id "
+                + "WHERE (? = '' OR st.stocktake_code LIKE ? OR w.warehouse_name LIKE ?) "
+                + "ORDER BY st.stocktake_id DESC";
+        return queryRows(sql, kw, pat, pat);
+    }
+
     // UC092: Mo phieu kiem ke va ghi nhan so luong dem thuc te
+    /**
+     * Mở phiếu kiểm kê mới và sao chép tồn kho hiện tại vào bảng stocktake_items để đối chiếu.
+     */
     public long uc092_createStocktake(String code, int warehouseId, int userId) {
         long stId = executeInsertGetId(
                 "INSERT INTO stocktakes (stocktake_code, warehouse_id, created_by) VALUES (?, ?, ?)",

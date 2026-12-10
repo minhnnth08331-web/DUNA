@@ -146,6 +146,9 @@ public class AuthFilter implements Filter {
                 || "/QRConfirmServlet".equals(path) || "/qr-mobile.jsp".equals(path)) {
             return true;
         }
+        if ("/actuator".equals(path) || path.startsWith("/actuator/")) {
+            return true;
+        }
         return path.endsWith(".css") || path.endsWith(".js") || path.endsWith(".png")
                 || path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".webp")
                 || path.endsWith(".ico") || path.endsWith(".svg") || path.endsWith(".woff2")

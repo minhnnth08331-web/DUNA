@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thanh toán đơn hàng — DUNA Men's Wear</title>
     <link rel="shortcut icon" href="${pageContext.request.contextPath}/img/duna-logo.png" type="image/png">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/storefront.css?v=duna_shop_7">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
@@ -20,11 +20,26 @@
         <p style="font-size:13.5px; color:var(--sf-muted); margin:0 0 18px;">Đặt hàng nhanh không cần đăng nhập &bull; Đồng bộ trực tiếp về hệ thống DUNA POS để xác nhận và giao nhanh.</p>
 
         <c:if test="${empty sessionScope.shopUserId}">
-            <div style="padding:12px 16px; border-radius:12px; background:#eff6ff; color:#1e40af; font-size:13px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="padding:12px 16px; border-radius:12px; background:#eff6ff; color:#1e40af; font-size:13px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <span>Bạn đang đặt hàng trực tiếp với tư cách <strong>Khách mua nhanh</strong> (không bắt buộc đăng nhập).</span>
-                <a href="${ctx}/shop?view=auth&next=/thanh-toan" style="font-weight:700; color:#1e3a8a; text-decoration:underline;">Đăng nhập thành viên để hưởng chiết khấu VIP &rarr;</a>
+                <a href="${ctx}/shop?view=auth&next=%2Fthanh-toan%3Fmode%3D${checkoutMode}" style="font-weight:700; color:#1e3a8a; text-decoration:underline;">Đăng nhập thành viên để hưởng chiết khấu VIP &rarr;</a>
             </div>
         </c:if>
+
+        <c:choose>
+            <c:when test="${checkoutMode == 'buynow'}">
+                <div style="padding:10px 16px; border-radius:12px; background:#f8fafc; border:1px solid var(--sf-border); color:var(--sf-ink); font-size:13px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <span><strong>Đơn Mua ngay:</strong> Chỉ thanh toán sản phẩm bạn vừa chọn. Các sản phẩm đang có trong giỏ hàng vẫn được giữ nguyên.</span>
+                    <a href="${ctx}/gio-hang" style="font-weight:600; color:var(--sf-navy); text-decoration:underline;">Xem giỏ hàng (${cartCount})</a>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <div style="padding:10px 16px; border-radius:12px; background:#f8fafc; border:1px solid var(--sf-border); color:var(--sf-ink); font-size:13px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <span><strong>Thanh toán từ giỏ hàng:</strong> Chỉ thanh toán các sản phẩm bạn đã tích chọn trong giỏ.</span>
+                    <a href="${ctx}/gio-hang" style="font-weight:600; color:var(--sf-navy); text-decoration:underline;">&larr; Quay lại giỏ hàng thay đổi sản phẩm</a>
+                </div>
+            </c:otherwise>
+        </c:choose>
 
         <c:if test="${not empty param.error}">
             <div style="padding:12px 16px; border-radius:10px; background:#fee2e2; color:#991b1b; font-weight:600; margin-bottom:20px;">
@@ -35,13 +50,18 @@
         <c:choose>
             <c:when test="${empty cartItems}">
                 <div style="background:var(--sf-muted-bg); border-radius:16px; padding:48px 24px; text-align:center;">
-                    <h3 style="margin:0 0 8px;">Chưa có sản phẩm trong giỏ hàng</h3>
-                    <a href="${ctx}/san-pham" class="sf-btn sf-btn-primary">Quay lại mua sắm</a>
+                    <h3 style="margin:0 0 8px;">Chưa có sản phẩm nào được chọn để thanh toán</h3>
+                    <p style="color:var(--sf-muted); margin:0 0 18px;">Hãy vào giỏ hàng tích chọn sản phẩm muốn mua hoặc chọn sản phẩm mới trên cửa hàng.</p>
+                    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                        <a href="${ctx}/gio-hang" class="sf-btn sf-btn-outline">Về giỏ hàng</a>
+                        <a href="${ctx}/san-pham" class="sf-btn sf-btn-primary">Quay lại mua sắm</a>
+                    </div>
                 </div>
             </c:when>
             <c:otherwise>
                 <form action="${ctx}/shop" method="post" id="checkoutForm" onsubmit="return validateCheckout(event)">
                     <input type="hidden" name="action" value="placeOrder">
+                    <input type="hidden" name="checkoutMode" value="${checkoutMode}">
                     <input type="hidden" name="qrConfirmed" id="ckQrConfirmed" value="0">
                     <div class="sf-checkout-grid">
                         <!-- COT TRAI: THONG TIN NHAN HANG & PTTT -->
@@ -112,7 +132,7 @@
 
                         <!-- COT PHAI: GIO HANG, VIP, VOUCHER & CHOT DON -->
                         <aside class="sf-section-pad" style="border:1px solid var(--sf-border); border-radius:16px; background:var(--sf-muted-bg); position:sticky; top:86px;">
-                            <h2 style="margin:0 0 14px; font-size:17px; font-weight:800;">Sản phẩm (${cartCount})</h2>
+                            <h2 style="margin:0 0 14px; font-size:17px; font-weight:800;">Sản phẩm (${checkoutCount})</h2>
                             <div style="max-height:240px; overflow-y:auto; margin-bottom:16px;">
                                 <c:forEach items="${cartItems}" var="it">
                                     <div style="display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--sf-border); font-size:13px;">
@@ -225,7 +245,8 @@
     <%@ include file="/WEB-INF/views/storefront/_footer.jspf" %>
 
     <script>
-        var CK_SUBTOTAL = ${not empty cartSubtotal ? cartSubtotal : 0};
+        var CK_MODE = '${checkoutMode}';
+        var CK_SUBTOTAL = ${not empty checkoutSubtotal ? checkoutSubtotal : 0};
         var CK_VIP_PCT = ${not empty customerProfile.discount_percent ? customerProfile.discount_percent : 0};
         var CK_VOUCHER_DISC = 0;
         var CK_FINAL_TOTAL = 0;
@@ -266,7 +287,7 @@
                 recalcCheckoutTotals();
                 return;
             }
-            fetch('${ctx}/shop?action=checkVoucher&code=' + encodeURIComponent(code))
+            fetch('${ctx}/shop?action=checkVoucher&mode=' + encodeURIComponent(CK_MODE) + '&code=' + encodeURIComponent(code))
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
                     if (res.valid) {

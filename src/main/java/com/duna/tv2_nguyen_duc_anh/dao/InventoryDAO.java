@@ -16,6 +16,10 @@ public class InventoryDAO extends BaseDAO {
         return listVariantInventoriesFiltered(warehouseId, 0, "");
     }
 
+    /**
+     * Lấy bộ lọc danh sách tồn kho chi tiết theo từng biến thể (SKU/Màu/Size) và từng kho.
+     * Luồng chạy: Nhận warehouseId, productId, keyword -> JOIN inventories/warehouses/variants/products -> trả về tối đa 300 dòng.
+     */
     public List<Map<String, Object>> listVariantInventoriesFiltered(int warehouseId, int productId, String keyword) {
         String kw = keyword == null ? "" : keyword.trim();
         String pat = likePattern(kw);
@@ -61,7 +65,26 @@ public class InventoryDAO extends BaseDAO {
                 Math.max(0, threshold), variantId, warehouseId);
     }
 
+    /**
+     * Lấy 5 chỉ số KPI tổng quan kho hàng (tổng tồn thực, tồn khả dụng, sắp hết, tổng SL đã nhập, tổng SL đã xuất).
+     * Dùng hiển thị ở phần đầu trang Quản lý Tồn kho (/inventory).
+     */
+    public Map<String, Object> getInventorySummaryStats() {
+        String sql = "SELECT "
+                + "ISNULL(SUM(stock_quantity), 0) AS total_stock, "
+                + "ISNULL(SUM(stock_quantity - reserved_quantity), 0) AS total_available, "
+                + "ISNULL(SUM(CASE WHEN stock_quantity <= low_stock_threshold THEN 1 ELSE 0 END), 0) AS low_stock_count, "
+                + "ISNULL((SELECT SUM(quantity_changed) FROM inventory_logs WHERE change_type IN ('RESTOCK','TRANSFER_IN','RETURN') AND quantity_changed > 0), 0) AS total_imported, "
+                + "ISNULL((SELECT SUM(ABS(quantity_changed)) FROM inventory_logs WHERE change_type IN ('SALE','TRANSFER_OUT','DAMAGE') AND quantity_changed < 0), 0) AS total_exported "
+                + "FROM inventories";
+        return queryFirstRow(sql);
+    }
+
     // UC055: Nhap kho bo sung so luong bien the & ghi nhat ky RESTOCK
+    /**
+     * Hàm nhập kho bổ sung số lượng cho 1 biến thể tại kho chỉ định.
+     * Luồng chạy: Cộng stock_quantity trong bảng inventories -> sinh phiếu nhập goods_receipts -> ghi log RESTOCK vào inventory_logs.
+     */
     public int restockInventory(int variantId, int warehouseId, int addQty, String lotCode, String reason, int userId) {
         return restockInventory(variantId, warehouseId, addQty, reason, userId);
     }
@@ -99,10 +122,15 @@ public class InventoryDAO extends BaseDAO {
         return updated;
     }
 
-    // UC056: Xuat kho dieu chuyen hang mau / thanh ly hang loi (DAMAGE / TRANSFER_OUT)
+    // UC056: Xuat kho dieu chuyen / hang mau / thanh ly hang loi (TRANSFER_OUT / DAMAGE)
+    /**
+     * Hàm xuất kho cho biến thể (điều chuyển cửa hàng, hàng mẫu hoặc xuất hủy hàng lỗi).
+     * Luồng chạy: Kiểm tra tồn khả dụng >= qty -> trừ stock_quantity trong inventories -> ghi log âm vào inventory_logs.
+     */
     public int exportInventorySampleOrDamage(int variantId, int warehouseId, int qty, String changeType, String reason, int userId) {
         if (qty <= 0) return 0;
         String safeType = "TRANSFER_OUT".equalsIgnoreCase(changeType) ? "TRANSFER_OUT" : "DAMAGE";
+        String defaultReason = "TRANSFER_OUT".equals(safeType) ? "Xuất kho điều chuyển / cửa hàng" : "Xuất hủy hàng lỗi";
         int updated = executeUpdate(
                 "UPDATE inventories SET stock_quantity = stock_quantity - ?, updated_at = GETDATE() "
                         + "WHERE variant_id = ? AND warehouse_id = ? AND (stock_quantity - reserved_quantity) >= ?",
@@ -111,7 +139,7 @@ public class InventoryDAO extends BaseDAO {
             executeUpdate(
                     "INSERT INTO inventory_logs (variant_id, warehouse_id, change_type, quantity_changed, reason, created_by) "
                             + "VALUES (?, ?, ?, ?, ?, ?)",
-                    variantId, warehouseId, safeType, -qty, (reason == null || reason.trim().isEmpty()) ? "Xuất kho hàng mẫu / hàng lỗi" : reason.trim(), userId);
+                    variantId, warehouseId, safeType, -qty, (reason == null || reason.trim().isEmpty()) ? defaultReason : reason.trim(), userId);
         }
         return updated;
     }
@@ -137,6 +165,9 @@ public class InventoryDAO extends BaseDAO {
         return listInventoryLogsFiltered(skuKeyword, "", "", "", 0);
     }
 
+    /**
+     * Lọc nhật ký xuất nhập tồn kho chi tiết theo SKU/Tên SP, loại biến động, khoảng ngày và variantId.
+     */
     public List<Map<String, Object>> listInventoryLogsFiltered(String skuKeyword, String changeType, String fromDate, String toDate, int variantId) {
         String kw = skuKeyword == null ? "" : skuKeyword.trim();
         String ct = changeType == null ? "" : changeType.trim().toUpperCase();
@@ -164,6 +195,9 @@ public class InventoryDAO extends BaseDAO {
     }
 
     // UC081 / UC059: Dieu chinh ton kho thu cong (tinh delta tu dong) kem ly do va ghi nhat ky
+    /**
+     * Kiểm kê và điều chỉnh tồn thực tế thủ công (tự động tính delta = newQty - tồn cũ và ghi log ADJUSTMENT).
+     */
     public int uc081_adjustStockManually(int variantId, int warehouseId, int newQty, int delta, String reason, int userId) {
         if (newQty < 0) return 0;
         Integer curQty = queryOne("SELECT stock_quantity FROM inventories WHERE variant_id = ? AND warehouse_id = ?",

@@ -26,6 +26,11 @@ public class WarehouseInventoryServlet extends BaseServlet {
     private final InventoryProcurementService service = new InventoryProcurementService();
     private final CatalogProductService productService = new CatalogProductService();
 
+    /**
+     * Điều phối GET /inventory và /warehouses: nạp dữ liệu theo từng tab
+     * (stock: tồn kho chi tiết, alerts: cảnh báo sắp hết, logs: nhật ký xuất nhập, sync: tổng hợp SP cha)
+     * kèm danh sách biến thể dùng chung cho modal Nhập kho / Xuất kho nhanh và 5 chỉ số KPI kho.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
@@ -97,11 +102,17 @@ public class WarehouseInventoryServlet extends BaseServlet {
             return;
         }
 
+        List<Map<String, Object>> invVariantOptions = ("stock".equals(tab) && warehouseId == 0 && productId == 0 && keyword.isEmpty())
+                ? rows
+                : service.listInventoriesFiltered(0, 0, "");
+
         req.setAttribute("activeInvTab", tab);
         req.setAttribute("keyword", keyword);
         req.setAttribute("selectedWarehouseId", warehouseId);
         req.setAttribute("selectedProductId", productId);
         req.setAttribute("rows", rows);
+        req.setAttribute("invVariantOptions", invVariantOptions);
+        req.setAttribute("invStats", service.getInventorySummaryStats());
         req.setAttribute("warehouses", service.listWarehouses(""));
         req.setAttribute("productsList", productService.listProductsShort());
         req.setAttribute("lowStockCount", service.listLowStock().size());
@@ -111,6 +122,10 @@ public class WarehouseInventoryServlet extends BaseServlet {
                 : "/WEB-INF/views/tv2_nguyen_duc_anh/inventory.jsp");
     }
 
+    /**
+     * Điều phối POST /inventory và /warehouses: xử lý Nhập kho (restock), Xuất kho (exportDamage),
+     * Giữ chỗ / Giải phóng, Kiểm kê điều chỉnh (adjustStock), Cập nhật ngưỡng và Đồng bộ SP cha.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
@@ -142,10 +157,14 @@ public class WarehouseInventoryServlet extends BaseServlet {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             int whId = RequestUtil.getInt(req, "warehouseId", 1);
             int qty = RequestUtil.getInt(req, "qty", 0);
-            String changeType = RequestUtil.getString(req, "changeType", "DAMAGE");
-            String reason = RequestUtil.getString(req, "reason", "Xuất kho hàng lỗi / hàng mẫu");
+            String changeType = RequestUtil.getString(req, "changeType", "TRANSFER_OUT");
+            if (changeType.trim().isEmpty()) {
+                changeType = "TRANSFER_OUT";
+            }
+            String reason = RequestUtil.getString(req, "reason", "Xuất kho điều chuyển / cửa hàng");
             affected = service.exportSampleOrDamage(variantId, whId, qty, changeType, reason, userId);
-            notice = affected > 0 ? "Đã xuất kho -" + qty + " SP (" + changeType + ")." : "Tồn khả dụng không đủ để xuất số lượng này.";
+            String typeLabel = "TRANSFER_OUT".equalsIgnoreCase(changeType) ? "Xuất điều chuyển / cửa hàng" : "Xuất hủy hàng lỗi";
+            notice = affected > 0 ? "Đã xuất kho -" + qty + " SP (" + typeLabel + ") và ghi nhật ký." : "Tồn khả dụng không đủ để xuất số lượng này.";
         } else if ("reserveStock".equals(action)) {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             int whId = RequestUtil.getInt(req, "warehouseId", 1);

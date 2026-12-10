@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="Quản Lý Tồn Kho & Nhật Ký — DUNA Men's Wear" scope="request"/>
 <c:set var="activeNav" value="inventory" scope="request"/>
@@ -8,15 +9,44 @@
 
 <div class="page-container">
     <%@ include file="/WEB-INF/views/common/alerts.jspf" %>
+    <c:if test="${not empty param.notice}">
+        <div class="alert ${param.msg == 'ok' ? 'alert-success' : 'alert-danger'}"><c:out value="${param.notice}"/></div>
+    </c:if>
     <div class="page-header">
         <div>
-            <h1 class="page-title">Quản Lý Tồn Kho &amp; Điều Chỉnh</h1>
-            <p class="page-subtitle">Theo dõi tồn kho theo biến thể, cảnh báo dưới ngưỡng (${lowStockCount}), nhập/xuất, giữ chỗ, kiểm kê, đồng bộ SP cha và xuất Excel</p>
+            <h1 class="page-title">Quản Lý Tồn Kho &amp; Xuất Nhập</h1>
+            <p class="page-subtitle">Theo dõi tồn kho theo biến thể, nhập kho bổ sung, xuất kho điều chuyển/hủy lỗi, cảnh báo sắp hết (${lowStockCount}) &amp; xuất Excel</p>
         </div>
         <div class="action-buttons">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openQuickInvModal('restock')">+ Nhập kho</button>
+            <button type="button" class="btn btn-outline btn-sm" style="border-color:var(--negative); color:var(--negative);" onclick="openQuickInvModal('exportDamage')">&minus; Xuất kho</button>
             <a href="${pageContext.request.contextPath}/inventory?action=exportExcel&warehouseId=${selectedWarehouseId}&productId=${selectedProductId}&keyword=${fn:escapeXml(keyword)}" class="btn btn-outline btn-sm">Xuất Excel tồn kho</a>
             <a href="${pageContext.request.contextPath}/warehouses" class="btn btn-outline btn-sm">Danh sách kho</a>
-            <a href="${pageContext.request.contextPath}/procurement" class="btn btn-primary btn-sm">Nhập hàng NCC</a>
+            <a href="${pageContext.request.contextPath}/procurement" class="btn btn-outline btn-sm">Nhập hàng NCC</a>
+        </div>
+    </div>
+
+    <%-- 4 CHỈ SỐ TỔNG QUAN KHO HÀNG (NHẬP / XUẤT / TỒN / CẢNH BÁO) --%>
+    <div class="kpi-grid" style="margin-bottom:18px;">
+        <div class="kpi-card">
+            <span class="kpi-label">Tổng tồn khả dụng</span>
+            <span class="kpi-metric tabular"><fmt:formatNumber value="${not empty invStats.total_available ? invStats.total_available : 0}" pattern="#,##0"/></span>
+            <span class="kpi-trend">Tổng tồn thực tế: <strong class="tabular"><fmt:formatNumber value="${not empty invStats.total_stock ? invStats.total_stock : 0}" pattern="#,##0"/></strong> SP</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Tổng SL đã nhập kho</span>
+            <span class="kpi-metric tabular" style="color:var(--positive);">+<fmt:formatNumber value="${not empty invStats.total_imported ? invStats.total_imported : 0}" pattern="#,##0"/></span>
+            <span class="kpi-trend">RESTOCK &middot; TRANSFER_IN &middot; RETURN</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Tổng SL đã xuất kho</span>
+            <span class="kpi-metric tabular" style="color:var(--negative);">-<fmt:formatNumber value="${not empty invStats.total_exported ? invStats.total_exported : 0}" pattern="#,##0"/></span>
+            <span class="kpi-trend">SALE &middot; TRANSFER_OUT &middot; DAMAGE</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">Biến thể sắp hết hàng</span>
+            <span class="kpi-metric tabular" style="color:${lowStockCount > 0 ? 'var(--warning)' : 'var(--positive)'};">${lowStockCount}</span>
+            <span class="kpi-trend"><a href="${pageContext.request.contextPath}/inventory?tab=alerts" style="color:inherit; text-decoration:underline;">Xem danh sách cảnh báo &rarr;</a></span>
         </div>
     </div>
 
@@ -61,6 +91,8 @@
                         <input type="date" name="toDate" class="form-control" style="max-width:155px;" value="<c:out value='${toDate}'/>" title="Đến ngày">
                         <button type="submit" class="btn btn-primary btn-sm">Lọc nhật ký</button>
                         <a href="${pageContext.request.contextPath}/inventory?tab=logs" class="btn btn-outline btn-sm">Làm mới</a>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openQuickInvModal('restock')">+ Nhập kho</button>
+                        <button type="button" class="btn btn-outline btn-sm" style="border-color:var(--negative); color:var(--negative);" onclick="openQuickInvModal('exportDamage')">&minus; Xuất kho</button>
                     </form>
                 </c:when>
                 <c:otherwise>
@@ -274,11 +306,11 @@
             <input type="hidden" name="variantId" id="iaVid">
             <input type="hidden" name="warehouseId" id="iaWh">
             <div class="modal-body">
-                <c:if test="${(activeInvTab == 'stock' || activeInvTab == 'alerts') && not empty rows}">
+                <c:if test="${not empty invVariantOptions}">
                     <div style="margin-bottom:10px;">
-                        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Chọn nhanh biến thể thao tác</label>
+                        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Chọn biến thể sản phẩm thao tác</label>
                         <select id="iaVarSelect" class="form-control" onchange="switchInvActionVariant(this)">
-                            <c:forEach items="${rows}" var="r">
+                            <c:forEach items="${invVariantOptions}" var="r">
                                 <option value="${r.variant_id}-${r.warehouse_id}"
                                         data-tab="${activeInvTab}"
                                         data-vid="${r.variant_id}"
@@ -302,10 +334,10 @@
                         <input type="number" name="newQty" id="iaNewQty" class="form-control" value="0" min="0">
                     </div>
                     <div class="full" id="iaTypeWrap" style="display:none;">
-                        <label>Loại xuất kho</label>
+                        <label>Loại phiếu xuất kho</label>
                         <select name="changeType" id="iaChangeType" class="form-control">
-                            <option value="DAMAGE">Thanh lý hàng lỗi / hư hỏng (DAMAGE)</option>
-                            <option value="TRANSFER_OUT">Xuất hàng mẫu / điều chuyển (TRANSFER_OUT)</option>
+                            <option value="TRANSFER_OUT">Xuất kho điều chuyển / cửa hàng / hàng mẫu (TRANSFER_OUT)</option>
+                            <option value="DAMAGE">Xuất hủy hàng lỗi / hư hỏng (DAMAGE)</option>
                         </select>
                     </div>
                     <div class="full">
@@ -343,8 +375,8 @@
                                         data-wh="${r.warehouse_id}"
                                         data-sku="${fn:escapeXml(r.sku)}"
                                         data-reserved="${r.reserved_quantity}"
-                                        data-avail="${r.available_quantity}">
-                                    <c:out value="${r.sku}"/> — <c:out value="${r.product_name}"/> (Khả dụng: ${r.available_quantity})
+                                        data-avail="${r.available_qty}">
+                                    <c:out value="${r.sku}"/> — <c:out value="${r.product_name}"/> (Khả dụng: ${r.available_qty})
                                 </option>
                             </c:forEach>
                         </select>
@@ -448,10 +480,28 @@ document.querySelectorAll('.modal-bg').forEach(function(el) {
     el.addEventListener('click', function(e) { if (e.target === el) el.classList.remove('open'); });
 });
 
+function openQuickInvModal(mode) {
+    var sel = document.getElementById('iaVarSelect');
+    if (sel && sel.options.length > 0) {
+        var opt = sel.options[sel.selectedIndex >= 0 ? sel.selectedIndex : 0];
+        openInvActionModal(mode, opt);
+        return;
+    }
+    var selSelector = mode === 'restock' ? "button[onclick*=\"openInvActionModal('restock'\"]"
+        : (mode === 'exportDamage' ? "button[onclick*=\"openInvActionModal('exportDamage'\"]"
+        : "button[onclick*=\"openInvActionModal('adjustStock'\"]");
+    var fallbackBtn = document.querySelector(selSelector);
+    if (fallbackBtn) {
+        openInvActionModal(mode, fallbackBtn);
+    } else {
+        alert('Chưa có biến thể nào trong kho để thao tác. Vui lòng tạo biến thể trước.');
+    }
+}
+
 function openInvActionModal(mode, btn) {
     var d = btn.dataset;
     document.getElementById('iaAction').value = mode;
-    document.getElementById('iaTab').value = d.tab || 'stock';
+    document.getElementById('iaTab').value = d.tab || '${activeInvTab}' || 'stock';
     document.getElementById('iaVid').value = d.vid;
     document.getElementById('iaWh').value = d.wh;
     var iaSel = document.getElementById('iaVarSelect');
@@ -465,15 +515,17 @@ function openInvActionModal(mode, btn) {
     document.getElementById('iaNewQtyWrap').style.display = mode === 'adjustStock' ? 'block' : 'none';
     document.getElementById('iaTypeWrap').style.display = mode === 'exportDamage' ? 'block' : 'none';
     if (mode === 'restock') {
-        document.getElementById('iaTitle').textContent = 'Nhập kho bổ sung biến thể';
-        document.getElementById('iaQtyLabel').textContent = 'Số lượng nhập thêm';
+        document.getElementById('iaTitle').textContent = 'Nhập kho sản phẩm (RESTOCK)';
+        document.getElementById('iaQtyLabel').textContent = 'Số lượng nhập kho';
         document.getElementById('iaQty').value = 10;
-        document.getElementById('iaReason').value = 'Nhập hàng từ xưởng may DUNA';
+        document.getElementById('iaReason').value = 'Nhập kho bổ sung từ xưởng may DUNA';
     } else if (mode === 'exportDamage') {
-        document.getElementById('iaTitle').textContent = 'Xuất kho hàng lỗi / hàng mẫu';
+        document.getElementById('iaTitle').textContent = 'Xuất kho sản phẩm (XUẤT KHO)';
         document.getElementById('iaQtyLabel').textContent = 'Số lượng xuất kho';
         document.getElementById('iaQty').value = 1;
-        document.getElementById('iaReason').value = 'Xuất thanh lý hàng lỗi / hàng mẫu';
+        var ctSel = document.getElementById('iaChangeType');
+        if (ctSel) ctSel.value = 'TRANSFER_OUT';
+        document.getElementById('iaReason').value = 'Xuất kho điều chuyển / giao cửa hàng';
     } else {
         document.getElementById('iaTitle').textContent = 'Kiểm kê & điều chỉnh tồn thực tế';
         document.getElementById('iaNewQty').value = d.stock || '0';
@@ -560,11 +612,9 @@ document.addEventListener('DOMContentLoaded', function() {
         var cleanUrl = window.location.pathname + (sp.toString() ? '?' + sp.toString() : '');
         window.history.replaceState({}, '', cleanUrl);
         if (openMode === 'restock') {
-            var b = document.querySelector('button[onclick*="openInvActionModal(\'restock\'"]');
-            if (b) openInvActionModal('restock', b);
+            openQuickInvModal('restock');
         } else if (openMode === 'damage') {
-            var b2 = document.querySelector('button[onclick*="openInvActionModal(\'exportDamage\'"]');
-            if (b2) openInvActionModal('exportDamage', b2);
+            openQuickInvModal('exportDamage');
         } else if (openMode === 'adjust') {
             var b3 = document.querySelector('button[onclick*="openInvActionModal(\'adjustStock\'"]');
             if (b3) openInvActionModal('adjustStock', b3);

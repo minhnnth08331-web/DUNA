@@ -24,7 +24,7 @@
         </div>
         <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:10px;">
             <a href="${ctx}/gio-hang" class="sf-btn sf-btn-outline" style="height:40px; border-radius:10px;">Xem giỏ hàng</a>
-            <a href="${ctx}/thanh-toan" class="sf-btn sf-btn-primary" style="height:40px; border-radius:10px;">Thanh toán</a>
+            <a href="${ctx}/gio-hang" class="sf-btn sf-btn-primary" style="height:40px; border-radius:10px;">Chọn sản phẩm &amp; Thanh toán</a>
         </div>
     </div>
 </aside>
@@ -231,8 +231,7 @@
                 return;
             }
             renderCartDrawerState(data);
-            openCartDrawer();
-            showShopToast('Đã thêm sản phẩm vào giỏ hàng!');
+            showShopToast(data.message || 'Đã thêm sản phẩm vào giỏ hàng!');
         }).catch(function() {
             showShopToast('Không thể cập nhật giỏ hàng. Vui lòng thử lại.', true);
         });

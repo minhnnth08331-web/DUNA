@@ -15,8 +15,10 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Controller Storefront Ban Hang Online DUNA Men's Wear.
@@ -28,6 +30,8 @@ import java.util.Map;
 public class ShopServlet extends BaseServlet {
 
     public static final String SESSION_CART_KEY = "duna_shop_cart";
+    public static final String SESSION_BUY_NOW_KEY = "duna_shop_buy_now";
+    public static final String SESSION_CHECKOUT_SELECTED_KEY = "duna_shop_checkout_selected";
     public static final String SESSION_GUEST_ORDERS_KEY = "duna_guest_orders";
     private final ShopDAO shopDAO = new ShopDAO();
     private final PromotionService promotionService = new PromotionService();
@@ -87,9 +91,14 @@ public class ShopServlet extends BaseServlet {
 
         if ("/thanh-toan".equals(servletPath) || "checkout".equalsIgnoreCase(view)) {
             Integer userId = getLoggedUserId(req);
-            List<Map<String, Object>> items = shopDAO.buildCartItemsView(getCartMap(req, false));
+            String mode = RequestUtil.getString(req, "mode", "");
+            String checkoutMode = "buynow".equalsIgnoreCase(mode) ? "buynow" : "cart";
+            List<Map<String, Object>> items = shopDAO.buildCartItemsView(resolveCheckoutMap(req, checkoutMode));
             long subtotal = computeSubtotal(items);
+            req.setAttribute("checkoutMode", checkoutMode);
             req.setAttribute("cartItems", items);
+            req.setAttribute("checkoutCount", computeTotalItems(items));
+            req.setAttribute("checkoutSubtotal", subtotal);
             req.setAttribute("cartSubtotal", subtotal);
             req.setAttribute("availableVouchers", shopDAO.listAvailableVouchers());
             if (userId != null) {
@@ -205,15 +214,18 @@ public class ShopServlet extends BaseServlet {
                 }
                 return;
             }
+            if ("buyNow".equalsIgnoreCase(action)) {
+                Map<Integer, Integer> buyNow = new LinkedHashMap<>();
+                buyNow.put(variantId, Math.min(avail, qty));
+                req.getSession(true).setAttribute(SESSION_BUY_NOW_KEY, buyNow);
+                resp.sendRedirect(req.getContextPath() + "/thanh-toan?mode=buynow");
+                return;
+            }
             Map<Integer, Integer> cart = getCartMap(req, true);
             int current = cart.getOrDefault(variantId, 0);
             boolean capped = (current + qty) > avail;
             int nextQty = Math.min(avail, current + qty);
             cart.put(variantId, nextQty);
-            if ("buyNow".equalsIgnoreCase(action)) {
-                resp.sendRedirect(req.getContextPath() + "/thanh-toan");
-                return;
-            }
             if (wantsShopJson(req)) {
                 String msg = capped
                         ? ("Chỉ còn " + avail + " sản phẩm trong kho, đã cập nhật số lượng tối đa trong giỏ.")
@@ -225,17 +237,46 @@ public class ShopServlet extends BaseServlet {
             return;
         }
 
+        if ("checkoutSelected".equalsIgnoreCase(action)) {
+            Map<Integer, Integer> cart = getCartMap(req, false);
+            String[] rawIds = req.getParameterValues("selectedVariantId");
+            Set<Integer> selected = new LinkedHashSet<>();
+            if (rawIds != null && cart != null && !cart.isEmpty()) {
+                for (String rawId : rawIds) {
+                    try {
+                        int vid = Integer.parseInt(rawId.trim());
+                        if (cart.containsKey(vid)) {
+                            selected.add(vid);
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+            if (selected.isEmpty()) {
+                resp.sendRedirect(req.getContextPath() + "/gio-hang?error="
+                        + URLEncoder.encode("Vui lòng tích chọn ít nhất 1 sản phẩm để thanh toán.", "UTF-8"));
+                return;
+            }
+            HttpSession session = req.getSession(true);
+            session.setAttribute(SESSION_CHECKOUT_SELECTED_KEY, selected);
+            session.removeAttribute(SESSION_BUY_NOW_KEY);
+            resp.sendRedirect(req.getContextPath() + "/thanh-toan?mode=cart");
+            return;
+        }
+
         if ("updateCartQty".equalsIgnoreCase(action)) {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             int qty = RequestUtil.getInt(req, "qty", 1);
             Map<Integer, Integer> cart = getCartMap(req, true);
             if (qty <= 0) {
                 cart.remove(variantId);
+                removeFromCheckoutSelected(req, variantId);
             } else {
                 Map<String, Object> v = shopDAO.getVariantForCart(variantId);
                 int avail = v != null && v.get("available_qty") instanceof Number ? ((Number) v.get("available_qty")).intValue() : 0;
                 if (avail <= 0) {
                     cart.remove(variantId);
+                    removeFromCheckoutSelected(req, variantId);
                 } else {
                     cart.put(variantId, Math.min(avail, qty));
                 }
@@ -252,6 +293,7 @@ public class ShopServlet extends BaseServlet {
             int variantId = RequestUtil.getInt(req, "variantId", 0);
             Map<Integer, Integer> cart = getCartMap(req, false);
             if (cart != null) cart.remove(variantId);
+            removeFromCheckoutSelected(req, variantId);
             if (wantsShopJson(req)) {
                 writeCartJson(resp, req, true, "Đã xóa sản phẩm khỏi giỏ.");
             } else {
@@ -262,6 +304,8 @@ public class ShopServlet extends BaseServlet {
 
         if ("placeOrder".equalsIgnoreCase(action)) {
             Integer userId = getLoggedUserId(req);
+            String checkoutMode = RequestUtil.getString(req, "checkoutMode", "cart");
+            String modeParam = "buynow".equalsIgnoreCase(checkoutMode) ? "buynow" : "cart";
             String receiverName = RequestUtil.getString(req, "receiverName", "");
             String receiverPhone = RequestUtil.normalizePhone(RequestUtil.getString(req, "receiverPhone", ""));
             String address = RequestUtil.getString(req, "shippingAddress", "");
@@ -271,16 +315,33 @@ public class ShopServlet extends BaseServlet {
             String note = RequestUtil.getString(req, "note", "");
 
             if (receiverName.isEmpty() || !RequestUtil.isValidVnPhone(receiverPhone) || address.isEmpty()) {
-                resp.sendRedirect(req.getContextPath() + "/thanh-toan?error=" + URLEncoder.encode("Vui lòng nhập đầy đủ họ tên, SĐT 10 số hợp lệ và địa chỉ nhận hàng.", "UTF-8"));
+                resp.sendRedirect(req.getContextPath() + "/thanh-toan?mode=" + modeParam + "&error="
+                        + URLEncoder.encode("Vui lòng nhập đầy đủ họ tên, SĐT 10 số hợp lệ và địa chỉ nhận hàng.", "UTF-8"));
                 return;
             }
 
-            Map<Integer, Integer> cart = getCartMap(req, false);
+            Map<Integer, Integer> orderCart = resolveCheckoutMap(req, modeParam);
+            if (orderCart.isEmpty()) {
+                resp.sendRedirect(req.getContextPath() + "/thanh-toan?mode=" + modeParam + "&error="
+                        + URLEncoder.encode("Không có sản phẩm nào được chọn để đặt hàng.", "UTF-8"));
+                return;
+            }
             Map<String, Object> placed = shopDAO.placeWebOrder(
                     userId != null ? userId : 0, getLoggedCustomerId(req), receiverName, receiverPhone, address,
-                    voucherCode, payMethod, qrPaid, note, cart);
+                    voucherCode, payMethod, qrPaid, note, orderCart);
             if (Boolean.TRUE.equals(placed.get("ok"))) {
-                if (cart != null) cart.clear();
+                HttpSession session = req.getSession(false);
+                if ("buynow".equals(modeParam)) {
+                    if (session != null) session.removeAttribute(SESSION_BUY_NOW_KEY);
+                } else {
+                    Map<Integer, Integer> sessionCart = getCartMap(req, false);
+                    if (sessionCart != null) {
+                        for (Integer vid : orderCart.keySet()) {
+                            sessionCart.remove(vid);
+                        }
+                    }
+                    if (session != null) session.removeAttribute(SESSION_CHECKOUT_SELECTED_KEY);
+                }
                 if (userId == null && placed.get("orderId") instanceof Number) {
                     getGuestOrderIds(req, true).add(((Number) placed.get("orderId")).longValue());
                 }
@@ -288,7 +349,7 @@ public class ShopServlet extends BaseServlet {
                         + (Boolean.TRUE.equals(placed.get("paid")) ? "&paid=1" : "")
                         + "&code=" + URLEncoder.encode(String.valueOf(placed.get("orderCode")), "UTF-8"));
             } else {
-                resp.sendRedirect(req.getContextPath() + "/thanh-toan?error="
+                resp.sendRedirect(req.getContextPath() + "/thanh-toan?mode=" + modeParam + "&error="
                         + URLEncoder.encode(String.valueOf(placed.get("message")), "UTF-8"));
             }
             return;
@@ -342,7 +403,8 @@ public class ShopServlet extends BaseServlet {
 
     private void handleCheckVoucherJson(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String code = RequestUtil.getString(req, "code", "").toUpperCase();
-        List<Map<String, Object>> items = shopDAO.buildCartItemsView(getCartMap(req, false));
+        String mode = RequestUtil.getString(req, "mode", "cart");
+        List<Map<String, Object>> items = shopDAO.buildCartItemsView(resolveCheckoutMap(req, mode));
         double subtotal = computeSubtotal(items);
         if (subtotal <= 0) {
             subtotal = RequestUtil.getDouble(req, "subtotal", 0);
@@ -397,6 +459,64 @@ public class ShopServlet extends BaseServlet {
         Map<Integer, Integer> map = new LinkedHashMap<>();
         session.setAttribute(SESSION_CART_KEY, map);
         return map;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<Integer, Integer> getBuyNowMap(HttpServletRequest req, boolean create) {
+        HttpSession session = req.getSession(create);
+        if (session == null) return null;
+        Object obj = session.getAttribute(SESSION_BUY_NOW_KEY);
+        if (obj instanceof Map) {
+            return (Map<Integer, Integer>) obj;
+        }
+        if (!create) return null;
+        Map<Integer, Integer> map = new LinkedHashMap<>();
+        session.setAttribute(SESSION_BUY_NOW_KEY, map);
+        return map;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Set<Integer> getCheckoutSelectedIds(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        if (session == null) return null;
+        Object obj = session.getAttribute(SESSION_CHECKOUT_SELECTED_KEY);
+        return obj instanceof Set ? (Set<Integer>) obj : null;
+    }
+
+    private void removeFromCheckoutSelected(HttpServletRequest req, int variantId) {
+        Set<Integer> selected = getCheckoutSelectedIds(req);
+        if (selected != null) {
+            selected.remove(variantId);
+        }
+    }
+
+    private Map<Integer, Integer> resolveCheckoutMap(HttpServletRequest req, String mode) {
+        Map<Integer, Integer> resolved = new LinkedHashMap<>();
+        if ("buynow".equalsIgnoreCase(mode)) {
+            Map<Integer, Integer> buyNow = getBuyNowMap(req, false);
+            if (buyNow != null) {
+                resolved.putAll(buyNow);
+            }
+            return resolved;
+        }
+        Map<Integer, Integer> cart = getCartMap(req, false);
+        if (cart == null || cart.isEmpty()) {
+            return resolved;
+        }
+        Set<Integer> selected = getCheckoutSelectedIds(req);
+        if (selected != null) {
+            if (selected.isEmpty()) {
+                return resolved;
+            }
+            for (Map.Entry<Integer, Integer> entry : cart.entrySet()) {
+                if (selected.contains(entry.getKey())) {
+                    resolved.put(entry.getKey(), entry.getValue());
+                }
+            }
+            return resolved;
+        }
+        resolved.putAll(cart);
+        return resolved;
     }
 
     private int computeTotalItems(List<Map<String, Object>> items) {

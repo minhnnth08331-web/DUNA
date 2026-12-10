@@ -121,6 +121,53 @@ public final class DunaSchemaPatcher {
                         + "IF OBJECT_ID('dbo.categories', 'U') IS NOT NULL DELETE FROM dbo.categories WHERE category_id IN (SELECT category_id FROM @accCats); "
                         + "IF OBJECT_ID('dbo.sizes', 'U') IS NOT NULL DELETE FROM dbo.sizes WHERE size_id IN (SELECT size_id FROM @accSizes); "
                         + "END");
+
+                // 9. Seed du lieu mau cho Nha cung cap / Don nhap hang (PO) / Kiem ke kho neu con trong
+                st2.execute("IF OBJECT_ID('dbo.suppliers', 'U') IS NOT NULL "
+                        + "BEGIN "
+                        + "IF NOT EXISTS (SELECT 1 FROM dbo.suppliers WHERE supplier_code = 'NCC-HN01') "
+                        + "  INSERT INTO dbo.suppliers (supplier_code, supplier_name, contact_person, phone, email, address, tax_code, payment_terms) VALUES ('NCC-HN01', N'Xưởng May Việt Tiến Miền Bắc', N'Nguyễn Văn Hùng', '0912334455', 'kinhdoanh@viettienmb.vn', N'KCN Ninh Hiệp, Gia Lâm, Hà Nội', '0108123451', N'Công nợ 30 ngày'); "
+                        + "IF NOT EXISTS (SELECT 1 FROM dbo.suppliers WHERE supplier_code = 'NCC-HN02') "
+                        + "  INSERT INTO dbo.suppliers (supplier_code, supplier_name, contact_person, phone, email, address, tax_code, payment_terms) VALUES ('NCC-HN02', N'Công Ty Dệt May Hưng Yên', N'Trần Thị Lan', '0987665544', 'sales@detmayhungyen.vn', N'Phố Nối, Mỹ Hào, Hưng Yên', '0901234562', N'Công nợ 15 ngày'); "
+                        + "IF NOT EXISTS (SELECT 1 FROM dbo.suppliers WHERE supplier_code = 'NCC-SG01') "
+                        + "  INSERT INTO dbo.suppliers (supplier_code, supplier_name, contact_person, phone, email, address, tax_code, payment_terms) VALUES ('NCC-SG01', N'Xưởng May Quần Âu & Khaki Phương Nam', N'Lê Quốc Bảo', '0909887766', 'baolq@phuongnamgarment.vn', N'Q. Tân Phú, TP. Hồ Chí Minh', '0312345673', N'Thanh toán khi nhận hàng'); "
+                        + "IF NOT EXISTS (SELECT 1 FROM dbo.suppliers WHERE supplier_code = 'NCC-DN01') "
+                        + "  INSERT INTO dbo.suppliers (supplier_code, supplier_name, contact_person, phone, email, address, tax_code, payment_terms) VALUES ('NCC-DN01', N'Xưởng Dệt Kim Polo & Thun Đà Nẵng', N'Phạm Minh Đức', '0935112233', 'ducpm@detkimdn.vn', N'KCN Hòa Khánh, Đà Nẵng', '0401234564', N'Công nợ 30 ngày'); "
+                        + "END");
+
+                st2.execute("IF OBJECT_ID('dbo.purchase_orders', 'U') IS NOT NULL "
+                        + "BEGIN "
+                        + "DECLARE @whSeed INT = ISNULL((SELECT TOP 1 warehouse_id FROM dbo.warehouses ORDER BY warehouse_id ASC), 1); "
+                        + "DECLARE @uSeed INT = ISNULL((SELECT TOP 1 user_id FROM dbo.users WHERE status = 'ACTIVE' ORDER BY user_id ASC), 1); "
+                        + "DECLARE @v1 INT = (SELECT TOP 1 variant_id FROM dbo.product_variants WHERE is_active = 1 ORDER BY variant_id ASC); "
+                        + "DECLARE @v2 INT = ISNULL((SELECT TOP 1 variant_id FROM dbo.product_variants WHERE is_active = 1 AND variant_id <> ISNULL(@v1, 0) ORDER BY variant_id ASC), @v1); "
+                        + "DECLARE @sup1 INT = (SELECT TOP 1 supplier_id FROM dbo.suppliers WHERE supplier_code = 'NCC-HN01'); "
+                        + "DECLARE @sup2 INT = ISNULL((SELECT TOP 1 supplier_id FROM dbo.suppliers WHERE supplier_code = 'NCC-HN02'), @sup1); "
+                        + "IF @sup1 IS NOT NULL AND @v1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.purchase_orders WHERE po_code = 'PO-202612-01') "
+                        + "BEGIN "
+                        + "  INSERT INTO dbo.purchase_orders (po_code, supplier_id, warehouse_id, status, expected_date, total_amount, note, created_by) "
+                        + "  VALUES ('PO-202612-01', @sup1, @whSeed, 'RECEIVED', '2026-12-05', 9000000, N'Nhập lô Áo Sơ Mi & Polo vụ Thu Đông', @uSeed); "
+                        + "  DECLARE @po1 INT = SCOPE_IDENTITY(); "
+                        + "  INSERT INTO dbo.purchase_order_items (po_id, variant_id, quantity, unit_cost, received_quantity) VALUES (@po1, @v1, 50, 180000, 50); "
+                        + "END "
+                        + "IF @sup2 IS NOT NULL AND @v2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.purchase_orders WHERE po_code = 'PO-202612-02') "
+                        + "BEGIN "
+                        + "  INSERT INTO dbo.purchase_orders (po_code, supplier_id, warehouse_id, status, expected_date, total_amount, note, created_by) "
+                        + "  VALUES ('PO-202612-02', @sup2, @whSeed, 'CONFIRMED', '2026-12-20', 8400000, N'Đơn đặt bổ sung Quần Âu & Khaki cuối năm', @uSeed); "
+                        + "  DECLARE @po2 INT = SCOPE_IDENTITY(); "
+                        + "  INSERT INTO dbo.purchase_order_items (po_id, variant_id, quantity, unit_cost, received_quantity) VALUES (@po2, @v2, 40, 210000, 0); "
+                        + "END "
+                        + "END");
+
+                st2.execute("IF OBJECT_ID('dbo.stocktakes', 'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.stocktakes WHERE stocktake_code = 'KK-202612-01') "
+                        + "BEGIN "
+                        + "DECLARE @whKk INT = ISNULL((SELECT TOP 1 warehouse_id FROM dbo.warehouses ORDER BY warehouse_id ASC), 1); "
+                        + "DECLARE @uKk INT = ISNULL((SELECT TOP 1 user_id FROM dbo.users WHERE status = 'ACTIVE' ORDER BY user_id ASC), 1); "
+                        + "INSERT INTO dbo.stocktakes (stocktake_code, warehouse_id, status, created_by, completed_at) VALUES ('KK-202612-01', @whKk, 'COMPLETED', @uKk, GETDATE()); "
+                        + "DECLARE @stKk INT = SCOPE_IDENTITY(); "
+                        + "INSERT INTO dbo.stocktake_items (stocktake_id, variant_id, system_quantity, counted_quantity) "
+                        + "SELECT TOP 10 @stKk, variant_id, stock_quantity, stock_quantity FROM dbo.inventories WHERE warehouse_id = @whKk ORDER BY inventory_id ASC; "
+                        + "END");
             } catch (Exception ignored) {
             }
         }

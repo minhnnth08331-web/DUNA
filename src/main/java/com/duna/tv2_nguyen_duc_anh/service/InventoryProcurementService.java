@@ -40,6 +40,10 @@ public class InventoryProcurementService {
         return inventoryDAO.listVariantInventoriesFiltered(warehouseId, productId, keyword);
     }
 
+    public Map<String, Object> getInventorySummaryStats() {
+        return inventoryDAO.getInventorySummaryStats();
+    }
+
     public List<Map<String, Object>> searchInventoryBySku(String query) {
         return inventoryDAO.uc077_findInventoryBySkuOrBarcode(query);
     }
@@ -142,6 +146,10 @@ public class InventoryProcurementService {
 
     public int completeTransfer(int transferId) {
         return procurementDAO.uc091_completeStockTransfer(transferId);
+    }
+
+    public List<Map<String, Object>> listStocktakes(String kw) {
+        return procurementDAO.listStocktakes(kw);
     }
 
     public long createStocktake(String code, int whId, int userId) {
