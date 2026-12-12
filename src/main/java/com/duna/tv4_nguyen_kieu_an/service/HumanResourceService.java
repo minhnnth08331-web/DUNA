@@ -38,28 +38,4 @@ public class HumanResourceService {
     public int addPosition(String name, double salary) {
         return hrDAO.helper_addPosition(name, salary);
     }
-
-    public int addWorkShift(String name, String start, String end) {
-        return hrDAO.uc225_addWorkShift(name, start, end);
-    }
-
-    public int assignShift(int empId, int shiftId, int storeId, String date) {
-        return hrDAO.uc226_assignEmployeeShift(empId, shiftId, storeId, date);
-    }
-
-    public List<Map<String, Object>> getWeeklySchedule(int storeId, String from, String to) {
-        return hrDAO.uc227_getWeeklyShiftSchedule(storeId, from, to);
-    }
-
-    public int checkIn(int empId, String date) {
-        return hrDAO.uc228_checkIn(empId, date);
-    }
-
-    public int checkOut(int empId, String date) {
-        return hrDAO.uc229_checkOut(empId, date);
-    }
-
-    public List<Map<String, Object>> monthlyAttendance(String from, String to) {
-        return hrDAO.uc230_monthlyAttendanceReport(from, to);
-    }
 }

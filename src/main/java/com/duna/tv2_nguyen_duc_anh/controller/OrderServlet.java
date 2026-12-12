@@ -26,7 +26,7 @@ import java.util.Map;
  * Tuong thich 100% giao dien ban-hang.jsp, quan-ly-hoa-don.jsp, bao-cao-thong-ke.jsp.
  * Tac gia: Nguyen Duc Anh - TH08308
  */
-@WebServlet(name = "OrderServlet", urlPatterns = {"/orders", "/OrderServlet"})
+@WebServlet(name = "OrderServlet", urlPatterns = {"/OrderServlet"})
 public class OrderServlet extends BaseServlet {
     private final OrderReturnService orderService = new OrderReturnService();
     private final OrderDAO orderDAO = new OrderDAO();
@@ -251,23 +251,6 @@ public class OrderServlet extends BaseServlet {
         }
 
         String search = RequestUtil.getString(req, "search", RequestUtil.getString(req, "keyword", ""));
-        if ("/orders".equals(req.getServletPath()) && view.isEmpty()) {
-            String uc = RequestUtil.getString(req, "uc", "UC108").toUpperCase();
-            UcRegistry.UcMeta meta = UcRegistry.findByCode(uc);
-            List<Map<String, Object>> rows = "UC113".equals(uc)
-                    ? orderDAO.listRecentOrderStatusLogs()
-                    : orderService.listOrders(search, 0, 100);
-            if (wantsJson(req)) {
-                writeOkJson(resp, uc, "Thanh cong", rows);
-                return;
-            }
-            req.setAttribute("variantsList", orderService.listVariantsForExchange());
-            req.setAttribute("customersList", customerService.listCustomerDropdown());
-            req.setAttribute("vouchersList", promotionService.listVouchers(""));
-            setResultRows(req, uc, meta != null ? uc + " — " + meta.getTitle() : "Nghiệp vụ Đơn hàng & Hóa đơn M06", rows);
-            forwardView(req, resp, "/WEB-INF/views/tv2_nguyen_duc_anh/orders.jsp");
-            return;
-        }
         String trangThai = RequestUtil.getString(req, "status", RequestUtil.getString(req, "trangThai", ""));
         String payMethod = RequestUtil.getString(req, "pay", RequestUtil.getString(req, "paymentMethod", ""));
         String custType = RequestUtil.getString(req, "custType", "");
@@ -312,48 +295,6 @@ public class OrderServlet extends BaseServlet {
             res.put("newVat", 0);
             res.put("message", "Hệ thống hiện không áp dụng thuế VAT (mặc định 0%).");
             writeJson(resp, 200, res);
-            return;
-        }
-
-        if ("createFullOrder".equalsIgnoreCase(action)) {
-            int qty = RequestUtil.getInt(req, "quantity", 0);
-            String rName = RequestUtil.getString(req, "receiverName", "").trim();
-            String rPhone = RequestUtil.getString(req, "receiverPhone", "").trim();
-            String addr = RequestUtil.getString(req, "shippingAddress", "").trim();
-            if (qty <= 0 || rName.isEmpty() || rPhone.isEmpty() || addr.isEmpty()) {
-                resp.sendRedirect(req.getContextPath() + "/orders?uc=UC109&flashType=error&flashMessage="
-                        + java.net.URLEncoder.encode("Số lượng phải > 0 và thông tin người nhận, SĐT, địa chỉ không được để trống", "UTF-8"));
-                return;
-            }
-            long oid = orderDAO.createOrderFromVariant(
-                    RequestUtil.getInt(req, "customerId", 1),
-                    userId,
-                    RequestUtil.getInt(req, "variantId", 1),
-                    qty,
-                    rName,
-                    rPhone,
-                    addr,
-                    RequestUtil.getString(req, "voucherCode", ""),
-                    "Đơn đặt đa kênh");
-            String oMsg = oid > 0
-                    ? "Đã tạo đơn hàng #" + oid + ", trừ kho và ghi lịch sử trạng thái!"
-                    : (oid == -2L ? "Tồn kho biến thể không đủ cho số lượng đặt hàng!" : "Không thể tạo đơn hàng");
-            resp.sendRedirect(req.getContextPath() + "/orders?uc=UC109&flashType=" + (oid > 0 ? "success" : "error")
-                    + "&flashMessage=" + java.net.URLEncoder.encode(oMsg, "UTF-8"));
-            return;
-        }
-
-        if ("createPhoneOrder".equalsIgnoreCase(action)) {
-            long oid = orderService.createPhoneOrder(
-                    RequestUtil.getInt(req, "customerId", 1),
-                    userId,
-                    RequestUtil.getString(req, "receiverName", "Khách gọi hotline"),
-                    RequestUtil.getString(req, "receiverPhone", "0912345678"),
-                    RequestUtil.getString(req, "shippingAddress", "Hà Nội"),
-                    RequestUtil.getDouble(req, "subtotal", 390000),
-                    RequestUtil.getDouble(req, "shipFee", 30000),
-                    "Đơn đặt qua điện thoại (UC111)");
-            resp.sendRedirect(req.getContextPath() + "/orders?success=" + (oid > 0 ? "1" : "0"));
             return;
         }
 

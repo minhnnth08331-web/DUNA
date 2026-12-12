@@ -64,52 +64,6 @@ public class HumanResourceDAO extends BaseDAO {
         return executeUpdate(sql, positionName, positionName, baseSalary);
     }
 
-    // UC225: Them moi ca lam viec
-    public int uc225_addWorkShift(String shiftName, String startTime, String endTime) {
-        return executeUpdate("INSERT INTO work_shifts (shift_name, start_time, end_time) VALUES (?, ?, ?)",
-                shiftName, startTime, endTime);
-    }
-
-    // UC226: Phan ca lam viec cho nhan vien theo ngay
-    public int uc226_assignEmployeeShift(int employeeId, int shiftId, int storeId, String workDate) {
-        String sql = "IF NOT EXISTS (SELECT 1 FROM employee_shifts WHERE employee_id = ? AND shift_id = ? AND work_date = ?) "
-                + "INSERT INTO employee_shifts (employee_id, shift_id, store_id, work_date) VALUES (?, ?, ?, ?)";
-        return executeUpdate(sql, employeeId, shiftId, workDate, employeeId, shiftId, storeId, workDate);
-    }
-
-    // UC227: Xem lich phan ca cua cua hang theo tuan
-    public List<Map<String, Object>> uc227_getWeeklyShiftSchedule(int storeId, String fromDate, String toDate) {
-        String sql = "SELECT es.work_date, e.full_name, ws.shift_name, ws.start_time, ws.end_time "
-                + "FROM employee_shifts es JOIN employees e ON es.employee_id = e.employee_id "
-                + "JOIN work_shifts ws ON es.shift_id = ws.shift_id "
-                + "WHERE (? <= 0 OR es.store_id = ?) AND es.work_date BETWEEN ? AND ? ORDER BY es.work_date, ws.start_time";
-        return queryRows(sql, storeId, storeId, fromDate, toDate);
-    }
-
-    // UC228: Cham cong vao ca va danh dau di tre
-    public int uc228_checkIn(int employeeId, String workDate) {
-        String sql = "INSERT INTO attendance_records (employee_id, work_date, check_in, status) "
-                + "SELECT ?, ?, GETDATE(), CASE WHEN CAST(GETDATE() AS TIME) > '08:45' THEN 'LATE' ELSE 'PRESENT' END";
-        return executeUpdate(sql, employeeId, workDate);
-    }
-
-    // UC229: Cham cong ra ca va ghi nhan gio ket thuc
-    public int uc229_checkOut(int employeeId, String workDate) {
-        return executeUpdate("UPDATE attendance_records SET check_out = GETDATE() WHERE employee_id = ? AND work_date = ? AND check_out IS NULL",
-                employeeId, workDate);
-    }
-
-    // UC230: Bao cao cham cong thang
-    public List<Map<String, Object>> uc230_monthlyAttendanceReport(String fromDate, String toDate) {
-        String sql = "SELECT e.employee_code, e.full_name, "
-                + "SUM(CASE WHEN a.status = 'PRESENT' THEN 1 ELSE 0 END) AS present_days, "
-                + "SUM(CASE WHEN a.status = 'LATE' THEN 1 ELSE 0 END) AS late_days, "
-                + "SUM(CASE WHEN a.status = 'ABSENT' THEN 1 ELSE 0 END) AS absent_days "
-                + "FROM employees e LEFT JOIN attendance_records a ON e.employee_id = a.employee_id AND a.work_date BETWEEN ? AND ? "
-                + "GROUP BY e.employee_code, e.full_name";
-        return queryRows(sql, fromDate, toDate);
-    }
-
     // ==================== CLASSIC UI ADAPTERS (employee-management.jsp / employee-detail.jsp) ====================
 
     public int updatePasswordForEmployee(int empOrUserId, String passwordHash) {

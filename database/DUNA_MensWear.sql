@@ -1,6 +1,6 @@
 -- ============================================================================
 -- DUNA MEN'S WEAR - CƠ SỞ DỮ LIỆU BÁN HÀNG THỜI TRANG NAM (SQL Server / T-SQL)
--- Tổng số bảng: 83 | Nhóm chức năng: 10 module cốt lõi | 168 Use Case
+-- Tổng số bảng: 62 | Nhóm chức năng: 8 module cốt lõi | 124 Use Case
 -- Địa chỉ theo mô hình hành chính 2 cấp (tỉnh/thành phố -> xã/phường/đặc khu), không còn cấp quận/huyện
 -- Chạy toàn bộ file bằng SSMS hoặc sqlcmd. Bảng được sắp xếp theo thứ tự phụ thuộc khóa ngoại.
 -- ============================================================================
@@ -54,16 +54,6 @@ CREATE UNIQUE INDEX UX_users_phone ON users(phone) WHERE phone IS NOT NULL;
 CREATE INDEX IX_users_role_id ON users(role_id);
 
 GO
--- ---- [M08 - Vận chuyển & Địa lý] shipping_zones ----
--- Vùng giao hàng
-CREATE TABLE shipping_zones (
-    zone_id                  INT IDENTITY(1,1) NOT NULL,
-    zone_name                NVARCHAR(100) NOT NULL,
-    description              NVARCHAR(255) NULL,
-    CONSTRAINT PK_shipping_zones PRIMARY KEY (zone_id)
-);
-
-GO
 -- ---- [M08 - Vận chuyển & Địa lý] provinces ----
 -- Tỉnh / thành phố (34 đơn vị cấp tỉnh)
 CREATE TABLE provinces (
@@ -72,12 +62,8 @@ CREATE TABLE provinces (
     province_name            NVARCHAR(100) NOT NULL,
     zone_id                  INT NULL,
     CONSTRAINT PK_provinces PRIMARY KEY (province_id),
-    CONSTRAINT UQ_provinces_province_code UNIQUE (province_code),
-    CONSTRAINT FK_provinces_zone_id FOREIGN KEY (zone_id) REFERENCES shipping_zones(zone_id)
+    CONSTRAINT UQ_provinces_province_code UNIQUE (province_code)
 );
-
-GO
-CREATE INDEX IX_provinces_zone_id ON provinces(zone_id);
 
 GO
 -- ---- [M08 - Vận chuyển & Địa lý] wards ----
@@ -913,55 +899,6 @@ CREATE INDEX IX_order_cancellations_order_id ON order_cancellations(order_id);
 CREATE INDEX IX_order_cancellations_cancelled_by ON order_cancellations(cancelled_by);
 
 GO
--- ---- [M06 - Đơn hàng & Đổi trả] return_requests ----
--- Yêu cầu đổi / trả hàng
-CREATE TABLE return_requests (
-    return_id                INT IDENTITY(1,1) NOT NULL,
-    return_code              VARCHAR(20) NOT NULL,
-    order_id                 BIGINT NOT NULL,
-    customer_id              INT NULL,
-    request_type             VARCHAR(20) NOT NULL,
-    reason                   NVARCHAR(500) NOT NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_return_requests_status DEFAULT 'PENDING',
-    handled_by               INT NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_return_requests_created_at DEFAULT GETDATE(),
-    updated_at               DATETIME2(0) NULL,
-    CONSTRAINT PK_return_requests PRIMARY KEY (return_id),
-    CONSTRAINT UQ_return_requests_return_code UNIQUE (return_code),
-    CONSTRAINT FK_return_requests_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
-    CONSTRAINT FK_return_requests_customer_id FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
-    CONSTRAINT CK_return_requests_request_type CHECK (request_type IN ('RETURN', 'EXCHANGE')),
-    CONSTRAINT CK_return_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'RECEIVED', 'REFUNDED', 'COMPLETED')),
-    CONSTRAINT FK_return_requests_handled_by FOREIGN KEY (handled_by) REFERENCES users(user_id)
-);
-
-GO
-CREATE INDEX IX_return_requests_order_id ON return_requests(order_id);
-CREATE INDEX IX_return_requests_customer_id ON return_requests(customer_id);
-CREATE INDEX IX_return_requests_handled_by ON return_requests(handled_by);
-
-GO
--- ---- [M06 - Đơn hàng & Đổi trả] return_request_items ----
--- Chi tiết hàng đổi / trả
-CREATE TABLE return_request_items (
-    return_item_id           INT IDENTITY(1,1) NOT NULL,
-    return_id                INT NOT NULL,
-    order_item_id            BIGINT NOT NULL,
-    quantity                 INT NOT NULL,
-    exchange_variant_id      INT NULL,
-    condition_note           NVARCHAR(300) NULL,
-    CONSTRAINT PK_return_request_items PRIMARY KEY (return_item_id),
-    CONSTRAINT FK_return_request_items_return_id FOREIGN KEY (return_id) REFERENCES return_requests(return_id) ON DELETE CASCADE,
-    CONSTRAINT FK_return_request_items_order_item_id FOREIGN KEY (order_item_id) REFERENCES order_items(order_item_id),
-    CONSTRAINT FK_return_request_items_exchange_variant_id FOREIGN KEY (exchange_variant_id) REFERENCES product_variants(variant_id)
-);
-
-GO
-CREATE INDEX IX_return_request_items_return_id ON return_request_items(return_id);
-CREATE INDEX IX_return_request_items_order_item_id ON return_request_items(order_item_id);
-CREATE INDEX IX_return_request_items_exchange_variant_id ON return_request_items(exchange_variant_id);
-
-GO
 -- ---- [M07 - Thanh toán] payment_methods ----
 -- Phương thức thanh toán
 CREATE TABLE payment_methods (
@@ -998,31 +935,6 @@ CREATE INDEX IX_payments_order_id ON payments(order_id);
 CREATE INDEX IX_payments_method_id ON payments(method_id);
 
 GO
--- ---- [M06 - Đơn hàng & Đổi trả] refunds ----
--- Hoàn tiền
-CREATE TABLE refunds (
-    refund_id                INT IDENTITY(1,1) NOT NULL,
-    order_id                 BIGINT NOT NULL,
-    return_id                INT NULL,
-    payment_id               BIGINT NULL,
-    amount                   DECIMAL(18,0) NOT NULL,
-    refund_method            VARCHAR(20) NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_refunds_status DEFAULT 'PENDING',
-    processed_at             DATETIME2(0) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_refunds_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_refunds PRIMARY KEY (refund_id),
-    CONSTRAINT FK_refunds_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
-    CONSTRAINT FK_refunds_return_id FOREIGN KEY (return_id) REFERENCES return_requests(return_id),
-    CONSTRAINT FK_refunds_payment_id FOREIGN KEY (payment_id) REFERENCES payments(payment_id),
-    CONSTRAINT CK_refunds_status CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED'))
-);
-
-GO
-CREATE INDEX IX_refunds_order_id ON refunds(order_id);
-CREATE INDEX IX_refunds_return_id ON refunds(return_id);
-CREATE INDEX IX_refunds_payment_id ON refunds(payment_id);
-
-GO
 -- ---- [M06 - Đơn hàng & Đổi trả] invoices ----
 -- Hóa đơn bán hàng
 CREATE TABLE invoices (
@@ -1045,147 +957,6 @@ CREATE TABLE invoices (
 
 GO
 CREATE INDEX IX_invoices_order_id ON invoices(order_id);
-
-GO
--- ---- [M07 - Thanh toán] payment_transactions ----
--- Giao dịch cổng thanh toán (VNPay/MoMo)
-CREATE TABLE payment_transactions (
-    txn_id                   BIGINT IDENTITY(1,1) NOT NULL,
-    payment_id               BIGINT NOT NULL,
-    gateway                  VARCHAR(20) NOT NULL,
-    gateway_txn_no           VARCHAR(60) NULL,
-    response_code            VARCHAR(10) NULL,
-    amount                   DECIMAL(18,0) NOT NULL,
-    raw_response             NVARCHAR(MAX) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_payment_transactions_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_payment_transactions PRIMARY KEY (txn_id),
-    CONSTRAINT FK_payment_transactions_payment_id FOREIGN KEY (payment_id) REFERENCES payments(payment_id),
-    CONSTRAINT CK_payment_transactions_gateway CHECK (gateway IN ('VNPAY', 'MOMO', 'BANK', 'COD'))
-);
-
-GO
-CREATE INDEX IX_payment_transactions_payment_id ON payment_transactions(payment_id);
-
-GO
--- ---- [M08 - Vận chuyển & Địa lý] shipping_carriers ----
--- Đơn vị vận chuyển
-CREATE TABLE shipping_carriers (
-    carrier_id               INT IDENTITY(1,1) NOT NULL,
-    carrier_code             VARCHAR(20) NOT NULL,
-    carrier_name             NVARCHAR(100) NOT NULL,
-    api_endpoint             VARCHAR(300) NULL,
-    phone                    VARCHAR(15) NULL,
-    is_active                BIT NOT NULL CONSTRAINT DF_shipping_carriers_is_active DEFAULT 1,
-    CONSTRAINT PK_shipping_carriers PRIMARY KEY (carrier_id),
-    CONSTRAINT UQ_shipping_carriers_carrier_code UNIQUE (carrier_code)
-);
-
-GO
--- ---- [M07 - Thanh toán] cod_reconciliations ----
--- Đối soát COD với đơn vị vận chuyển
-CREATE TABLE cod_reconciliations (
-    reconciliation_id        INT IDENTITY(1,1) NOT NULL,
-    carrier_id               INT NOT NULL,
-    period_from              DATE NOT NULL,
-    period_to                DATE NOT NULL,
-    total_cod                DECIMAL(18,0) NOT NULL CONSTRAINT DF_cod_reconciliations_total_cod DEFAULT 0,
-    total_fee                DECIMAL(18,0) NOT NULL CONSTRAINT DF_cod_reconciliations_total_fee DEFAULT 0,
-    net_amount               DECIMAL(18,0) NOT NULL CONSTRAINT DF_cod_reconciliations_net_amount DEFAULT 0,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_cod_reconciliations_status DEFAULT 'PENDING',
-    reconciled_at            DATETIME2(0) NULL,
-    created_by               INT NULL,
-    CONSTRAINT PK_cod_reconciliations PRIMARY KEY (reconciliation_id),
-    CONSTRAINT FK_cod_reconciliations_carrier_id FOREIGN KEY (carrier_id) REFERENCES shipping_carriers(carrier_id),
-    CONSTRAINT CK_cod_reconciliations_status CHECK (status IN ('PENDING', 'RECONCILED')),
-    CONSTRAINT FK_cod_reconciliations_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
-);
-
-GO
-CREATE INDEX IX_cod_reconciliations_carrier_id ON cod_reconciliations(carrier_id);
-CREATE INDEX IX_cod_reconciliations_created_by ON cod_reconciliations(created_by);
-
-GO
--- ---- [M08 - Vận chuyển & Địa lý] shipping_methods ----
--- Dịch vụ vận chuyển
-CREATE TABLE shipping_methods (
-    shipping_method_id       INT IDENTITY(1,1) NOT NULL,
-    carrier_id               INT NOT NULL,
-    method_name              NVARCHAR(100) NOT NULL,
-    estimated_days_min       INT NULL,
-    estimated_days_max       INT NULL,
-    is_active                BIT NOT NULL CONSTRAINT DF_shipping_methods_is_active DEFAULT 1,
-    CONSTRAINT PK_shipping_methods PRIMARY KEY (shipping_method_id),
-    CONSTRAINT FK_shipping_methods_carrier_id FOREIGN KEY (carrier_id) REFERENCES shipping_carriers(carrier_id)
-);
-
-GO
-CREATE INDEX IX_shipping_methods_carrier_id ON shipping_methods(carrier_id);
-
-GO
--- ---- [M08 - Vận chuyển & Địa lý] shipping_fees ----
--- Bảng phí vận chuyển
-CREATE TABLE shipping_fees (
-    fee_id                   INT IDENTITY(1,1) NOT NULL,
-    shipping_method_id       INT NOT NULL,
-    zone_id                  INT NOT NULL,
-    min_weight_gram          INT NOT NULL CONSTRAINT DF_shipping_fees_min_weight_gram DEFAULT 0,
-    max_weight_gram          INT NULL,
-    base_fee                 DECIMAL(18,0) NOT NULL,
-    free_ship_threshold      DECIMAL(18,0) NULL,
-    CONSTRAINT PK_shipping_fees PRIMARY KEY (fee_id),
-    CONSTRAINT FK_shipping_fees_shipping_method_id FOREIGN KEY (shipping_method_id) REFERENCES shipping_methods(shipping_method_id),
-    CONSTRAINT FK_shipping_fees_zone_id FOREIGN KEY (zone_id) REFERENCES shipping_zones(zone_id)
-);
-
-GO
-CREATE INDEX IX_shipping_fees_shipping_method_id ON shipping_fees(shipping_method_id);
-CREATE INDEX IX_shipping_fees_zone_id ON shipping_fees(zone_id);
-
-GO
--- ---- [M08 - Vận chuyển & Địa lý] shipments ----
--- Vận đơn
-CREATE TABLE shipments (
-    shipment_id              BIGINT IDENTITY(1,1) NOT NULL,
-    order_id                 BIGINT NOT NULL,
-    carrier_id               INT NOT NULL,
-    shipping_method_id       INT NULL,
-    tracking_code            VARCHAR(60) NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_shipments_status DEFAULT 'CREATED',
-    shipping_fee             DECIMAL(18,0) NOT NULL CONSTRAINT DF_shipments_shipping_fee DEFAULT 0,
-    cod_amount               DECIMAL(18,0) NOT NULL CONSTRAINT DF_shipments_cod_amount DEFAULT 0,
-    weight_gram              INT NULL,
-    shipped_at               DATETIME2(0) NULL,
-    delivered_at             DATETIME2(0) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_shipments_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_shipments PRIMARY KEY (shipment_id),
-    CONSTRAINT FK_shipments_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id),
-    CONSTRAINT FK_shipments_carrier_id FOREIGN KEY (carrier_id) REFERENCES shipping_carriers(carrier_id),
-    CONSTRAINT FK_shipments_shipping_method_id FOREIGN KEY (shipping_method_id) REFERENCES shipping_methods(shipping_method_id),
-    CONSTRAINT CK_shipments_status CHECK (status IN ('CREATED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'FAILED', 'RETURNED'))
-);
-
-GO
-CREATE INDEX IX_shipments_order_id ON shipments(order_id);
-CREATE INDEX IX_shipments_carrier_id ON shipments(carrier_id);
-CREATE INDEX IX_shipments_shipping_method_id ON shipments(shipping_method_id);
-CREATE UNIQUE INDEX UX_shipments_tracking_code ON shipments(tracking_code) WHERE tracking_code IS NOT NULL;
-
-GO
--- ---- [M08 - Vận chuyển & Địa lý] shipment_tracking_events ----
--- Hành trình vận đơn
-CREATE TABLE shipment_tracking_events (
-    event_id                 BIGINT IDENTITY(1,1) NOT NULL,
-    shipment_id              BIGINT NOT NULL,
-    event_status             VARCHAR(30) NOT NULL,
-    event_location           NVARCHAR(200) NULL,
-    event_note               NVARCHAR(300) NULL,
-    event_time               DATETIME2(0) NOT NULL CONSTRAINT DF_shipment_tracking_events_event_time DEFAULT GETDATE(),
-    CONSTRAINT PK_shipment_tracking_events PRIMARY KEY (event_id),
-    CONSTRAINT FK_shipment_tracking_events_shipment_id FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
-);
-
-GO
-CREATE INDEX IX_shipment_tracking_events_shipment_id ON shipment_tracking_events(shipment_id);
 
 GO
 -- ---- [M09 - Khuyến mãi & Voucher] voucher_usages ----
@@ -1425,50 +1196,6 @@ CREATE TABLE message_logs (
 );
 
 GO
--- ---- [M14 - Cửa hàng & POS] pos_sessions ----
--- Ca bán hàng tại quầy
-CREATE TABLE pos_sessions (
-    pos_session_id           INT IDENTITY(1,1) NOT NULL,
-    store_id                 INT NOT NULL,
-    cashier_id               INT NOT NULL,
-    opening_cash             DECIMAL(18,0) NOT NULL CONSTRAINT DF_pos_sessions_opening_cash DEFAULT 0,
-    closing_cash             DECIMAL(18,0) NULL,
-    expected_cash            DECIMAL(18,0) NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_pos_sessions_status DEFAULT 'OPEN',
-    opened_at                DATETIME2(0) NOT NULL CONSTRAINT DF_pos_sessions_opened_at DEFAULT GETDATE(),
-    closed_at                DATETIME2(0) NULL,
-    CONSTRAINT PK_pos_sessions PRIMARY KEY (pos_session_id),
-    CONSTRAINT FK_pos_sessions_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id),
-    CONSTRAINT FK_pos_sessions_cashier_id FOREIGN KEY (cashier_id) REFERENCES users(user_id),
-    CONSTRAINT CK_pos_sessions_status CHECK (status IN ('OPEN', 'CLOSED'))
-);
-
-GO
-CREATE INDEX IX_pos_sessions_store_id ON pos_sessions(store_id);
-CREATE INDEX IX_pos_sessions_cashier_id ON pos_sessions(cashier_id);
-
-GO
--- ---- [M14 - Cửa hàng & POS] cash_drawer_transactions ----
--- Thu chi két tiền mặt
-CREATE TABLE cash_drawer_transactions (
-    drawer_txn_id            INT IDENTITY(1,1) NOT NULL,
-    pos_session_id           INT NOT NULL,
-    txn_type                 VARCHAR(20) NOT NULL,
-    amount                   DECIMAL(18,0) NOT NULL,
-    order_id                 BIGINT NULL,
-    note                     NVARCHAR(255) NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_cash_drawer_transactions_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_cash_drawer_transactions PRIMARY KEY (drawer_txn_id),
-    CONSTRAINT FK_cash_drawer_transactions_pos_session_id FOREIGN KEY (pos_session_id) REFERENCES pos_sessions(pos_session_id),
-    CONSTRAINT CK_cash_drawer_transactions_txn_type CHECK (txn_type IN ('SALE', 'CASH_IN', 'CASH_OUT', 'REFUND')),
-    CONSTRAINT FK_cash_drawer_transactions_order_id FOREIGN KEY (order_id) REFERENCES orders(order_id)
-);
-
-GO
-CREATE INDEX IX_cash_drawer_transactions_pos_session_id ON cash_drawer_transactions(pos_session_id);
-CREATE INDEX IX_cash_drawer_transactions_order_id ON cash_drawer_transactions(order_id);
-
-GO
 -- ---- [M15 - Nhân sự] departments ----
 -- Phòng ban
 CREATE TABLE departments (
@@ -1521,134 +1248,6 @@ CREATE INDEX IX_employees_user_id ON employees(user_id);
 CREATE INDEX IX_employees_department_id ON employees(department_id);
 CREATE INDEX IX_employees_position_id ON employees(position_id);
 CREATE INDEX IX_employees_store_id ON employees(store_id);
-
-GO
--- ---- [M15 - Nhân sự] work_shifts ----
--- Ca làm việc
-CREATE TABLE work_shifts (
-    shift_id                 INT IDENTITY(1,1) NOT NULL,
-    shift_name               NVARCHAR(50) NOT NULL,
-    start_time               TIME(0) NOT NULL,
-    end_time                 TIME(0) NOT NULL,
-    CONSTRAINT PK_work_shifts PRIMARY KEY (shift_id)
-);
-
-GO
--- ---- [M15 - Nhân sự] employee_shifts ----
--- Phân ca làm việc
-CREATE TABLE employee_shifts (
-    employee_shift_id        INT IDENTITY(1,1) NOT NULL,
-    employee_id              INT NOT NULL,
-    shift_id                 INT NOT NULL,
-    store_id                 INT NULL,
-    work_date                DATE NOT NULL,
-    CONSTRAINT PK_employee_shifts PRIMARY KEY (employee_shift_id),
-    CONSTRAINT UQ_employee_shifts_employee_id_shift_id_work_date UNIQUE (employee_id, shift_id, work_date),
-    CONSTRAINT FK_employee_shifts_employee_id FOREIGN KEY (employee_id) REFERENCES employees(employee_id),
-    CONSTRAINT FK_employee_shifts_shift_id FOREIGN KEY (shift_id) REFERENCES work_shifts(shift_id),
-    CONSTRAINT FK_employee_shifts_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id)
-);
-
-GO
-CREATE INDEX IX_employee_shifts_shift_id ON employee_shifts(shift_id);
-CREATE INDEX IX_employee_shifts_store_id ON employee_shifts(store_id);
-
-GO
--- ---- [M15 - Nhân sự] attendance_records ----
--- Chấm công
-CREATE TABLE attendance_records (
-    attendance_id            INT IDENTITY(1,1) NOT NULL,
-    employee_id              INT NOT NULL,
-    work_date                DATE NOT NULL,
-    check_in                 DATETIME2(0) NULL,
-    check_out                DATETIME2(0) NULL,
-    status                   VARCHAR(20) NOT NULL CONSTRAINT DF_attendance_records_status DEFAULT 'PRESENT',
-    CONSTRAINT PK_attendance_records PRIMARY KEY (attendance_id),
-    CONSTRAINT UQ_attendance_records_employee_id_work_date UNIQUE (employee_id, work_date),
-    CONSTRAINT FK_attendance_records_employee_id FOREIGN KEY (employee_id) REFERENCES employees(employee_id),
-    CONSTRAINT CK_attendance_records_status CHECK (status IN ('PRESENT', 'LATE', 'ABSENT', 'LEAVE'))
-);
-
-GO
--- ---- [M16 - Tài chính & Báo cáo] expense_categories ----
--- Loại chi phí
-CREATE TABLE expense_categories (
-    expense_category_id      INT IDENTITY(1,1) NOT NULL,
-    category_name            NVARCHAR(100) NOT NULL,
-    CONSTRAINT PK_expense_categories PRIMARY KEY (expense_category_id)
-);
-
-GO
--- ---- [M16 - Tài chính & Báo cáo] expenses ----
--- Chi phí vận hành
-CREATE TABLE expenses (
-    expense_id               INT IDENTITY(1,1) NOT NULL,
-    expense_category_id      INT NOT NULL,
-    store_id                 INT NULL,
-    amount                   DECIMAL(18,0) NOT NULL,
-    expense_date             DATE NOT NULL,
-    description              NVARCHAR(300) NULL,
-    created_by               INT NULL,
-    created_at               DATETIME2(0) NOT NULL CONSTRAINT DF_expenses_created_at DEFAULT GETDATE(),
-    CONSTRAINT PK_expenses PRIMARY KEY (expense_id),
-    CONSTRAINT FK_expenses_expense_category_id FOREIGN KEY (expense_category_id) REFERENCES expense_categories(expense_category_id),
-    CONSTRAINT FK_expenses_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id),
-    CONSTRAINT FK_expenses_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
-);
-
-GO
-CREATE INDEX IX_expenses_expense_category_id ON expenses(expense_category_id);
-CREATE INDEX IX_expenses_store_id ON expenses(store_id);
-CREATE INDEX IX_expenses_created_by ON expenses(created_by);
-
-GO
--- ---- [M16 - Tài chính & Báo cáo] daily_sales_summaries ----
--- Tổng hợp doanh thu theo ngày
-CREATE TABLE daily_sales_summaries (
-    summary_id               INT IDENTITY(1,1) NOT NULL,
-    summary_date             DATE NOT NULL,
-    store_id                 INT NULL,
-    channel                  VARCHAR(20) NOT NULL,
-    total_orders             INT NOT NULL CONSTRAINT DF_daily_sales_summaries_total_orders DEFAULT 0,
-    total_revenue            DECIMAL(18,0) NOT NULL CONSTRAINT DF_daily_sales_summaries_total_revenue DEFAULT 0,
-    total_cost               DECIMAL(18,0) NOT NULL CONSTRAINT DF_daily_sales_summaries_total_cost DEFAULT 0,
-    total_discount           DECIMAL(18,0) NOT NULL CONSTRAINT DF_daily_sales_summaries_total_discount DEFAULT 0,
-    total_refund             DECIMAL(18,0) NOT NULL CONSTRAINT DF_daily_sales_summaries_total_refund DEFAULT 0,
-    CONSTRAINT PK_daily_sales_summaries PRIMARY KEY (summary_id),
-    CONSTRAINT UQ_daily_sales_summaries_summary_date_channel_store_id UNIQUE (summary_date, channel, store_id),
-    CONSTRAINT FK_daily_sales_summaries_store_id FOREIGN KEY (store_id) REFERENCES stores(store_id)
-);
-
-GO
-CREATE INDEX IX_daily_sales_summaries_store_id ON daily_sales_summaries(store_id);
-
-GO
--- ---- [M17 - Hệ thống] system_settings ----
--- Cấu hình hệ thống
-CREATE TABLE system_settings (
-    setting_id               INT IDENTITY(1,1) NOT NULL,
-    setting_key              VARCHAR(100) NOT NULL,
-    setting_value            NVARCHAR(MAX) NULL,
-    description              NVARCHAR(255) NULL,
-    updated_at               DATETIME2(0) NOT NULL CONSTRAINT DF_system_settings_updated_at DEFAULT GETDATE(),
-    CONSTRAINT PK_system_settings PRIMARY KEY (setting_id),
-    CONSTRAINT UQ_system_settings_setting_key UNIQUE (setting_key)
-);
-
-GO
--- ---- [M17 - Hệ thống] scheduled_jobs ----
--- Công việc chạy ngầm theo lịch
-CREATE TABLE scheduled_jobs (
-    job_id                   INT IDENTITY(1,1) NOT NULL,
-    job_name                 NVARCHAR(100) NOT NULL,
-    cron_expression          VARCHAR(50) NOT NULL,
-    is_enabled               BIT NOT NULL CONSTRAINT DF_scheduled_jobs_is_enabled DEFAULT 1,
-    last_run_at              DATETIME2(0) NULL,
-    next_run_at              DATETIME2(0) NULL,
-    last_status              VARCHAR(20) NULL,
-    CONSTRAINT PK_scheduled_jobs PRIMARY KEY (job_id),
-    CONSTRAINT UQ_scheduled_jobs_job_name UNIQUE (job_name)
-);
 
 GO
 -- ============================================================================
@@ -2389,13 +1988,6 @@ INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_n
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (604, 'bach@duna.vn', '0918442004', '2f005e42a17da46ec51ba6f11d725e60788931a1dadd33d9cb85084fb32bb166', N'Lê Minh Bách', NULL, 3, 'ACTIVE', 1, NULL, '2026-11-17 17:27:25.000', NULL);
 INSERT INTO [dbo].[users] ([user_id], [email], [phone], [password_hash], [full_name], [avatar_url], [role_id], [status], [email_verified], [last_login_at], [created_at], [updated_at]) VALUES (605, 'an@duna.vn', '0918490005', '2f005e42a17da46ec51ba6f11d725e60788931a1dadd33d9cb85084fb32bb166', N'Nguyễn Kiều An', NULL, 3, 'ACTIVE', 1, NULL, '2026-11-17 17:27:25.000', NULL);
 SET IDENTITY_INSERT [dbo].[users] OFF;
-
-GO
--- ---- Data: shipping_zones (2 rows) ----
-SET IDENTITY_INSERT [dbo].[shipping_zones] ON;
-INSERT INTO [dbo].[shipping_zones] ([zone_id], [zone_name], [description]) VALUES (1, N'Nội thành', N'Hà Nội và TP. Hồ Chí Minh');
-INSERT INTO [dbo].[shipping_zones] ([zone_id], [zone_name], [description]) VALUES (2, N'Ná»™i thÃ nh', N'HÃ  Ná»™i vÃ  TP. Há»“ ChÃ­ Minh');
-SET IDENTITY_INSERT [dbo].[shipping_zones] OFF;
 
 GO
 -- ---- Data: provinces (1 rows) ----
@@ -9270,21 +8862,6 @@ INSERT INTO [dbo].[employees] ([employee_id], [employee_code], [user_id], [full_
 SET IDENTITY_INSERT [dbo].[employees] OFF;
 
 GO
--- ---- Data: work_shifts (3 rows) ----
-SET IDENTITY_INSERT [dbo].[work_shifts] ON;
-INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_time]) VALUES (1, N'Ca Sáng', '08:30:00', '13:30:00');
-INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_time]) VALUES (2, N'Ca Chiều', '13:30:00', '18:30:00');
-INSERT INTO [dbo].[work_shifts] ([shift_id], [shift_name], [start_time], [end_time]) VALUES (3, N'Ca Tối', '18:00:00', '22:00:00');
-SET IDENTITY_INSERT [dbo].[work_shifts] OFF;
-
-GO
--- ---- Data: system_settings (2 rows) ----
-SET IDENTITY_INSERT [dbo].[system_settings] ON;
-INSERT INTO [dbo].[system_settings] ([setting_id], [setting_key], [setting_value], [description], [updated_at]) VALUES (1, 'VAT_RATE', N'0', N'Thuế suất VAT mặc định (%)', '2026-11-17 09:32:46.000');
-INSERT INTO [dbo].[system_settings] ([setting_id], [setting_key], [setting_value], [description], [updated_at]) VALUES (2, 'FREE_SHIP_THRESHOLD', N'500000', N'Ngưỡng đơn hàng được miễn phí vận chuyển (VNĐ)', '2026-11-17 09:32:46.000');
-SET IDENTITY_INSERT [dbo].[system_settings] OFF;
-
-GO
 -- ============================================================================
 -- SEED DATA CHO 16 BẢNG MỚI & CÁC BẢNG HỖ TRỢ USE CASE NHÓM 6
 -- ============================================================================
@@ -9313,21 +8890,6 @@ BEGIN
 END
 
 GO
-IF NOT EXISTS (SELECT 1 FROM return_requests)
-BEGIN
-    DECLARE @oid BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
-    DECLARE @oiid BIGINT = (SELECT TOP 1 order_item_id FROM order_items WHERE order_id = @oid);
-    DECLARE @vid INT = (SELECT TOP 1 variant_id FROM product_variants WHERE variant_id > 1 ORDER BY variant_id ASC);
-    INSERT INTO return_requests (return_code, order_id, customer_id, request_type, reason, status, handled_by) VALUES
-        ('RET-202611-01', @oid, 1, 'EXCHANGE', N'Khách muốn đổi sang size L rộng hơn', 'APPROVED', 1),
-        ('RET-202611-02', @oid, 2, 'RETURN', N'Áo bị lỗi chỉ vai nhẹ khi nhận hàng', 'PENDING', 1);
-    DECLARE @rid INT = (SELECT TOP 1 return_id FROM return_requests ORDER BY return_id ASC);
-    IF @oiid IS NOT NULL AND @vid IS NOT NULL
-        INSERT INTO return_request_items (return_id, order_item_id, quantity, exchange_variant_id, condition_note)
-        VALUES (@rid, @oiid, 1, @vid, N'Còn nguyên tem mác DUNA');
-END
-
-GO
 IF NOT EXISTS (SELECT 1 FROM order_status_histories)
 BEGIN
     DECLARE @oid2 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
@@ -9336,29 +8898,11 @@ BEGIN
 END
 
 GO
-IF NOT EXISTS (SELECT 1 FROM refunds)
-BEGIN
-    DECLARE @oid3 BIGINT = (SELECT TOP 1 order_id FROM orders ORDER BY order_id ASC);
-    DECLARE @rid2 INT = (SELECT TOP 1 return_id FROM return_requests ORDER BY return_id ASC);
-    DECLARE @pid3 BIGINT = (SELECT TOP 1 payment_id FROM payments ORDER BY payment_id ASC);
-    INSERT INTO refunds (order_id, return_id, payment_id, amount, refund_method, status, processed_at)
-    VALUES (@oid3, @rid2, @pid3, 150000, 'BANK_TRANSFER', 'COMPLETED', GETDATE());
-END
-
-GO
 IF NOT EXISTS (SELECT 1 FROM audit_logs)
 BEGIN
     INSERT INTO audit_logs (user_id, action, entity_name, entity_id, old_value, new_value, ip_address) VALUES
         (1, 'UPDATE_PRICE', 'products', '1', N'350000', N'370000', '127.0.0.1'),
         (2, 'APPROVE_VOUCHER', 'vouchers', '1', N'0', N'1', '127.0.0.1');
-END
-
-GO
-IF NOT EXISTS (SELECT 1 FROM daily_sales_summaries)
-BEGIN
-    INSERT INTO daily_sales_summaries (summary_date, store_id, channel, total_orders, total_revenue, total_cost, total_discount, total_refund) VALUES
-        (CAST(DATEADD(DAY, -1, GETDATE()) AS DATE), 1, 'POS', 18, 12500000, 7400000, 450000, 0),
-        (CAST(GETDATE() AS DATE), 1, 'POS', 12, 8600000, 5100000, 200000, 150000);
 END
 
 GO
@@ -9406,16 +8950,6 @@ GO
 -- Chuẩn hóa trạng thái PACKING -> CONFIRMED (bỏ bước đóng gói)
 IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL
     UPDATE dbo.orders SET status = 'CONFIRMED', updated_at = GETDATE() WHERE status = 'PACKING';
-GO
-
--- Tắt VAT trên toàn hệ thống (VAT_RATE = 0%)
-IF OBJECT_ID('dbo.system_settings', 'U') IS NOT NULL
-BEGIN
-    IF EXISTS (SELECT 1 FROM dbo.system_settings WHERE setting_key = 'VAT_RATE')
-        UPDATE dbo.system_settings SET setting_value = '0' WHERE setting_key = 'VAT_RATE';
-    ELSE
-        INSERT INTO dbo.system_settings (setting_key, setting_value, description) VALUES ('VAT_RATE', '0', N'Thuế VAT mặc định (%)');
-END
 GO
 
 -- Xóa toàn bộ Phụ kiện (DUNA chỉ bán quần áo nam) an toàn khóa ngoại
@@ -9467,8 +9001,6 @@ BEGIN TRY
         ELSE
             DELETE FROM dbo.order_items WHERE variant_id IN (SELECT variant_id FROM @accVars);
 
-        IF OBJECT_ID('dbo.return_request_items', 'U') IS NOT NULL
-            UPDATE dbo.return_request_items SET exchange_variant_id = NULL WHERE exchange_variant_id IN (SELECT variant_id FROM @accVars);
         IF OBJECT_ID('dbo.cart_items', 'U') IS NOT NULL DELETE FROM dbo.cart_items WHERE variant_id IN (SELECT variant_id FROM @accVars);
         IF OBJECT_ID('dbo.flash_sale_items', 'U') IS NOT NULL DELETE FROM dbo.flash_sale_items WHERE variant_id IN (SELECT variant_id FROM @accVars);
         IF OBJECT_ID('dbo.goods_receipt_items', 'U') IS NOT NULL DELETE FROM dbo.goods_receipt_items WHERE variant_id IN (SELECT variant_id FROM @accVars);

@@ -303,19 +303,15 @@
 
                     <!-- Chuyển khoản Section (QR Code) -->
                     <div id="bankSection" class="qr-section" style="margin-bottom: 16px;">
-                        <div style="font-weight: 500; font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between;">
+                        <div style="font-weight: 500; font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                             <span>Ngân hàng thụ hưởng</span>
-                            <span>Quét QR DUNA</span>
+                            <span style="color: var(--positive); font-weight: 600;">SePay Auto-Check</span>
                         </div>
-                        <div class="qr-bank-list">
-                            <button type="button" class="qr-bank-btn active" onclick="selectBank(this,'VCB','Vietcombank')" data-bank="VCB">VCB</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'TCB','Techcombank')" data-bank="TCB">TCB</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'MB','MB Bank')" data-bank="MB">MB</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'BIDV','BIDV')" data-bank="BIDV">BIDV</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'VTB','VietinBank')" data-bank="VTB">Vietin</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'ACB','ACB')" data-bank="ACB">ACB</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'MOMO','MoMo')" data-bank="MOMO">MoMo</button>
-                            <button type="button" class="qr-bank-btn" onclick="selectBank(this,'ZALOPAY','ZaloPay')" data-bank="ZALOPAY">ZaloPay</button>
+                        <div class="qr-bank-list" style="grid-template-columns: 1fr;">
+                            <button type="button" class="qr-bank-btn active" onclick="selectBank(this,'MB','MB Bank')" data-bank="MB" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;">
+                                <span><strong>MB Bank</strong> &bull; <span class="font-mono">0865006150</span></span>
+                                <span style="font-size:11px;opacity:0.85;">NGUYEN NGOC MINH</span>
+                            </button>
                         </div>
                         <div style="display: flex; gap: 12px; align-items: stretch;">
                             <div class="qr-img-wrap" id="qrImgWrap">
@@ -326,9 +322,10 @@
                             </div>
                             <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
                                 <div id="qrStatusContainer" style="padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 12px; font-weight: 500;">
-                                    <span id="qrStatusText">Chờ khách quét và xác nhận</span>
+                                    <span id="qrStatusText">Chờ khách quét VietQR &amp; hệ thống tự nhận...</span>
                                     <div id="qrCountdownWrap" style="display:none; margin-top:4px; font-size:11.5px; color:var(--warning);">
-                                        Hiệu lực QR: <strong id="qrCountdownText" class="font-mono">03:00</strong>
+                                        Hiệu lực QR: <strong id="qrCountdownText" class="font-mono">05:00</strong>
+                                        &bull; <button type="button" class="btn btn-outline btn-sm" style="height:20px;padding:0 6px;font-size:11px;" onclick="forceCheckQRPayment()">Kiểm tra ngay</button>
                                         &bull; <button type="button" class="btn btn-outline btn-sm" style="height:20px;padding:0 6px;font-size:11px;" onclick="calculateTotals()">Tạo lại QR</button>
                                     </div>
                                 </div>
@@ -919,7 +916,7 @@ var currentDiscountPct = 0;
 var VAT_PCT = 0;
 var selectedKH = null;
 var currentPayMethod = 'cash';
-var selectedBank = 'VCB';
+var selectedBank = 'MB';
 var appliedVoucherCode = '';
 var appliedVoucherAmount = 0;
 var appliedVoucherMinOrder = 0;
@@ -1965,14 +1962,7 @@ function selectPayMethod(method) {
 }
 
 var bankInfo = {
-    VCB:   {name:'Vietcombank', account:'1234567890', owner:'DUNA MEN WEAR', guide:'STK: <b>1234567890</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>Vietcombank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    TCB:   {name:'Techcombank', account:'19031234567890', owner:'DUNA MEN WEAR', guide:'STK: <b>19031234567890</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>Techcombank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    MB:    {name:'MB Bank', account:'0865006150', owner:'DUNA MENS WEAR', guide:'STK: <b>0865006150</b><br>Chủ TK: <b>DUNA MENS WEAR</b><br>Ngân hàng: <b>MB Bank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    BIDV:  {name:'BIDV', account:'31410001234567', owner:'DUNA MEN WEAR', guide:'STK: <b>31410001234567</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>BIDV</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    VTB:   {name:'VietinBank', account:'102000123456789', owner:'DUNA MEN WEAR', guide:'STK: <b>102000123456789</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>VietinBank</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    ACB:   {name:'ACB', account:'333999888777', owner:'DUNA MEN WEAR', guide:'STK: <b>333999888777</b><br>Chủ TK: <b>DUNA MEN WEAR</b><br>Ngân hàng: <b>ACB</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    MOMO:  {name:'MoMo', account:'0988888888', owner:'DUNA MEN WEAR', guide:'Số điện thoại MoMo: <b>0988.888.888</b><br>Tên TK: <b>DUNA MEN WEAR</b><br>Nội dung: <b>DUNA - Tên KH</b>'},
-    ZALOPAY:{name:'ZaloPay', account:'0988888888', owner:'DUNA MEN WEAR', guide:'Số điện thoại ZaloPay: <b>0988.888.888</b><br>Tên TK: <b>DUNA MEN WEAR</b><br>Nội dung: <b>DUNA - Tên KH</b>'}
+    MB: {name:'MB Bank', account:'0865006150', owner:'NGUYEN NGOC MINH', guide:'STK: <b>0865006150</b><br>Chủ TK: <b>NGUYEN NGOC MINH</b><br>Ngân hàng: <b>MB Bank</b>'}
 };
 
 function selectBank(el, code, name) {
@@ -2032,17 +2022,20 @@ function updateQR(amount) {
                 };
                 img.src = data.vietQrUrl || fallbackQrUrl;
                 
-                var guideHtml = info.guide;
+                var guideHtml = 'STK: <b class="font-mono">' + escHtml(data.accountNumber || info.account) + '</b>'
+                    + '<br>Chủ TK: <b>' + escHtml(data.accountName || info.owner) + '</b>'
+                    + '<br>Ngân hàng: <b>' + escHtml(data.bank || bankName) + '</b>';
                 if (data.orderRef) {
-                    guideHtml += '<br>Nội dung CK: <b class="font-mono">' + escHtml(data.orderRef) + '</b>';
-                }
-                if (data.lanIP) {
-                    guideHtml += '<br><span style="color:var(--color-success);font-weight:700">Mạng nội bộ IP: ' + data.lanIP + '</span>';
+                    guideHtml += '<br>Nội dung CK: <b class="font-mono" style="color:var(--brand-accent);">' + escHtml(data.orderRef) + '</b>';
                 }
                 document.getElementById('bankGuide').innerHTML = guideHtml;
-                _qrRemainingSec = Number(data.ttlSeconds || 180);
-                startQRCountdownDisplay();
+                var boxEl = document.getElementById('qrStatusContainer');
+                if (boxEl) { boxEl.style.background = 'var(--surface)'; boxEl.style.borderColor = 'var(--border)'; }
+                var stTextEl = document.getElementById('qrStatusText');
+                if (stTextEl) stTextEl.textContent = "Chờ khách quét VietQR & hệ thống tự nhận...";
                 if (typeof startQRPolling === 'function') startQRPolling(data.token);
+                _qrRemainingSec = Number(data.ttlSeconds || 300);
+                startQRCountdownDisplay();
             }
         })
         .catch(function(e) {
@@ -2069,7 +2062,7 @@ function startQRCountdownDisplay() {
             _qrCountdownTimer = null;
             if (currentPayMethod === 'bank' && _lastQrAmount > 0 && cart.length > 0) {
                 var stEl = document.getElementById('qrStatusText');
-                if (stEl) stEl.textContent = "Mã QR đã hết hạn (180s). Đang tạo lại mã QR mới...";
+                if (stEl) stEl.textContent = "Mã QR đã hết hạn. Đang tạo lại mã QR mới...";
                 updateQR(_lastQrAmount);
             }
         }
@@ -2529,31 +2522,59 @@ function applyVoucher(isRevalidate) {
 
 var currentQRToken = '';
 var qrPollingInterval = null;
+var _qrConfirmedSubmitting = false;
+
+function handleQRCheckResponse(data, isManualCheck) {
+    if (!data) return;
+    if (data.status === 'CONFIRMED') {
+        if (_qrConfirmedSubmitting) return;
+        _qrConfirmedSubmitting = true;
+        stopQRPolling();
+        var stEl = document.getElementById('qrStatusText');
+        if (stEl) {
+            stEl.textContent = data.paidBy === 'SEPAY'
+                ? "Đã nhận chuyển khoản qua SePay! Đang tự động hoàn tất & in hóa đơn..."
+                : "Khách hàng đã xác nhận thanh toán. Đang tự động hoàn tất...";
+        }
+        var boxEl = document.getElementById('qrStatusContainer');
+        if (boxEl) { boxEl.style.background = "var(--positive-bg)"; boxEl.style.borderColor = "var(--positive)"; }
+
+        setTimeout(function() {
+            submitInvoiceBank(data.sepayRef || data.orderRef || '');
+        }, 700);
+    } else if (data.status === 'EXPIRED' && currentPayMethod === 'bank' && _lastQrAmount > 0 && cart.length > 0) {
+        var stEl = document.getElementById('qrStatusText');
+        if (stEl) stEl.textContent = "Mã QR đã hết hạn. Đang tạo lại mã QR mới...";
+        updateQR(_lastQrAmount);
+    } else if (isManualCheck) {
+        var stEl = document.getElementById('qrStatusText');
+        if (stEl) stEl.textContent = "Chưa thấy tiền vào tài khoản. Hệ thống vẫn đang tự động kiểm tra...";
+    }
+    if (typeof data.remainingSeconds === 'number' && data.remainingSeconds >= 0) {
+        _qrRemainingSec = data.remainingSeconds;
+    }
+}
+
+function forceCheckQRPayment() {
+    if (!currentQRToken || _qrConfirmedSubmitting) return;
+    var stEl = document.getElementById('qrStatusText');
+    if (stEl) stEl.textContent = "Đang kiểm tra giao dịch trên SePay...";
+    fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=check&force=1&token=" + encodeURIComponent(currentQRToken))
+        .then(function(r) { return r.json(); })
+        .then(function(data) { handleQRCheckResponse(data, true); })
+        .catch(function(e) { console.log('QR Force Check Error:', e); });
+}
 
 function startQRPolling(token) {
     stopQRPolling();
+    _qrConfirmedSubmitting = false;
     currentQRToken = token;
     qrPollingInterval = setInterval(function() {
-        if (!currentQRToken) return;
-        fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=check&token=" + currentQRToken)
+        if (!currentQRToken || _qrConfirmedSubmitting) return;
+        fetch("${pageContext.request.contextPath}/QRConfirmServlet?action=check&token=" + encodeURIComponent(currentQRToken))
             .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data && data.status === 'CONFIRMED') {
-                    stopQRPolling();
-                    var stEl = document.getElementById('qrStatusText');
-                    if (stEl) stEl.textContent = "Khách hàng đã xác nhận từ điện thoại. Đang tự động hoàn tất...";
-                    var boxEl = document.getElementById('qrStatusContainer');
-                    if (boxEl) { boxEl.style.background = "var(--color-bg-subtle)"; boxEl.style.borderColor = "var(--color-success)"; }
-                    
-                    setTimeout(function() {
-                        submitInvoiceBank();
-                    }, 800);
-                } else if (data && data.status === 'EXPIRED' && currentPayMethod === 'bank' && _lastQrAmount > 0 && cart.length > 0) {
-                    var stEl = document.getElementById('qrStatusText');
-                    if (stEl) stEl.textContent = "Mã QR đã hết hạn (180s). Đang tạo lại...";
-                    updateQR(_lastQrAmount);
-                }
-            }).catch(function(e) { console.log('QR Check Error:', e); });
+            .then(function(data) { handleQRCheckResponse(data, false); })
+            .catch(function(e) { console.log('QR Check Error:', e); });
     }, 1500);
 }
 
@@ -2563,7 +2584,7 @@ function stopQRPolling() {
     currentQRToken = '';
 }
 
-function submitInvoiceBank() {
+function submitInvoiceBank(sepayRef) {
     if (!cart.length) { alert('Giỏ hàng trống!'); return; }
     var subtotal = cart.reduce(function(t,i){return t+i.gia*i.qty},0);
     var disc = Math.round(subtotal * currentDiscountPct / 100);
@@ -2577,7 +2598,9 @@ function submitInvoiceBank() {
     document.getElementById('vatAmountPost').value = vat;
     document.getElementById('customerPaidPost').value = grand;
     document.getElementById('thanhToanPost').value = 'Chuyển khoản';
-    document.getElementById('orderNotePost').value = 'Bán hàng tại quầy';
+    document.getElementById('orderNotePost').value = sepayRef
+        ? ('Bán hàng tại quầy (SePay QR: ' + sepayRef + ')')
+        : 'Bán hàng tại quầy';
     document.getElementById('invoiceTypePost').value = 'paid';
     document.getElementById('invoiceForm').submit();
 }

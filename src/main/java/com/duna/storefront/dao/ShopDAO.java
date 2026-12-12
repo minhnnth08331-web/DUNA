@@ -2,6 +2,7 @@ package com.duna.storefront.dao;
 
 import com.duna.common.util.BaseDAO;
 import com.duna.tv2_nguyen_duc_anh.dao.OrderDAO;
+import com.duna.tv3_le_minh_bach.controller.QRConfirmServlet;
 import com.duna.tv3_le_minh_bach.dao.PromotionVoucherDAO;
 
 import java.util.ArrayList;
@@ -288,6 +289,14 @@ public class ShopDAO extends BaseDAO {
                                              String receiverPhone, String shippingAddress,
                                              String voucherCode, String payMethod, boolean qrPaidConfirmed,
                                              String note, Map<Integer, Integer> cartQtyMap) {
+        return placeWebOrder(userId, customerId, receiverName, receiverPhone, shippingAddress,
+                voucherCode, payMethod, qrPaidConfirmed, "", note, cartQtyMap);
+    }
+
+    public Map<String, Object> placeWebOrder(int userId, Integer customerId, String receiverName,
+                                             String receiverPhone, String shippingAddress,
+                                             String voucherCode, String payMethod, boolean qrPaidConfirmed,
+                                             String qrToken, String note, Map<Integer, Integer> cartQtyMap) {
         Map<String, Object> result = new LinkedHashMap<>();
         if (cartQtyMap == null || cartQtyMap.isEmpty()) {
             result.put("ok", Boolean.FALSE);
@@ -374,7 +383,19 @@ public class ShopDAO extends BaseDAO {
 
         String orderCode = orderDAO.uc109_generateNextOrderCode();
         boolean isQr = "QR".equalsIgnoreCase(payMethod) || "VIETQR".equalsIgnoreCase(payMethod);
-        boolean isPaid = isQr && qrPaidConfirmed;
+        boolean isPaid = false;
+        String paymentTxRef = null;
+        if (isQr) {
+            Map<String, Object> verifiedToken = QRConfirmServlet.verifyAndConsumeWebOrderToken(qrToken, totalAmount);
+            if (verifiedToken == null) {
+                result.put("ok", Boolean.FALSE);
+                result.put("message", "Chưa ghi nhận giao dịch chuyển khoản VietQR khớp số tiền từ ngân hàng. Vui lòng quét mã QR và chờ hệ thống tự nhận thanh toán.");
+                return result;
+            }
+            isPaid = true;
+            String rawSepayRef = verifiedToken.get("sepayRef") != null ? String.valueOf(verifiedToken.get("sepayRef")).trim() : "";
+            paymentTxRef = rawSepayRef.isEmpty() ? null : (rawSepayRef.length() > 60 ? rawSepayRef.substring(0, 60) : rawSepayRef);
+        }
         String finalPayStatus = isPaid ? "PAID" : "UNPAID";
         String finalNote = (note == null ? "" : note.trim());
         if (isQr) {
@@ -423,9 +444,10 @@ public class ShopDAO extends BaseDAO {
 
         String methodCode = isQr ? "VIETQR" : "COD";
         if (isPaid) {
+            String finalTxRef = (paymentTxRef != null && !paymentTxRef.isEmpty()) ? paymentTxRef : ("QR-" + orderCode);
             executeUpdate("INSERT INTO payments (order_id, method_id, amount, status, transaction_ref, paid_at) "
                             + "SELECT ?, method_id, ?, 'SUCCESS', ?, GETDATE() FROM payment_methods WHERE method_code = ?",
-                    orderId, totalAmount, "QR-" + orderCode, methodCode);
+                    orderId, totalAmount, finalTxRef, methodCode);
         } else {
             executeUpdate("INSERT INTO payments (order_id, method_id, amount, status, transaction_ref) "
                             + "SELECT ?, method_id, ?, 'PENDING', ? FROM payment_methods WHERE method_code = ?",

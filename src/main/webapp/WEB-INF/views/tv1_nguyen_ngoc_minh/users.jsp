@@ -57,10 +57,6 @@
            class="duna-tab ${activeUc == 'UC010' || activeUc == 'UC011' || activeUc == 'UC012' || activeUc == 'UC071' || activeUc == 'UC076' || activeUc == 'UC077' || activeUc == 'UC084' || activeUc == 'UC085' || activeUc == 'UC086' || activeUc == 'UC087' || activeUc == 'UC088' ? 'active' : ''}">
             Danh sách Tài khoản
         </a>
-        <a href="${pageContext.request.contextPath}/users?uc=UC064"
-           class="duna-tab ${activeUc == 'UC064' || activeUc == 'UC065' || activeUc == 'UC066' || activeUc == 'UC067' ? 'active' : ''}">
-            Xác thực &amp; Phiên đăng nhập
-        </a>
         <a href="${pageContext.request.contextPath}/users?uc=UC079"
            class="duna-tab ${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083' ? 'active' : ''}">
             Sổ địa chỉ nhận hàng
@@ -81,7 +77,6 @@
 
     <!-- Thanh lọc riêng theo từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC064' || activeUc == 'UC065' || activeUc == 'UC066' || activeUc == 'UC067'}"></c:when>
         <c:when test="${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083'}">
             <div class="toolbar-section" style="margin-bottom:14px;">
                 <form method="get" action="${pageContext.request.contextPath}/users" class="filter-form" style="width:100%;">
@@ -145,93 +140,6 @@
 
     <!-- Nội dung chính từng Tab -->
     <c:choose>
-        <c:when test="${activeUc == 'UC064' || activeUc == 'UC065' || activeUc == 'UC066' || activeUc == 'UC067'}">
-            <c:if test="${not empty authFlashResult}">
-                <div class="alert ${fn:startsWith(authFlashResult, 'OK|') ? 'alert-success' : 'alert-danger'}" style="margin-bottom:14px;">
-                    <c:out value="${fn:substringAfter(authFlashResult, '|')}"/>
-                </div>
-            </c:if>
-            <div class="duna-section-grid">
-                <div class="duna-card">
-                    <h3 class="duna-card-title">Kiểm thử Đăng nhập SHA-256</h3>
-                    <p class="duna-card-sub">Kiểm tra Email/SĐT + mật khẩu băm SHA-256 trực tiếp trên DB mà không làm mất phiên hiện tại.</p>
-                    <form method="post" action="${pageContext.request.contextPath}/users">
-                        <input type="hidden" name="action" value="verifyAuthLogin">
-                        <div class="duna-field">
-                            <label class="form-label">Email hoặc SĐT</label>
-                            <input type="text" name="loginId" class="form-control" value="admin@duna.vn" placeholder="Email hoặc SĐT" required>
-                        </div>
-                        <div class="duna-field">
-                            <label class="form-label">Mật khẩu kiểm thử</label>
-                            <input type="password" name="password" class="form-control" placeholder="VD: Admin123" required>
-                        </div>
-                        <label class="duna-inline-check"><input type="checkbox" name="rememberMe" value="1"> Ghi nhớ Cookie đăng nhập</label>
-                        <div class="duna-form-actions" style="justify-content:flex-start;">
-                            <button type="submit" class="btn btn-primary btn-sm">Kiểm tra xác thực</button>
-                            <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-outline btn-sm">Mở trang Đăng nhập</a>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="duna-card">
-                    <h3 class="duna-card-title">Kiểm tra Trạng thái Hoạt động / Khóa</h3>
-                    <p class="duna-card-sub">Chọn tài khoản để xem trạng thái khi đăng nhập và khóa hoặc mở khóa tức thì.</p>
-                    <form method="get" action="${pageContext.request.contextPath}/users">
-                        <input type="hidden" name="uc" value="UC065">
-                        <div class="duna-field">
-                            <label class="form-label">Chọn tài khoản</label>
-                            <select name="checkUserId" class="form-control">
-                                <c:forEach items="${authTestUsers}" var="au">
-                                    <option value="${au.user_id}" ${param.checkUserId == au.user_id ? 'selected' : ''}>#${au.user_id} — ${au.full_name} (${au.email}) [${au.status}]</option>
-                                </c:forEach>
-                            </select>
-                        </div>
-                        <div class="duna-form-actions" style="justify-content:flex-start;">
-                            <button type="submit" class="btn btn-primary btn-sm">Kiểm tra trạng thái</button>
-                        </div>
-                    </form>
-                    <c:if test="${not empty checkedProfile}">
-                        <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);font-size:13px;">
-                            <div><strong><c:out value="${checkedProfile.full_name}"/></strong> (<c:out value="${checkedProfile.email}"/>)</div>
-                            <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                                <span>Vai trò: <span class="badge badge-neutral">${checkedProfile.role_code}</span></span>
-                                <span>Trạng thái:
-                                    <span class="badge ${checkedProfile.status == 'ACTIVE' ? 'badge-success' : 'badge-danger'}">
-                                        ${checkedProfile.status == 'ACTIVE' ? 'ACTIVE (Cho phép đăng nhập)' : 'LOCKED (Bị chặn đăng nhập)'}
-                                    </span>
-                                </span>
-                                <form method="post" action="${pageContext.request.contextPath}/users" style="display:inline;">
-                                    <input type="hidden" name="action" value="toggleStatus">
-                                    <input type="hidden" name="returnUc" value="UC065&checkUserId=${checkedProfile.user_id}">
-                                    <input type="hidden" name="userId" value="${checkedProfile.user_id}">
-                                    <button type="submit" class="btn btn-outline btn-xs">${checkedProfile.status == 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa'}</button>
-                                </form>
-                            </div>
-                        </div>
-                    </c:if>
-                </div>
-
-                <div class="duna-card">
-                    <h3 class="duna-card-title">Cookie Ghi nhớ &amp; Đăng xuất Phiên</h3>
-                    <div style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:10px;">
-                        <div>Phiên hiện tại: <strong>${sessionScope.tenNV != null ? sessionScope.tenNV : 'Admin'}</strong> (<span class="badge badge-neutral">${sessionScope.role}</span>)</div>
-                        <div>Cookie <code>yn_user</code> (HttpOnly): <code>${not empty rememberCookieVal ? rememberCookieVal : 'Chưa lưu'}</code></div>
-                    </div>
-                    <form method="post" action="${pageContext.request.contextPath}/users">
-                        <input type="hidden" name="action" value="setRememberCookie">
-                        <div class="duna-field">
-                            <label class="form-label">Email ghi nhớ Cookie</label>
-                            <input type="text" name="rememberEmail" class="form-control" value="${not empty rememberCookieVal ? rememberCookieVal : 'admin@duna.vn'}" placeholder="Email ghi nhớ Cookie">
-                        </div>
-                        <div class="duna-form-actions" style="justify-content:flex-start;">
-                            <button type="submit" class="btn btn-secondary btn-sm">Lưu Cookie</button>
-                            <button type="submit" name="clearCookie" value="1" class="btn btn-outline btn-sm">Xóa Cookie</button>
-                            <a href="${pageContext.request.contextPath}/LogoutServlet" class="btn btn-outline btn-sm" style="color:var(--negative);border-color:var(--negative);" onclick="return confirm('Đăng xuất và hủy bỏ Session hiện tại?');">Đăng xuất</a>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </c:when>
         <c:when test="${activeUc == 'UC021' || activeUc == 'UC079' || activeUc == 'UC080' || activeUc == 'UC081' || activeUc == 'UC082' || activeUc == 'UC083'}">
             <div class="table-wrap">
                 <table class="data-table">
@@ -285,7 +193,7 @@
             </div>
         </c:when>
 
-        <c:when test="${activeUc == 'UC014' || activeUc == 'UC015' || activeUc == 'UC025' || activeUc == 'UC064' || activeUc == 'UC065' || activeUc == 'UC066' || activeUc == 'UC067'}">
+        <c:when test="${activeUc == 'UC014' || activeUc == 'UC015' || activeUc == 'UC025'}">
             <%@ include file="/WEB-INF/views/common/result-table.jspf" %>
         </c:when>
 

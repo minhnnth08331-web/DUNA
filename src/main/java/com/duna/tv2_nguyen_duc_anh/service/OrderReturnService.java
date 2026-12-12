@@ -1,18 +1,16 @@
 package com.duna.tv2_nguyen_duc_anh.service;
 
 import com.duna.tv2_nguyen_duc_anh.dao.OrderDAO;
-import com.duna.tv2_nguyen_duc_anh.dao.ReturnRequestDAO;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * Service phan he M06 - Don hang, Hoa don & Yeu cau doi tra (UC104 - UC125).
+ * Service phan he M06 - Don hang & Hoa don (UC104 - UC121).
  * Tac gia: Nguyen Duc Anh - TH08308
  */
 public class OrderReturnService {
     private final OrderDAO orderDAO = new OrderDAO();
-    private final ReturnRequestDAO returnDAO = new ReturnRequestDAO();
 
     public List<Map<String, Object>> listOrders(String keyword, int offset, int limit) {
         return orderDAO.uc104_listOrdersPaged(keyword, offset, limit);
@@ -102,34 +100,5 @@ public class OrderReturnService {
 
     public int cancelInvoice(int invoiceId) {
         return orderDAO.uc121_cancelInvoice(invoiceId);
-    }
-
-    public long createReturnRequest(String code, long orderId, int customerId, String type, String reason,
-                                    long orderItemId, int qty, Integer exchangeVarId, String note) {
-        return returnDAO.uc122_createReturnRequest(code, orderId, customerId, type, reason, orderItemId, qty, exchangeVarId, note);
-    }
-
-    public List<Map<String, Object>> listReturns(String status, String kw) {
-        return returnDAO.uc123_listReturnRequests(status, kw);
-    }
-
-    public int approveReturn(int returnId, int staffId) {
-        return returnDAO.uc124_approveReturn(returnId, staffId);
-    }
-
-    public int rejectReturn(int returnId, int staffId, String note) {
-        return returnDAO.helper_rejectReturn(returnId, staffId, note);
-    }
-
-    public int receiveReturn(int returnId, int whId, int varId, int qty) {
-        return returnDAO.uc125_receiveReturnToStock(returnId, whId, varId, qty);
-    }
-
-    public List<Map<String, Object>> listVariantsForExchange() {
-        return returnDAO.helper_listVariantsForExchange();
-    }
-
-    public int setExchangeVariant(int returnId, int variantId) {
-        return returnDAO.uc146_setExchangeVariant(returnId, variantId);
     }
 }

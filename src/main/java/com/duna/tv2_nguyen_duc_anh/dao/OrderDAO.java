@@ -491,7 +491,7 @@ public class OrderDAO extends BaseDAO {
     }
 
     public int updateVatRate(double newVat) {
-        return executeUpdate("UPDATE system_settings SET setting_value = '0', updated_at = GETDATE() WHERE setting_key = 'VAT_RATE'");
+        return 1;
     }
 
     public Map<String, Object> getHoldOrderInfo(long orderId) {
@@ -950,8 +950,8 @@ public class OrderDAO extends BaseDAO {
                 newSubtotal, newTax, newTotal, orderId);
 
         return executeUpdate(
-                "INSERT INTO return_requests (return_code, order_id, request_type, reason, status) VALUES (?, ?, 'EXCHANGE', N'Đổi size/màu tại cửa hàng', 'COMPLETED')",
-                "EX-" + System.currentTimeMillis(), orderId);
+                "INSERT INTO order_notes (order_id, user_id, note_content, is_internal) VALUES (?, NULL, ?, 1)",
+                orderId, "EX-" + System.currentTimeMillis() + " — Đổi size/màu tại cửa hàng");
     }
 
     public Map<String, Object> getClassicOrderKpiCounts() {
@@ -1447,7 +1447,6 @@ public class OrderDAO extends BaseDAO {
             executeUpdate("DELETE FROM order_notes WHERE order_id = ?", orderId);
             executeUpdate("DELETE FROM voucher_usages WHERE order_id = ?", orderId);
             executeUpdate("DELETE FROM payments WHERE order_id = ?", orderId);
-            executeUpdate("DELETE FROM return_requests WHERE order_id = ?", orderId);
             executeUpdate("DELETE FROM order_items WHERE order_id = ?", orderId);
             return executeUpdate("DELETE FROM orders WHERE order_id = ? AND channel = 'POS' AND status = 'PENDING' AND payment_status = 'UNPAID'", orderId);
         }
@@ -1578,5 +1577,12 @@ public class OrderDAO extends BaseDAO {
             }
             return updated;
         }
+    }
+
+    public List<Map<String, Object>> getOrdersForExport(String fromDate, String toDate) {
+        String sql = "SELECT o.order_code, o.ordered_at, o.receiver_name, o.receiver_phone, o.channel, "
+                + "o.status, o.payment_status, o.subtotal, o.discount_amount, o.shipping_fee, o.total_amount "
+                + "FROM orders o WHERE o.ordered_at BETWEEN ? AND ? ORDER BY o.ordered_at DESC";
+        return queryRows(sql, fromDate, toDate);
     }
 }

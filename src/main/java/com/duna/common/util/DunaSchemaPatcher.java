@@ -28,14 +28,8 @@ public final class DunaSchemaPatcher {
                 st.execute("UPDATE dbo.vouchers SET voucher_name = N'Giảm 50K đơn từ 500K' WHERE voucher_code = 'DUNA50K' AND (voucher_name COLLATE Latin1_General_BIN LIKE N'%Ä%' OR voucher_name COLLATE Latin1_General_BIN LIKE N'%áº%')");
                 st.execute("UPDATE dbo.vouchers SET voucher_name = N'Ưu đãi thành viên VIP 15%' WHERE voucher_code = 'DUNAVIP15' AND (voucher_name COLLATE Latin1_General_BIN LIKE N'%Æ%' OR voucher_name COLLATE Latin1_General_BIN LIKE N'%Ã%')");
 
-                st.execute("UPDATE dbo.return_requests SET reason = N'Khách muốn đổi sang size L rộng hơn' WHERE return_code = 'RET-202611-01' AND reason COLLATE Latin1_General_BIN LIKE N'%Ã%'");
-                st.execute("UPDATE dbo.return_requests SET reason = N'Áo bị lỗi chỉ vai nhẹ khi nhận hàng' WHERE return_code = 'RET-202611-02' AND reason COLLATE Latin1_General_BIN LIKE N'%Ã%'");
-                st.execute("UPDATE dbo.return_request_items SET condition_note = N'Còn nguyên tem mác DUNA' WHERE return_item_id = 1 AND condition_note COLLATE Latin1_General_BIN LIKE N'%Ã%'");
-
                 st.execute("UPDATE dbo.payment_methods SET method_name = N'Tiền mặt tại quầy POS' WHERE method_code = 'CASH' AND method_name COLLATE Latin1_General_BIN LIKE N'%á»%'");
                 st.execute("UPDATE dbo.payment_methods SET method_name = N'Chuyển khoản VietQR Napas 247' WHERE method_code = 'VIETQR' AND method_name COLLATE Latin1_General_BIN LIKE N'%á»%'");
-
-                st.execute("UPDATE dbo.shipping_zones SET zone_name = N'Ngoại thành', description = N'Các tỉnh thành toàn quốc ngoài Hà Nội & TP.HCM' WHERE zone_id = 2 AND zone_name COLLATE Latin1_General_BIN LIKE N'%Ã%'");
 
                 // 4. Bo sung dieu kien hang VIP & voucher sinh nhat
                 st.execute("IF OBJECT_ID('dbo.membership_tiers', 'U') IS NOT NULL AND COL_LENGTH('dbo.membership_tiers', 'min_orders') IS NULL "
@@ -51,14 +45,7 @@ public final class DunaSchemaPatcher {
                         + "WHEN tier_id = 3 THEN 3 "
                         + "ELSE 5 END WHERE min_orders = 0");
 
-                // 6. Tat VAT tren toan he thong (VAT_RATE = 0%) theo quy trinh ban le DUNA
-                st.execute("IF OBJECT_ID('dbo.system_settings', 'U') IS NOT NULL "
-                        + "BEGIN "
-                        + "IF EXISTS (SELECT 1 FROM dbo.system_settings WHERE setting_key = 'VAT_RATE') "
-                        + "  UPDATE dbo.system_settings SET setting_value = '0' WHERE setting_key = 'VAT_RATE'; "
-                        + "ELSE "
-                        + "  INSERT INTO dbo.system_settings (setting_key, setting_value, description) VALUES ('VAT_RATE', '0', N'Thuế VAT mặc định (%)'); "
-                        + "END");
+                // 6. VAT = 0% mặc định theo quy trình bán lẻ DUNA
 
                 // 7. Seed 1 don UNPAID + 1 giao dich PENDING neu DB chua co don nao chua thanh toan
                 st.execute("IF NOT EXISTS (SELECT 1 FROM dbo.orders WHERE payment_status = 'UNPAID' AND status <> 'CANCELLED') "
@@ -102,7 +89,6 @@ public final class DunaSchemaPatcher {
                         + "FROM dbo.product_variants pv JOIN dbo.products p ON pv.product_id = p.product_id "
                         + "WHERE pv.variant_id NOT IN (SELECT variant_id FROM @accVars) AND p.product_id NOT IN (SELECT product_id FROM @accProds) AND pv.is_active = 1 AND p.is_active = 1 ORDER BY pv.variant_id ASC; "
                         + "IF @fbVid IS NOT NULL AND OBJECT_ID('dbo.order_items', 'U') IS NOT NULL UPDATE dbo.order_items SET variant_id = @fbVid, product_name = @fbName, sku = @fbSku WHERE variant_id IN (SELECT variant_id FROM @accVars); "
-                        + "IF OBJECT_ID('dbo.return_request_items', 'U') IS NOT NULL UPDATE dbo.return_request_items SET exchange_variant_id = NULL WHERE exchange_variant_id IN (SELECT variant_id FROM @accVars); "
                         + "IF OBJECT_ID('dbo.cart_items', 'U') IS NOT NULL DELETE FROM dbo.cart_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
                         + "IF OBJECT_ID('dbo.flash_sale_items', 'U') IS NOT NULL DELETE FROM dbo.flash_sale_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
                         + "IF OBJECT_ID('dbo.goods_receipt_items', 'U') IS NOT NULL DELETE FROM dbo.goods_receipt_items WHERE variant_id IN (SELECT variant_id FROM @accVars); "
@@ -168,6 +154,31 @@ public final class DunaSchemaPatcher {
                         + "INSERT INTO dbo.stocktake_items (stocktake_id, variant_id, system_quantity, counted_quantity) "
                         + "SELECT TOP 10 @stKk, variant_id, stock_quantity, stock_quantity FROM dbo.inventories WHERE warehouse_id = @whKk ORDER BY inventory_id ASC; "
                         + "END");
+
+                // 10. Don sach 16 bang thua (Thanh toan & Doi tra, Van chuyen, Ca POS, Cham cong/Ca lam)
+                st2.execute("IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_provinces_zone_id') ALTER TABLE dbo.provinces DROP CONSTRAINT FK_provinces_zone_id; "
+                        + "IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_provinces_zone_id' AND object_id = OBJECT_ID('dbo.provinces')) DROP INDEX IX_provinces_zone_id ON dbo.provinces; "
+                        + "IF OBJECT_ID('dbo.payment_transactions', 'U') IS NOT NULL DROP TABLE dbo.payment_transactions; "
+                        + "IF OBJECT_ID('dbo.cod_reconciliations', 'U') IS NOT NULL DROP TABLE dbo.cod_reconciliations; "
+                        + "IF OBJECT_ID('dbo.refunds', 'U') IS NOT NULL DROP TABLE dbo.refunds; "
+                        + "IF OBJECT_ID('dbo.return_request_items', 'U') IS NOT NULL DROP TABLE dbo.return_request_items; "
+                        + "IF OBJECT_ID('dbo.return_requests', 'U') IS NOT NULL DROP TABLE dbo.return_requests; "
+                        + "IF OBJECT_ID('dbo.shipment_tracking_events', 'U') IS NOT NULL DROP TABLE dbo.shipment_tracking_events; "
+                        + "IF OBJECT_ID('dbo.shipments', 'U') IS NOT NULL DROP TABLE dbo.shipments; "
+                        + "IF OBJECT_ID('dbo.shipping_fees', 'U') IS NOT NULL DROP TABLE dbo.shipping_fees; "
+                        + "IF OBJECT_ID('dbo.shipping_methods', 'U') IS NOT NULL DROP TABLE dbo.shipping_methods; "
+                        + "IF OBJECT_ID('dbo.shipping_carriers', 'U') IS NOT NULL DROP TABLE dbo.shipping_carriers; "
+                        + "IF OBJECT_ID('dbo.shipping_zones', 'U') IS NOT NULL DROP TABLE dbo.shipping_zones; "
+                        + "IF OBJECT_ID('dbo.cash_drawer_transactions', 'U') IS NOT NULL DROP TABLE dbo.cash_drawer_transactions; "
+                        + "IF OBJECT_ID('dbo.pos_sessions', 'U') IS NOT NULL DROP TABLE dbo.pos_sessions; "
+                        + "IF OBJECT_ID('dbo.employee_shifts', 'U') IS NOT NULL DROP TABLE dbo.employee_shifts; "
+                        + "IF OBJECT_ID('dbo.work_shifts', 'U') IS NOT NULL DROP TABLE dbo.work_shifts; "
+                        + "IF OBJECT_ID('dbo.attendance_records', 'U') IS NOT NULL DROP TABLE dbo.attendance_records; "
+                        + "IF OBJECT_ID('dbo.expenses', 'U') IS NOT NULL DROP TABLE dbo.expenses; "
+                        + "IF OBJECT_ID('dbo.expense_categories', 'U') IS NOT NULL DROP TABLE dbo.expense_categories; "
+                        + "IF OBJECT_ID('dbo.daily_sales_summaries', 'U') IS NOT NULL DROP TABLE dbo.daily_sales_summaries; "
+                        + "IF OBJECT_ID('dbo.system_settings', 'U') IS NOT NULL DROP TABLE dbo.system_settings; "
+                        + "IF OBJECT_ID('dbo.scheduled_jobs', 'U') IS NOT NULL DROP TABLE dbo.scheduled_jobs;");
             } catch (Exception ignored) {
             }
         }

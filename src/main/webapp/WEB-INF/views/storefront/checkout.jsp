@@ -63,6 +63,7 @@
                     <input type="hidden" name="action" value="placeOrder">
                     <input type="hidden" name="checkoutMode" value="${checkoutMode}">
                     <input type="hidden" name="qrConfirmed" id="ckQrConfirmed" value="0">
+                    <input type="hidden" name="qrToken" id="ckQrToken" value="">
                     <div class="sf-checkout-grid">
                         <!-- COT TRAI: THONG TIN NHAN HANG & PTTT -->
                         <div style="display:flex; flex-direction:column; gap:20px;">
@@ -116,15 +117,15 @@
                                 </div>
 
                                 <div id="qrBoxPanel" style="display:none; margin-top:16px; padding:16px; border-radius:12px; background:var(--sf-muted-bg); text-align:center;">
-                                    <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Quét mã QR chuyển khoản DUNA Men's Wear</div>
+                                    <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Thanh toán chuyển khoản tự động VietQR (SePay)</div>
                                     <div id="ckQrCanvas" style="display:inline-block; background:#fff; padding:10px; border-radius:10px; border:1px solid var(--sf-border); max-width:220px;"></div>
                                     <div id="ckQrText" style="font-size:12.5px; color:var(--sf-ink); margin-top:10px; font-family:var(--sf-mono); font-weight:600;"></div>
                                     <div style="margin-top:8px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap; align-items:center;">
-                                        <span style="font-size:12px; color:var(--sf-muted);">MB Bank &bull; STK: <strong>0865006150</strong> &bull; DUNA MENS WEAR</span>
+                                        <span style="font-size:12px; color:var(--sf-muted);">${not empty sepayBankName ? sepayBankName : 'MB Bank'} &bull; STK: <strong>${not empty sepayAccountNumber ? sepayAccountNumber : '0865006150'}</strong> &bull; ${not empty sepayAccountName ? sepayAccountName : 'NGUYEN NGOC MINH'}</span>
                                         <button type="button" class="sf-chip" style="cursor:pointer;" onclick="copyBankAccount()">Sao chép STK</button>
                                     </div>
                                     <div style="margin-top:10px; font-size:12.5px; color:#1e40af; font-weight:600;">
-                                        Nhấn <strong>Thanh toán chuyển khoản VietQR</strong> để mở cổng xác nhận giao dịch &amp; xuất hóa đơn tự động.
+                                        Nhấn <strong>Thanh toán chuyển khoản VietQR</strong> để tạo mã QR kèm mã giao dịch riêng &amp; tự động nhận tiền.
                                     </div>
                                 </div>
                             </section>
@@ -211,20 +212,23 @@
                 <button type="button" class="sf-drawer-close" aria-label="Đóng" onclick="closeQrPayModal()">&times;</button>
             </div>
             <div id="sfQrWaitingBody" style="text-align:center;">
-                <div style="display:inline-block; padding:10px; background:#fff; border:1px solid var(--sf-border); border-radius:12px; margin-bottom:10px;" id="sfModalQrImgWrap"></div>
+                <div style="display:inline-block; padding:10px; background:#fff; border:1px solid var(--sf-border); border-radius:12px; margin-bottom:10px; min-width:225px; min-height:225px;" id="sfModalQrImgWrap"></div>
                 <div style="font-size:12px; color:var(--sf-muted); margin-bottom:6px;">
-                    Ngân hàng: <strong>MB Bank</strong> &bull; STK: <strong class="font-mono">0865006150</strong> &bull; <strong>DUNA MENS WEAR</strong>
+                    Ngân hàng: <strong>${not empty sepayBankName ? sepayBankName : 'MB Bank'}</strong> &bull; STK: <strong class="font-mono">${not empty sepayAccountNumber ? sepayAccountNumber : '0865006150'}</strong> &bull; <strong>${not empty sepayAccountName ? sepayAccountName : 'NGUYEN NGOC MINH'}</strong>
                 </div>
                 <div style="display:flex; justify-content:center; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
                     <span class="font-mono" id="sfModalQrAmount" style="font-size:20px; font-weight:800; color:var(--sf-navy);">0 đ</span>
                     <button type="button" class="sf-chip" style="cursor:pointer;" onclick="copyBankAccount()">Sao chép STK</button>
                 </div>
-                <div style="padding:8px 12px; border-radius:10px; background:var(--sf-muted-bg); font-size:12.5px; margin-bottom:14px;">
-                    Nội dung CK: <strong class="font-mono" id="sfModalQrRef">DUNA</strong> &bull;
-                    Hiệu lực: <strong class="font-mono" id="sfModalQrTimer">03:00</strong>
+                <div style="padding:8px 12px; border-radius:10px; background:var(--sf-muted-bg); font-size:12.5px; margin-bottom:10px;">
+                    Nội dung CK: <strong class="font-mono" id="sfModalQrRef">Đang tạo...</strong> &bull;
+                    Hiệu lực: <strong class="font-mono" id="sfModalQrTimer">05:00</strong>
                 </div>
-                <button type="button" id="sfModalConfirmBtn" class="sf-btn sf-btn-primary" style="width:100%; height:44px; font-size:14.5px; margin-bottom:8px;" onclick="confirmQrPaymentNow()">
-                    Tôi đã chuyển khoản &mdash; Xác nhận thanh toán
+                <div id="sfQrAutoStatus" style="padding:10px 12px; border-radius:10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:12.5px; font-weight:600; margin-bottom:12px;">
+                    Đang chờ tiền về tài khoản (tự động nhận diện mỗi 1,5 giây)...
+                </div>
+                <button type="button" id="sfModalConfirmBtn" class="sf-btn sf-btn-primary" style="width:100%; height:44px; font-size:14.5px; margin-bottom:8px;" onclick="checkQrPaymentNow()">
+                    Kiểm tra giao dịch ngay
                 </button>
                 <button type="button" class="sf-btn sf-btn-outline" style="width:100%; height:38px; font-size:13px;" onclick="closeQrPayModal()">
                     Hủy / Quay lại chọn hình thức khác
@@ -319,20 +323,25 @@
             if (show) recalcCheckoutTotals();
         }
 
+        var SEPAY_BANK_BIN = '${not empty sepayBankBin ? sepayBankBin : "970422"}';
+        var SEPAY_BANK_NAME = '${not empty sepayBankName ? sepayBankName : "MB Bank"}';
+        var SEPAY_ACCOUNT_NO = '${not empty sepayAccountNumber ? sepayAccountNumber : "0865006150"}';
+        var SEPAY_ACCOUNT_NAME = '${not empty sepayAccountName ? sepayAccountName : "NGUYEN NGOC MINH"}';
+
         function renderQrCode(amount) {
             var box = document.getElementById('ckQrCanvas');
             var txt = document.getElementById('ckQrText');
             if (!box) return;
             var amt = Math.max(0, Math.round(Number(amount || 0)));
-            var qrUrl = 'https://img.vietqr.io/image/MB-0865006150-compact2.png?amount=' + amt + '&addInfo=DUNA%20DON%20HANG&accountName=DUNA%20MENS%20WEAR';
-            box.innerHTML = '<img src="' + qrUrl + '" alt="VietQR DUNA MB Bank" style="width:190px; height:auto; display:block; border-radius:8px;" onerror="renderFallbackQr(' + amt + ')">';
+            var qrUrl = 'https://img.vietqr.io/image/' + SEPAY_BANK_BIN + '-' + SEPAY_ACCOUNT_NO + '-compact2.png?amount=' + amt + '&addInfo=DUNA%20DON%20HANG&accountName=' + encodeURIComponent(SEPAY_ACCOUNT_NAME);
+            box.innerHTML = '<img src="' + qrUrl + '" alt="VietQR DUNA" style="width:190px; height:auto; display:block; border-radius:8px;" onerror="renderFallbackQr(' + amt + ')">';
             if (txt) txt.textContent = 'Số tiền: ' + amt.toLocaleString('vi-VN') + ' đ';
         }
 
         function renderFallbackQr(amount) {
             var box = document.getElementById('ckQrCanvas');
             if (!box || !window.qrcode) return;
-            var payload = 'DUNA MENS WEAR | VIETQR | MB 0865006150 | SO TIEN: ' + amount + ' VND';
+            var payload = 'DUNA MENS WEAR | VIETQR | ' + SEPAY_BANK_NAME + ' ' + SEPAY_ACCOUNT_NO + ' | SO TIEN: ' + amount + ' VND';
             var qr = qrcode(0, 'M');
             qr.addData(payload);
             qr.make();
@@ -341,10 +350,10 @@
 
         function copyBankAccount() {
             if (navigator.clipboard) {
-                navigator.clipboard.writeText('0865006150');
+                navigator.clipboard.writeText(SEPAY_ACCOUNT_NO);
             }
             if (typeof showShopToast === 'function') {
-                showShopToast('Đã sao chép số tài khoản 0865006150 (MB Bank)');
+                showShopToast('Đã sao chép số tài khoản ' + SEPAY_ACCOUNT_NO + ' (' + SEPAY_BANK_NAME + ')');
             }
         }
 
@@ -357,7 +366,10 @@
             stopQrModalTimers();
             _sfQrToken = '';
             var modal = document.getElementById('sfQrPayModal');
-            if (modal) modal.classList.remove('open');
+            if (modal) {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
         }
 
         function openQrPayModal(amt) {
@@ -370,32 +382,48 @@
             var refEl = document.getElementById('sfModalQrRef');
             var timerEl = document.getElementById('sfModalQrTimer');
             var imgWrap = document.getElementById('sfModalQrImgWrap');
+            var statusEl = document.getElementById('sfQrAutoStatus');
             var confirmBtn = document.getElementById('sfModalConfirmBtn');
+            var tokenHid = document.getElementById('ckQrToken');
+            if (tokenHid) tokenHid.value = '';
             if (waitBody) waitBody.style.display = 'block';
             if (okBody) okBody.style.display = 'none';
+            if (statusEl) {
+                statusEl.style.background = '#eff6ff';
+                statusEl.style.borderColor = '#bfdbfe';
+                statusEl.style.color = '#1e40af';
+                statusEl.textContent = 'Đang tạo mã VietQR kèm mã giao dịch riêng...';
+            }
             if (confirmBtn) {
                 confirmBtn.disabled = false;
-                confirmBtn.textContent = 'Tôi đã chuyển khoản — Xác nhận thanh toán';
+                confirmBtn.textContent = 'Kiểm tra giao dịch ngay';
             }
             if (amtEl) amtEl.textContent = amt.toLocaleString('vi-VN') + ' đ';
-            var directUrl = 'https://img.vietqr.io/image/MB-0865006150-compact2.png?amount=' + amt + '&addInfo=DUNA%20DON%20HANG&accountName=DUNA%20MENS%20WEAR';
+            if (refEl) refEl.textContent = 'Đang tạo...';
             if (imgWrap) {
-                imgWrap.innerHTML = '<img src="' + directUrl + '" alt="VietQR DUNA" style="width:205px; height:auto; display:block; border-radius:8px;">';
+                imgWrap.innerHTML = '<div style="width:205px;height:205px;display:flex;align-items:center;justify-content:center;color:var(--sf-muted);font-size:12.5px;">Đang tạo mã QR...</div>';
             }
-            if (modal) modal.classList.add('open');
+            if (modal) {
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            }
 
             var form = document.getElementById('checkoutForm');
             var recvName = form && form.receiverName ? form.receiverName.value.trim() : 'Khach hang DUNA';
-            fetch('${ctx}/QRConfirmServlet?action=init&amount=' + amt + '&bank=' + encodeURIComponent('MB Bank') + '&customer=' + encodeURIComponent(recvName || 'Khach hang DUNA'))
+            fetch('${ctx}/QRConfirmServlet?action=init&amount=' + amt + '&bank=' + encodeURIComponent(SEPAY_BANK_NAME) + '&customer=' + encodeURIComponent(recvName || 'Khach hang DUNA'))
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (!data || !data.token) return;
                     _sfQrToken = data.token;
+                    if (tokenHid) tokenHid.value = data.token;
                     if (refEl && data.orderRef) refEl.textContent = data.orderRef;
                     if (imgWrap && data.vietQrUrl) {
                         imgWrap.innerHTML = '<img src="' + data.vietQrUrl + '" alt="VietQR DUNA" style="width:205px; height:auto; display:block; border-radius:8px;">';
                     }
-                    _sfQrRemaining = Number(data.ttlSeconds || 180);
+                    if (statusEl) {
+                        statusEl.textContent = 'Quét mã QR chuyển đúng số tiền & nội dung ' + (data.orderRef || '') + '. Hệ thống tự xác nhận sau khi chuyển...';
+                    }
+                    _sfQrRemaining = Number(data.ttlSeconds || 300);
                     _sfQrCountdownTimer = setInterval(function() {
                         _sfQrRemaining = Math.max(0, _sfQrRemaining - 1);
                         var m = String(Math.floor(_sfQrRemaining / 60)).padStart(2, '0');
@@ -403,6 +431,13 @@
                         if (timerEl) timerEl.textContent = m + ':' + s;
                         if (_sfQrRemaining <= 0) {
                             clearInterval(_sfQrCountdownTimer);
+                            if (statusEl) {
+                                statusEl.style.background = '#fef2f2';
+                                statusEl.style.borderColor = '#fecaca';
+                                statusEl.style.color = '#b91c1c';
+                                statusEl.textContent = 'Mã QR đã hết hiệu lực. Đang tạo lại mã QR mới...';
+                            }
+                            openQrPayModal(amt);
                         }
                     }, 1000);
                     _sfQrPollTimer = setInterval(function() {
@@ -415,22 +450,45 @@
                                 }
                             }).catch(function() {});
                     }, 1500);
-                }).catch(function() {});
+                }).catch(function() {
+                    if (statusEl) {
+                        statusEl.style.background = '#fef2f2';
+                        statusEl.style.borderColor = '#fecaca';
+                        statusEl.style.color = '#b91c1c';
+                        statusEl.textContent = 'Không thể khởi tạo mã QR. Vui lòng đóng và thử lại.';
+                    }
+                });
         }
 
-        function confirmQrPaymentNow() {
+        function checkQrPaymentNow() {
+            if (!_sfQrToken || _sfQrSubmitting) return;
             var btn = document.getElementById('sfModalConfirmBtn');
+            var statusEl = document.getElementById('sfQrAutoStatus');
             if (btn) {
                 btn.disabled = true;
-                btn.textContent = 'Đang xác nhận giao dịch...';
+                btn.textContent = 'Đang kiểm tra giao dịch trên SePay...';
             }
-            if (_sfQrToken) {
-                fetch('${ctx}/QRConfirmServlet?action=confirm&token=' + encodeURIComponent(_sfQrToken))
-                    .then(function() { completeQrPaymentAndSubmit(); })
-                    .catch(function() { completeQrPaymentAndSubmit(); });
-            } else {
-                completeQrPaymentAndSubmit();
-            }
+            fetch('${ctx}/QRConfirmServlet?action=check&force=1&token=' + encodeURIComponent(_sfQrToken))
+                .then(function(r) { return r.json(); })
+                .then(function(st) {
+                    if (st && st.status === 'CONFIRMED') {
+                        completeQrPaymentAndSubmit();
+                    } else {
+                        if (statusEl) {
+                            statusEl.textContent = 'Chưa thấy giao dịch mới về tài khoản. Nếu bạn vừa chuyển xong, vui lòng đợi vài giây — hệ thống vẫn đang tự động theo dõi.';
+                        }
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.textContent = 'Kiểm tra giao dịch ngay';
+                        }
+                    }
+                })
+                .catch(function() {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Kiểm tra giao dịch ngay';
+                    }
+                });
         }
 
         function completeQrPaymentAndSubmit() {

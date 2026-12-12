@@ -20,7 +20,7 @@ import java.util.Map;
  * Tac gia: Nguyen Kieu An - TH08490
  */
 @WebServlet(name = "EmployeeHrServlet", urlPatterns = {
-        "/hr", "/EmployeeManagementServlet", "/EmployeeDetailServlet",
+        "/EmployeeManagementServlet", "/EmployeeDetailServlet",
         "/AddEmployeeServlet", "/UpdateEmployeeServlet", "/ToggleEmployeeStatusServlet"
 })
 public class EmployeeHrServlet extends BaseServlet {
@@ -88,10 +88,6 @@ public class EmployeeHrServlet extends BaseServlet {
         List<Map<String, Object>> rows;
         if ("UC224".equalsIgnoreCase(resolvedUc)) {
             rows = hrService.listDepartmentsAndPositions(keyword);
-        } else if ("UC227".equalsIgnoreCase(resolvedUc)) {
-            rows = hrService.getWeeklySchedule(RequestUtil.getInt(req, "storeId", 0), "2026-01-01", "2027-12-31");
-        } else if ("UC230".equalsIgnoreCase(resolvedUc)) {
-            rows = hrService.monthlyAttendance("2026-01-01", "2027-12-31");
         } else {
             rows = hrService.listEmployees(keyword);
         }
@@ -99,8 +95,7 @@ public class EmployeeHrServlet extends BaseServlet {
             writeOkJson(resp, resolvedUc, "Thanh cong", rows);
             return;
         }
-        setResultRows(req, resolvedUc, "Quản lý Nhân sự & Chấm công (" + resolvedUc + ")", rows);
-        forwardView(req, resp, "/WEB-INF/views/tv4_nguyen_kieu_an/hr.jsp");
+        handleClassicEmployeeList(req, resp);
     }
 
     @Override
@@ -210,17 +205,11 @@ public class EmployeeHrServlet extends BaseServlet {
         } else if ("addPosition".equals(action)) {
             affected = hrService.addPosition(RequestUtil.getString(req, "positionName", ""),
                     RequestUtil.getDouble(req, "baseSalary", 8000000));
-        } else if ("checkIn".equals(action)) {
-            affected = hrService.checkIn(RequestUtil.getInt(req, "employeeId", 1),
-                    RequestUtil.getSafeDate(req, "workDate", "2026-11-17"));
-        } else if ("checkOut".equals(action)) {
-            affected = hrService.checkOut(RequestUtil.getInt(req, "employeeId", 1),
-                    RequestUtil.getSafeDate(req, "workDate", "2026-11-17"));
         }
         if (wantsJson(req)) {
             writeOkJson(resp, action, "Thanh cong", affected);
         } else {
-            resp.sendRedirect(req.getContextPath() + "/hr?msg=" + (affected > 0 ? "ok" : "skip"));
+            resp.sendRedirect(req.getContextPath() + "/EmployeeManagementServlet?msg=" + (affected > 0 ? "ok" : "skip"));
         }
     }
 

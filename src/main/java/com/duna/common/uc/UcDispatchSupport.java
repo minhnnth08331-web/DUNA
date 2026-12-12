@@ -209,7 +209,6 @@ public final class UcDispatchSupport {
             out.put("orders", queryPairs(conn, "SELECT TOP 60 CAST(order_id AS VARCHAR(20)) AS v, order_code + N' — ' + REPLACE(CONVERT(VARCHAR(30), CAST(total_amount AS MONEY), 1), '.00', '') + N' đ [' + status + N' - ' + payment_status + N']' AS l FROM orders ORDER BY CASE WHEN payment_status = 'UNPAID' THEN 0 ELSE 1 END, order_id DESC"));
             out.put("vouchers", queryPairs(conn, "SELECT TOP 40 CAST(voucher_id AS VARCHAR(20)) AS v, voucher_code + N' - ' + voucher_name AS l FROM vouchers ORDER BY voucher_id"));
             out.put("payments", queryPairs(conn, "SELECT TOP 50 CAST(p.payment_id AS VARCHAR(20)) AS v, N'TT #' + CAST(p.payment_id AS VARCHAR(20)) + N' (' + o.order_code + N') - ' + pm.method_code + N' - ' + REPLACE(CONVERT(VARCHAR(30), CAST(p.amount AS MONEY), 1), '.00', '') + N' đ [' + p.status + N']' AS l FROM payments p JOIN orders o ON p.order_id = o.order_id JOIN payment_methods pm ON p.method_id = pm.method_id ORDER BY CASE WHEN p.status = 'PENDING' THEN 0 ELSE 1 END, p.payment_id DESC"));
-            out.put("returns", queryPairs(conn, "SELECT TOP 40 CAST(return_id AS VARCHAR(20)) AS v, return_code + N' [' + request_type + N' - ' + status + N']' AS l FROM return_requests ORDER BY return_id DESC"));
             out.put("size_rules", queryPairs(conn, "SELECT TOP 50 CAST(srr.rule_id AS VARCHAR(20)) AS v, N'#' + CAST(srr.rule_id AS VARCHAR(10)) + N' ' + c.category_name + N' | ' + srr.form_fit + N' -> Size ' + s.size_code AS l FROM size_recommendation_rules srr JOIN categories c ON srr.category_id = c.category_id JOIN sizes s ON srr.recommended_size_id = s.size_id ORDER BY srr.rule_id"));
         } catch (Exception ignored) {
         }
@@ -261,13 +260,7 @@ public final class UcDispatchSupport {
         }
         String code = meta.getCode();
         String previewSql = null;
-        if ("UC150".equals(code) || "UC151".equals(code) || "UC152".equals(code) || "UC153".equals(code) || "UC154".equals(code) || "UC155".equals(code)) {
-            previewSql = "SELECT rr.return_id, rr.return_code, o.order_code, c.full_name, rr.request_type, rr.reason, rr.status, rr.created_at FROM return_requests rr JOIN orders o ON rr.order_id = o.order_id JOIN customers c ON rr.customer_id = c.customer_id WHERE rr.return_id = :returnId;";
-        } else if ("UC130".equals(code) || "UC132".equals(code) || "UC136".equals(code) || "UC140".equals(code)) {
-            previewSql = "SELECT p.payment_id, o.order_code, o.total_amount, o.payment_status, pm.method_code, pm.method_name, p.transaction_ref, p.amount, p.status, p.paid_at FROM payments p JOIN orders o ON p.order_id = o.order_id JOIN payment_methods pm ON p.method_id = pm.method_id WHERE p.payment_id = :paymentId;";
-        } else if ("UC127".equals(code)) {
-            previewSql = "SELECT o.order_id, o.order_code, o.receiver_name, o.total_amount, o.status, o.payment_status, o.created_at FROM orders o WHERE o.order_id = :orderId;";
-        } else if (meta.getSql() != null && meta.getSql().trim().toUpperCase(Locale.ROOT).startsWith("SELECT")) {
+        if (meta.getSql() != null && meta.getSql().trim().toUpperCase(Locale.ROOT).startsWith("SELECT")) {
             previewSql = meta.getExecSql() != null && !meta.getExecSql().trim().isEmpty() ? meta.getExecSql() : meta.getSql();
         }
         if (previewSql == null) {

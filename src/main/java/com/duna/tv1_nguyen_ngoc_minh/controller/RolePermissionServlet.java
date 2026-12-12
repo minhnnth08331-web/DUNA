@@ -67,10 +67,10 @@ public class RolePermissionServlet extends BaseServlet {
     private List<Map<String, Object>> buildRbacUrlMatrix(String keyword) {
         List<Map<String, Object>> list = new java.util.ArrayList<>();
         String[][] rules = {
-            {"/roles, /users, /hr, /finance, /system", "ADMIN, MANAGER", "Khu vực quản trị toàn hệ thống (ADMIN_ONLY_PATHS)"},
-            {"/payments, /refunds, /returns, /promotions, /vouchers, /loyalty", "ADMIN, MANAGER", "Nghiệp vụ tài chính, đổi trả, khuyến mãi & tích điểm"},
-            {"/OrderServlet, /orders, /ThanhVien2Servlet", "ADMIN, MANAGER, STAFF", "Quầy thu ngân POS, hóa đơn & quét Barcode"},
-            {"/CustomerServlet, /customers, /inventory, /warehouses, /pos", "ADMIN, MANAGER, STAFF", "Tra cứu khách hàng & kiểm tra tồn kho cửa hàng"},
+            {"/roles, /users, /EmployeeManagementServlet", "ADMIN, MANAGER", "Khu vực quản trị toàn hệ thống (ADMIN_ONLY_PATHS)"},
+            {"/promotions, /vouchers, /VoucherServlet, /loyalty", "ADMIN, MANAGER", "Nghiệp vụ khuyến mãi, voucher & tích điểm"},
+            {"/OrderServlet, /ThanhVien2Servlet", "ADMIN, MANAGER, STAFF", "Quầy thu ngân POS, hóa đơn & quét Barcode"},
+            {"/CustomerServlet, /customers, /inventory, /warehouses", "ADMIN, MANAGER, STAFF", "Tra cứu khách hàng & kiểm tra tồn kho cửa hàng"},
             {"/account", "ADMIN, MANAGER, STAFF, CUSTOMER", "Hồ sơ cá nhân, Đổi mật khẩu & Sổ địa chỉ"},
             {"/shop, /san-pham, /chi-tiet-san-pham, /gio-hang, /thanh-toan, /don-mua", "PUBLIC / CUSTOMER", "Kênh mua sắm trực tuyến Storefront DUNA"}
         };

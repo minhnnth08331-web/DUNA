@@ -5,6 +5,7 @@ import com.duna.common.util.RequestUtil;
 import com.duna.storefront.dao.ShopDAO;
 import com.duna.tv1_nguyen_ngoc_minh.dao.CatalogDAO;
 import com.duna.tv3_le_minh_bach.service.PromotionService;
+import com.duna.tv3_le_minh_bach.service.SepayPaymentService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -101,6 +102,10 @@ public class ShopServlet extends BaseServlet {
             req.setAttribute("checkoutSubtotal", subtotal);
             req.setAttribute("cartSubtotal", subtotal);
             req.setAttribute("availableVouchers", shopDAO.listAvailableVouchers());
+            req.setAttribute("sepayBankName", SepayPaymentService.getBankName());
+            req.setAttribute("sepayBankBin", SepayPaymentService.getBankBin());
+            req.setAttribute("sepayAccountNumber", SepayPaymentService.getAccountNumber());
+            req.setAttribute("sepayAccountName", SepayPaymentService.getAccountName());
             if (userId != null) {
                 req.setAttribute("customerProfile", shopDAO.getCustomerProfile(userId));
             }
@@ -312,6 +317,7 @@ public class ShopServlet extends BaseServlet {
             String voucherCode = RequestUtil.getString(req, "voucherCode", "");
             String payMethod = RequestUtil.getString(req, "payMethod", "COD");
             boolean qrPaid = "1".equals(req.getParameter("qrConfirmed"));
+            String qrToken = RequestUtil.getString(req, "qrToken", "");
             String note = RequestUtil.getString(req, "note", "");
 
             if (receiverName.isEmpty() || !RequestUtil.isValidVnPhone(receiverPhone) || address.isEmpty()) {
@@ -328,7 +334,7 @@ public class ShopServlet extends BaseServlet {
             }
             Map<String, Object> placed = shopDAO.placeWebOrder(
                     userId != null ? userId : 0, getLoggedCustomerId(req), receiverName, receiverPhone, address,
-                    voucherCode, payMethod, qrPaid, note, orderCart);
+                    voucherCode, payMethod, qrPaid, qrToken, note, orderCart);
             if (Boolean.TRUE.equals(placed.get("ok"))) {
                 HttpSession session = req.getSession(false);
                 if ("buynow".equals(modeParam)) {

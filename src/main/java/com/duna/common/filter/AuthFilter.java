@@ -25,12 +25,11 @@ import java.util.Set;
 public class AuthFilter implements Filter {
 
     private static final Set<String> ADMIN_ONLY_PATHS = new HashSet<>(Arrays.asList(
-            "/roles", "/users", "/hr", "/EmployeeManagementServlet", "/AddEmployeeServlet",
+            "/roles", "/users", "/EmployeeManagementServlet", "/AddEmployeeServlet",
             "/UpdateEmployeeServlet", "/ToggleEmployeeStatusServlet", "/ChangeCredentialsServlet",
-            "/finance", "/system", "/notifications", "/procurement", "/categories",
+            "/notifications", "/procurement", "/categories",
             "/promotions", "/vouchers", "/VoucherServlet", "/uc-run",
-            "/order-export", "/loyalty", "/payments", "/refunds", "/returns",
-            "/shipping",
+            "/order-export", "/loyalty",
             "/bao-cao-thong-ke.jsp", "/add-employee.jsp", "/employee-detail.jsp",
             "/employee-management.jsp", "/quan-ly-voucher.jsp", "/them-voucher.jsp", "/quan-ly-san-pham.jsp",
             "/quan-ly-khach-hang.jsp", "/quan-ly-hoa-don.jsp", "/ban-hang.jsp"
@@ -200,7 +199,7 @@ public class AuthFilter implements Filter {
             }
             return false;
         }
-        if ("/OrderServlet".equals(path) || "/orders".equals(path)) {
+        if ("/OrderServlet".equals(path)) {
             if (!isStaff) {
                 return true;
             }
@@ -235,14 +234,13 @@ public class AuthFilter implements Filter {
             if (meta == null || !"READ".equalsIgnoreCase(meta.getMode())) {
                 return true;
             }
-            String normalizedPath = "/OrderServlet".equals(path) ? "/orders"
-                    : ("/CustomerServlet".equals(path) ? "/customers"
-                    : ("/ProductServlet".equals(path) ? "/products" : path));
+            String normalizedPath = "/CustomerServlet".equals(path) ? "/customers"
+                    : ("/ProductServlet".equals(path) ? "/products" : path);
             if (!normalizedPath.equals(meta.getRoute())) {
                 return true;
             }
         }
-        if (!isStaff && ("/pos".equals(path) || "/stores".equals(path) || "/inventory".equals(path)
+        if (!isStaff && ("/inventory".equals(path)
                 || "/warehouses".equals(path) || "/customers".equals(path) || "/CustomerServlet".equals(path))) {
             return true;
         }

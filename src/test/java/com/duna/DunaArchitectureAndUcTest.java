@@ -12,9 +12,7 @@ import com.duna.tv1_nguyen_ngoc_minh.service.AuthAccountService;
 import com.duna.tv2_nguyen_duc_anh.dao.InventoryDAO;
 import com.duna.tv2_nguyen_duc_anh.dao.OrderDAO;
 import com.duna.tv3_le_minh_bach.dao.PromotionVoucherDAO;
-import com.duna.tv4_nguyen_kieu_an.dao.FinanceReportDAO;
 import com.duna.tv4_nguyen_kieu_an.dao.HumanResourceDAO;
-import com.duna.tv4_nguyen_kieu_an.dao.SystemSettingDAO;
 import junit.framework.TestCase;
 
 import java.sql.Connection;
@@ -33,8 +31,14 @@ public class DunaArchitectureAndUcTest extends TestCase {
 
     private static final Set<String> DELETED_UCS = new HashSet<>(Arrays.asList(
             "UC018", "UC019", "UC020", "UC021", "UC034", "UC045",
+            "UC064", "UC065", "UC066", "UC067",
             "UC069", "UC070", "UC071", "UC073", "UC074", "UC075", "UC077",
-            "UC131",
+            "UC108", "UC109", "UC110", "UC111", "UC112", "UC113",
+            "UC127", "UC128", "UC129", "UC130", "UC131",
+            "UC132", "UC133", "UC134", "UC135", "UC136", "UC137", "UC138", "UC139",
+            "UC140", "UC141", "UC142", "UC143", "UC144", "UC145", "UC146", "UC147",
+            "UC148", "UC149", "UC150", "UC151", "UC152", "UC153", "UC154", "UC155",
+            "UC156", "UC157", "UC158",
             "UC159", "UC160", "UC161", "UC162", "UC163", "UC164", "UC165", "UC166", "UC167", "UC168",
             "UC169", "UC170", "UC171", "UC172", "UC173", "UC174", "UC175", "UC176", "UC177", "UC178",
             "UC179", "UC180", "UC181", "UC182", "UC183", "UC184", "UC185", "UC186", "UC187", "UC188",
@@ -44,7 +48,7 @@ public class DunaArchitectureAndUcTest extends TestCase {
             "UC229", "UC230", "UC231", "UC232", "UC233", "UC234", "UC235",
             "UC236", "UC237", "UC238", "UC239",
             "UC240", "UC241", "UC242", "UC243",
-            "UC244", "UC245", "UC248", "UC249"
+            "UC244", "UC245", "UC246", "UC247", "UC248", "UC249", "UC250"
     ));
 
     private static final String[] DROPPED_TABLES = {
@@ -56,7 +60,13 @@ public class DunaArchitectureAndUcTest extends TestCase {
             "review_media", "review_replies", "product_reviews", "wishlists",
             "support_ticket_messages", "support_tickets", "ticket_categories", "faqs",
             "blog_posts", "blog_categories", "banners", "newsletter_subscribers",
-            "user_verifications", "password_reset_tokens", "role_permissions", "permissions"
+            "user_verifications", "password_reset_tokens", "role_permissions", "permissions",
+            "payment_transactions", "cod_reconciliations", "refunds", "return_request_items", "return_requests",
+            "shipment_tracking_events", "shipments", "shipping_fees", "shipping_methods", "shipping_carriers", "shipping_zones",
+            "cash_drawer_transactions", "pos_sessions",
+            "employee_shifts", "work_shifts", "attendance_records",
+            "expenses", "expense_categories", "daily_sales_summaries",
+            "system_settings", "scheduled_jobs"
     };
 
     public void testDatabaseHas100TablesAndSeedData() throws Exception {
@@ -66,11 +76,11 @@ public class DunaArchitectureAndUcTest extends TestCase {
                              + "(SELECT COUNT(*) FROM customers), (SELECT COUNT(*) FROM products)");
              ResultSet rs = ps.executeQuery()) {
             assertTrue(rs.next());
-            assertEquals("Expected 83 remaining base tables after cleanup", 83, rs.getInt(1));
+            assertEquals("Expected 62 remaining base tables after cleanup", 62, rs.getInt(1));
             assertTrue(rs.getInt(2) >= 1);
             assertTrue(rs.getInt(3) >= 2);
         }
-        assertEquals(33, DROPPED_TABLES.length);
+        assertEquals(54, DROPPED_TABLES.length);
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(
                      "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME = ?")) {
@@ -115,12 +125,6 @@ public class DunaArchitectureAndUcTest extends TestCase {
 
         PromotionVoucherDAO vdao = new PromotionVoucherDAO();
         assertNotNull(vdao.uc158_listVouchers(""));
-
-        FinanceReportDAO fdao = new FinanceReportDAO();
-        assertNotNull(fdao.uc246_getExecutiveDashboard());
-
-        SystemSettingDAO sdao = new SystemSettingDAO();
-        assertFalse(sdao.uc247_listSettings("").isEmpty());
     }
 
     public void testClassicUiAdaptersAgainstDunaMensWear() {
@@ -185,12 +189,12 @@ public class DunaArchitectureAndUcTest extends TestCase {
     }
 
     public void testUcRegistry250CoverageAndUserM01Dao() throws Exception {
-        assertEquals("Expected 82 deleted UCs", 82, DELETED_UCS.size());
-        assertEquals("UcRegistry must cover all 168 remaining Use Cases", 168, UcRegistry.findAll().size());
+        assertEquals("Expected 126 deleted UCs", 126, DELETED_UCS.size());
+        assertEquals("UcRegistry must cover all 124 remaining Use Cases", 124, UcRegistry.findAll().size());
         assertEquals(57, UcRegistry.filter("", "TV1", "").size());
-        assertEquals(56, UcRegistry.filter("", "TV2", "").size());
-        assertEquals(31, UcRegistry.filter("", "TV3", "").size());
-        assertEquals(24, UcRegistry.filter("", "TV4", "").size());
+        assertEquals(46, UcRegistry.filter("", "TV2", "").size());
+        assertEquals(0, UcRegistry.filter("", "TV3", "").size());
+        assertEquals(21, UcRegistry.filter("", "TV4", "").size());
 
         assertNotNull("UC092 (Camera WebRTC) must be preserved", UcRegistry.findByCode("UC092"));
         assertNotNull("UC215 (3-month rolling tier job) must be preserved", UcRegistry.findByCode("UC215"));
@@ -218,7 +222,7 @@ public class DunaArchitectureAndUcTest extends TestCase {
                 verifiedCount++;
             }
         }
-        assertEquals(168, verifiedCount);
+        assertEquals(124, verifiedCount);
         assertNull("UC251 must not exist", UcRegistry.findByCode("UC251"));
         assertNull("UC300 must not exist", UcRegistry.findByCode("UC300"));
         UserDAO udao = new UserDAO();
